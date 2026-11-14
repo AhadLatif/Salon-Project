@@ -33,7 +33,7 @@ export function SegmentedControl<T extends string = string>({
   size = 'sm',
   fullWidth = false,
   className,
-  name,
+  name: _name,
   disabled = false,
   'aria-label': ariaLabel,
 }: SegmentedControlProps<T>) {
@@ -131,7 +131,7 @@ export function SegmentedControl<T extends string = string>({
   return (
     <div
       ref={containerRef}
-      role="radiogroup"
+      role="tablist"
       aria-label={ariaLabel}
       className={cn(
         'relative inline-flex items-center rounded-pill bg-surface-faded border border-border select-none',
@@ -170,9 +170,8 @@ export function SegmentedControl<T extends string = string>({
               }
             }}
             type="button"
-            role="radio"
-            name={name}
-            aria-checked={isSelected}
+            role="tab"
+            aria-selected={isSelected}
             aria-label={option.ariaLabel}
             disabled={isOptionDisabled}
             tabIndex={isSelected ? 0 : -1}

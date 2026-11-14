@@ -4,6 +4,7 @@ import { BusinessController } from './api/controllers/business.controller.js';
 import { createTenantMiddleware } from './api/middlewares/tenant.middleware.js';
 import type { IBusinessRepository } from './application/ports/business-repository.port.js';
 import type { IIdentityStaffInvitationPort } from './application/ports/identity-staff-invitation.port.js';
+import type { IOwnerStaffProvisioner } from './application/ports/owner-staff-provisioner.port.js';
 import {
   BusinessQueryService,
   type IBusinessQueryService,
@@ -12,10 +13,7 @@ import {
   BusinessStaffOnboardingService,
   type IBusinessStaffOnboardingService,
 } from './application/services/business-staff-onboarding.service.js';
-import {
-  CreateBusinessUseCase,
-  type IOwnerStaffProvisioner,
-} from './application/use-cases/create-business.use-case.js';
+import { CreateBusinessUseCase } from './application/use-cases/create-business.use-case.js';
 import { GetBusinessByIdUseCase } from './application/use-cases/get-business-by-id.use-case.js';
 import { GetMyBusinessesUseCase } from './application/use-cases/get-my-businesses.use-case.js';
 import { UpdateBusinessUseCase } from './application/use-cases/update-business.use-case.js';
@@ -29,6 +27,7 @@ export * from './api/dtos/update-business.schema.js';
 export * from './api/middlewares/tenant.middleware.js';
 export * from './application/ports/business-repository.port.js';
 export * from './application/ports/identity-staff-invitation.port.js';
+export * from './application/ports/owner-staff-provisioner.port.js';
 export * from './application/services/business-query.service.js';
 export * from './application/services/business-staff-onboarding.service.js';
 export * from './application/use-cases/create-business.use-case.js';
@@ -37,6 +36,7 @@ export * from './application/use-cases/get-my-businesses.use-case.js';
 export * from './application/use-cases/update-business.use-case.js';
 export * from './domain/entities/business.entity.js';
 export * from './infrastructure/repositories/business.repository.js';
+export type { IOwnerStaffProvisioner };
 
 // --- 2. DEFINE MODULE DEPENDENCIES CONTRACT ---
 export interface BusinessModuleDependencies {

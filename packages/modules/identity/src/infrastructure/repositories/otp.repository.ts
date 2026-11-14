@@ -46,7 +46,7 @@ export class OtpRepository implements IOtpRepository {
       .orderBy(desc(userTokens.createdAt))
       .limit(1);
 
-    if (!record || !record.userId) return null;
+    if (!record?.userId) return null;
 
     return {
       ...record,

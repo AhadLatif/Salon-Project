@@ -278,7 +278,7 @@ export function DatePicker({
                   key={`day-${d}`}
                   type="button"
                   disabled={dayDisabled}
-                  aria-selected={selected}
+                  aria-pressed={selected}
                   aria-current={isCurrentDay ? 'date' : undefined}
                   onClick={() => handleSelectIso(iso)}
                   className={cn(

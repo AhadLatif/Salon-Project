@@ -4,10 +4,9 @@ import type {
   CreateBusinessWithOwnerData,
   IBusinessRepository,
 } from '../ports/business-repository.port.js';
+import type { IOwnerStaffProvisioner } from '../ports/owner-staff-provisioner.port.js';
 
-export interface IOwnerStaffProvisioner {
-  ensureOwnerStaffProfile(businessId: string): Promise<void>;
-}
+export type { IOwnerStaffProvisioner };
 
 /**
  * Creates a new salon business tenant with the creator as the initial Owner.

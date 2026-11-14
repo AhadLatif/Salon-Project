@@ -577,7 +577,7 @@ export class BusinessStaffOnboardingService implements IBusinessStaffOnboardingS
       businessId,
       businessMemberId,
     );
-    if (!member || !member.userId || member.invitedEmail) return;
+    if (!member?.userId || member.invitedEmail) return;
 
     const emailMap = await this.identityPort.getUserEmailsByIds([member.userId]);
     const email = emailMap.get(member.userId) ?? null;

@@ -217,7 +217,7 @@ describe('RbacRepository Integration Tests', () => {
       isSystem: true,
     });
 
-    const [nonOwnerMember] = await db
+    const [_nonOwnerMember] = await db
       .insert(businessMembers)
       .values({
         businessId: business.id,

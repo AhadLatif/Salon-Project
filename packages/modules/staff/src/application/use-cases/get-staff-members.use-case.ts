@@ -55,7 +55,7 @@ export class GetStaffMembersUseCase {
       }
     }
 
-    if (!ownerStaff || ownerStaff.status !== 'active' || ownerStaff.jobTitle !== 'Owner') {
+    if (ownerStaff?.status !== 'active' || ownerStaff.jobTitle !== 'Owner') {
       return;
     }
 
