@@ -60,8 +60,18 @@ export interface paths {
                    * @example john.doe@example.com
                    */
                   email: string;
+                  /** @example John */
+                  firstName: string;
+                  /** @example Doe */
+                  lastName: string;
                   /** @example John Doe */
                   fullName: string;
+                  /** @example +447123456789 */
+                  phone: string | null;
+                  /** @example null */
+                  avatarUrl: string | null;
+                  /** @example false */
+                  emailVerified: boolean;
                 };
                 tokens: {
                   /**
@@ -190,8 +200,18 @@ export interface paths {
                    * @example john.doe@example.com
                    */
                   email: string;
+                  /** @example John */
+                  firstName: string;
+                  /** @example Doe */
+                  lastName: string;
                   /** @example John Doe */
                   fullName: string;
+                  /** @example +447123456789 */
+                  phone: string | null;
+                  /** @example null */
+                  avatarUrl: string | null;
+                  /** @example false */
+                  emailVerified: boolean;
                 };
                 tokens: {
                   /**
@@ -457,8 +477,18 @@ export interface paths {
                    * @example john.doe@example.com
                    */
                   email: string;
+                  /** @example John */
+                  firstName: string;
+                  /** @example Doe */
+                  lastName: string;
                   /** @example John Doe */
                   fullName: string;
+                  /** @example +447123456789 */
+                  phone: string | null;
+                  /** @example null */
+                  avatarUrl: string | null;
+                  /** @example false */
+                  emailVerified: boolean;
                 };
               };
             };
@@ -482,6 +512,826 @@ export interface paths {
               };
               meta: Record<string, never>;
               data: null;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update personal profile
+     * @description Updates personal profile details (first name, last name, phone, avatar) for the authenticated user.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            firstName: string;
+            lastName: string;
+            phone?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Profile updated successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              success: boolean;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              } | null;
+              meta: Record<string, never>;
+              data: {
+                user: {
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  id: string;
+                  /**
+                   * Format: email
+                   * @example john.doe@example.com
+                   */
+                  email: string;
+                  /** @example John */
+                  firstName: string;
+                  /** @example Doe */
+                  lastName: string;
+                  /** @example John Doe */
+                  fullName: string;
+                  /** @example +447123456789 */
+                  phone: string | null;
+                  /** @example null */
+                  avatarUrl: string | null;
+                  /** @example false */
+                  emailVerified: boolean;
+                };
+              };
+            };
+          };
+        };
+        /** @description Validation Error */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/v1/auth/change-password': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change password
+     * @description Changes the password for the authenticated user by verifying the current password.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            currentPassword: string;
+            newPassword: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Password changed successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              success: boolean;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              } | null;
+              meta: Record<string, never>;
+              data: {
+                success: boolean;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Validation Error */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+        /** @description Unauthorized (Current password incorrect or session invalid) */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/auth/check-email': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check if an email is registered
+     * @description Determines whether an email address already belongs to an existing user account.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            /**
+             * Format: email
+             * @example user@example.com
+             */
+            email: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Check email result */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              success: boolean;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              } | null;
+              meta: Record<string, never>;
+              data: {
+                exists: boolean;
+              };
+            };
+          };
+        };
+        /** @description Bad Request (Invalid email format) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/auth/request-otp': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Request email verification OTP
+     * @description Dispatches a 6-digit one-time password to the target email address.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            /**
+             * Format: email
+             * @example user@example.com
+             */
+            email: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OTP dispatch response */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              success: boolean;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              } | null;
+              meta: Record<string, never>;
+              data: {
+                message: string;
+                signupToken?: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/auth/verify-otp': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Verify email verification OTP
+     * @description Verifies the 6-digit OTP code and marks the user account as email verified.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            /**
+             * Format: email
+             * @example user@example.com
+             */
+            email: string;
+            /** @example 123456 */
+            code: string;
+            signupToken?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Email verification success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              success: boolean;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              } | null;
+              meta: Record<string, never>;
+              data: {
+                user?: {
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  id: string;
+                  /**
+                   * Format: email
+                   * @example john.doe@example.com
+                   */
+                  email: string;
+                  /** @example John */
+                  firstName: string;
+                  /** @example Doe */
+                  lastName: string;
+                  /** @example John Doe */
+                  fullName: string;
+                  /** @example +447123456789 */
+                  phone: string | null;
+                  /** @example null */
+                  avatarUrl: string | null;
+                  /** @example false */
+                  emailVerified: boolean;
+                };
+                emailVerified: boolean;
+              };
+            };
+          };
+        };
+        /** @description Bad Request (Invalid or expired code) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/auth/invitations/inspect': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Inspect a staff workspace invitation token
+     * @description Validates an unconsumed, non-expired staff invitation token and returns recipient & workspace metadata, including whether password setup is required.
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description Opaque one-time invitation token from the invitation email link. */
+          token: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Invitation token is valid */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              success: boolean;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              } | null;
+              meta: Record<string, never>;
+              data: {
+                invitation: {
+                  /**
+                   * Format: email
+                   * @example stylist@example.com
+                   */
+                  email: string;
+                  /** @example Sarah */
+                  firstName: string;
+                  /** @example Jenkins */
+                  lastName: string;
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  businessId: string;
+                  /** @example Luxe Studio */
+                  businessName: string;
+                  /** @example Basic */
+                  roleName: string;
+                  /** @example true */
+                  requiresPasswordSetup: boolean;
+                  /** Format: date-time */
+                  expiresAt: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description Bad Request (Invalid, expired, or consumed invitation token) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/auth/invitations/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept a staff workspace invitation
+     * @description Atomically consumes the one-time invitation token, sets up credentials (or verifies existing account ownership), activates workspace membership, and issues an authenticated session (refresh token via HttpOnly cookie).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': components['schemas']['AcceptInvitationDto'];
+        };
+      };
+      responses: {
+        /** @description Invitation accepted and session issued (refresh token set as a cookie) */
+        200: {
+          headers: {
+            /** @description Sets salon_refresh_token: HttpOnly, SameSite=Lax, Path=/api/v1/auth, Secure in production, Max-Age = 7 days. This cookie — not the response body — carries the refresh token, so client-side JavaScript must never have access to it. */
+            'Set-Cookie': string;
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              success: boolean;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              } | null;
+              meta: Record<string, never>;
+              data: {
+                user: {
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  id: string;
+                  /**
+                   * Format: email
+                   * @example john.doe@example.com
+                   */
+                  email: string;
+                  /** @example John */
+                  firstName: string;
+                  /** @example Doe */
+                  lastName: string;
+                  /** @example John Doe */
+                  fullName: string;
+                  /** @example +447123456789 */
+                  phone: string | null;
+                  /** @example null */
+                  avatarUrl: string | null;
+                  /** @example false */
+                  emailVerified: boolean;
+                };
+                /** Format: uuid */
+                businessId: string;
+                tokens: {
+                  /**
+                   * @description Short-lived (15 min) JWT.
+                   * @example eyJhbGciOiJIUzI1Ni...
+                   */
+                  accessToken: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description Validation Error (Invalid/expired token or missing required password) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+        /** @description Unauthorized (Invalid password for existing account) */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+        /** @description Conflict (Invitation already accepted) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List businesses the caller belongs to
+     * @description Returns every business tenant where the authenticated user is a member (owner, manager, staff…).
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Member businesses retrieved successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                businesses: {
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  id: string;
+                  /** @example johns-barbershop */
+                  slug: string;
+                  /** @example John's Barbershop */
+                  name: string;
+                  /** @example Best cuts in town */
+                  description: string | null;
+                  /**
+                   * Format: email
+                   * @example hello@johns-barbershop.com
+                   */
+                  email: string;
+                  /** @example +1234567890 */
+                  phoneNumber: string;
+                  /** @example pending */
+                  status: string;
+                  socialLinks: {
+                    [key: string]: string;
+                  } | null;
+                  /** Format: date-time */
+                  verifiedAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                }[];
+              };
+              meta: {
+                total: number;
+              };
+            };
+          };
+        };
+        /** @description Unauthorized (missing or invalid access token) */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
             };
           };
         };
@@ -552,8 +1402,6 @@ export interface paths {
                   phoneNumber: string;
                   /** @example pending */
                   status: string;
-                  /** @example false */
-                  isPublished: boolean;
                   socialLinks: {
                     [key: string]: string;
                   } | null;
@@ -646,6 +1494,426 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/businesses/{businessId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get business details by ID
+     * @description Returns details of a specific business tenant.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Business retrieved successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                business: {
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  id: string;
+                  /** @example johns-barbershop */
+                  slug: string;
+                  /** @example John's Barbershop */
+                  name: string;
+                  /** @example Best cuts in town */
+                  description: string | null;
+                  /**
+                   * Format: email
+                   * @example hello@johns-barbershop.com
+                   */
+                  email: string;
+                  /** @example +1234567890 */
+                  phoneNumber: string;
+                  /** @example pending */
+                  status: string;
+                  socialLinks: {
+                    [key: string]: string;
+                  } | null;
+                  /** Format: date-time */
+                  verifiedAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Business not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update business profile
+     * @description Updates general profile details of a business tenant.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            name?: string;
+            description?: string | null;
+            /** Format: email */
+            email?: string;
+            phoneNumber?: string;
+            socialLinks?: {
+              [key: string]: string;
+            } | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Business updated successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                business: {
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  id: string;
+                  /** @example johns-barbershop */
+                  slug: string;
+                  /** @example John's Barbershop */
+                  name: string;
+                  /** @example Best cuts in town */
+                  description: string | null;
+                  /**
+                   * Format: email
+                   * @example hello@johns-barbershop.com
+                   */
+                  email: string;
+                  /** @example +1234567890 */
+                  phoneNumber: string;
+                  /** @example pending */
+                  status: string;
+                  socialLinks: {
+                    [key: string]: string;
+                  } | null;
+                  /** Format: date-time */
+                  verifiedAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Validation Error */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Business not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/me/permissions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get current member's role and effective permissions
+     * @description Retrieves the authenticated member's active role and permission codes for this business tenant.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Member permissions retrieved successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                /** Format: uuid */
+                roleId: string;
+                /** @example Stylist */
+                roleName: string;
+                /** @example false */
+                isOwner: boolean;
+                /**
+                 * @example [
+                 *       "appointment.read",
+                 *       "service.read"
+                 *     ]
+                 */
+                permissions: string[];
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden (Not an active member of this business) */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/businesses/permissions/catalog': {
     parameters: {
       query?: never;
@@ -726,7 +1994,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/businesses/{id}/roles': {
+  '/api/v1/businesses/{businessId}/roles': {
     parameters: {
       query?: never;
       header?: never;
@@ -742,7 +2010,7 @@ export interface paths {
         query?: never;
         header?: never;
         path: {
-          id: string;
+          businessId: string;
         };
         cookie?: never;
       };
@@ -844,7 +2112,7 @@ export interface paths {
         query?: never;
         header?: never;
         path: {
-          id: string;
+          businessId: string;
         };
         cookie?: never;
       };
@@ -950,7 +2218,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/businesses/{id}/roles/{roleId}': {
+  '/api/v1/businesses/{businessId}/roles/{roleId}': {
     parameters: {
       query?: never;
       header?: never;
@@ -960,7 +2228,132 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Delete custom role
+     * @description Deletes a custom permission role. System roles and roles with assigned members cannot be deleted.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          roleId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Role deleted successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                deleted: boolean;
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Validation Error */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden - Cannot delete system role */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Role Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Conflict - Role is currently assigned to team members */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
     options?: never;
     head?: never;
     /**
@@ -972,7 +2365,7 @@ export interface paths {
         query?: never;
         header?: never;
         path: {
-          id: string;
+          businessId: string;
           roleId: string;
         };
         cookie?: never;
@@ -980,6 +2373,8 @@ export interface paths {
       requestBody?: {
         content: {
           'application/json': {
+            name?: string;
+            description?: string | null;
             permissions: string[];
           };
         };
@@ -1071,6 +2466,410 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/members': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List all business members and their assigned roles
+     * @description Retrieves all business members in this tenant with their assigned RBAC roles.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Business members retrieved successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                members: {
+                  /** Format: uuid */
+                  id: string;
+                  /** Format: uuid */
+                  businessId: string;
+                  /** Format: uuid */
+                  userId: string | null;
+                  /** Format: uuid */
+                  roleId: string;
+                  roleName: string;
+                  isSystemRole: boolean;
+                  /** @enum {string} */
+                  status: 'active' | 'invited' | 'schedule_only';
+                  /** Format: date-time */
+                  joinedAt: string;
+                }[];
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/members/{memberId}/role': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Assign or change role for a business member
+     * @description Updates the role assigned to a business member in this tenant.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          memberId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            roleId: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Member role assigned successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                member: {
+                  /** Format: uuid */
+                  id: string;
+                  /** Format: uuid */
+                  businessId: string;
+                  /** Format: uuid */
+                  userId: string | null;
+                  /** Format: uuid */
+                  roleId: string;
+                  roleName: string;
+                  isSystemRole: boolean;
+                  /** @enum {string} */
+                  status: 'active' | 'invited' | 'schedule_only';
+                  /** Format: date-time */
+                  joinedAt: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Validation Error */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden - Cannot reassign sole Owner */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Member or Role Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/transfer-ownership': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Transfer workspace ownership to another active team member
+     * @description Irreversibly transfers primary account ownership to the selected active team member. The former owner is transitioned to the Administrator/High role. Can only be executed by the current Owner.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            newOwnerMemberId: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Ownership transferred successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                newOwner: {
+                  /** Format: uuid */
+                  id: string;
+                  /** Format: uuid */
+                  businessId: string;
+                  /** Format: uuid */
+                  userId: string | null;
+                  /** Format: uuid */
+                  roleId: string;
+                  roleName: string;
+                  isSystemRole: boolean;
+                  /** @enum {string} */
+                  status: 'active' | 'invited' | 'schedule_only';
+                  /** Format: date-time */
+                  joinedAt: string;
+                };
+                formerOwner: {
+                  /** Format: uuid */
+                  id: string;
+                  /** Format: uuid */
+                  businessId: string;
+                  /** Format: uuid */
+                  userId: string | null;
+                  /** Format: uuid */
+                  roleId: string;
+                  roleName: string;
+                  isSystemRole: boolean;
+                  /** @enum {string} */
+                  status: 'active' | 'invited' | 'schedule_only';
+                  /** Format: date-time */
+                  joinedAt: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Validation Error (e.g. self-transfer or target not active) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden (Caller is not the business Owner) */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Target member not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid role data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/api/v1/businesses/{id}/branches': {
@@ -1536,7 +3335,6 @@ export interface paths {
             city?: string;
             state?: string | null;
             postalCode?: string | null;
-            isPublished?: boolean;
             countryCode?: string;
             latitude?: string | null;
             longitude?: string | null;
@@ -2310,6 +4108,7 @@ export interface paths {
       parameters: {
         query?: {
           categoryId?: string;
+          branchId?: string;
           /** @description Include deactivated services */
           includeInactive?: string;
         };
@@ -3252,7 +5051,10 @@ export interface paths {
      */
     get: {
       parameters: {
-        query?: never;
+        query?: {
+          status?: 'active' | 'inactive' | 'all';
+          branchId?: string;
+        };
         header?: never;
         path: {
           businessId: string;
@@ -3341,7 +5143,13 @@ export interface paths {
             /** Format: uuid */
             businessId: string;
             /** Format: uuid */
-            businessMemberId: string;
+            businessMemberId?: string;
+            /** Format: email */
+            email?: string | null;
+            firstName?: string;
+            lastName?: string;
+            /** Format: uuid */
+            roleId?: string | null;
             displayName: string;
             jobTitle?: string | null;
             biography?: string | null;
@@ -3537,6 +5345,10 @@ export interface paths {
         content: {
           'application/json': {
             displayName?: string;
+            /** Format: email */
+            email?: string | null;
+            /** Format: uuid */
+            roleId?: string | null;
             jobTitle?: string | null;
             biography?: string | null;
             /** Format: uuid */
@@ -3572,6 +5384,226 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/staff/{staffMemberId}/resend-invite': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Resend workspace invitation email to a pending staff member
+     * @description Invalidates prior unconsumed invitation links for this member and sends a fresh 7-day invitation email.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          staffMemberId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Invitation re-sent successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                invitation: {
+                  /** Format: email */
+                  email: string;
+                  /** Format: date-time */
+                  expiresAt: string;
+                };
+              };
+              meta: Record<string, never>;
+              error?: null;
+            };
+          };
+        };
+        /** @description Schedule-only staff member lacks an email address */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Staff member not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Staff member has already accepted their invitation */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/staff/{staffMemberId}/cancel-invite': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel an unaccepted workspace invitation for a staff member
+     * @description Invalidates all pending invitation tokens for this member and reverts them to schedule-only status.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          staffMemberId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Invitation cancelled successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                message: string;
+              };
+              meta: Record<string, never>;
+              error?: null;
+            };
+          };
+        };
+        /** @description Staff member not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Staff member has already accepted their invitation */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/api/v1/businesses/{businessId}/staff/{staffMemberId}/branches': {
@@ -4211,6 +6243,8 @@ export interface paths {
             gender?: 'male' | 'female' | 'other' | 'prefer_not_to_say';
             dateOfBirth?: string | null;
             marketingOptIn?: boolean;
+            /** @enum {string} */
+            status?: 'active' | 'archived' | 'blocked';
           };
         };
       };
@@ -4766,7 +6800,15 @@ export interface paths {
       parameters: {
         query?: {
           branchId?: string;
+          /** @description Filter appointments to a single staff member */
+          staffMemberId?: string;
+          /** @description Filter appointments to a single customer */
+          businessCustomerId?: string;
           status?: string;
+          /** @description ISO 8601 lower bound (inclusive) for scheduledStartAt */
+          startDate?: string;
+          /** @description ISO 8601 upper bound (inclusive) for scheduledStartAt */
+          endDate?: string;
           limit?: number;
           offset?: number;
         };
@@ -4841,7 +6883,7 @@ export interface paths {
             /** Format: uuid */
             branchId: string;
             /** Format: uuid */
-            businessCustomerId: string;
+            businessCustomerId?: string | null;
             /** Format: date-time */
             scheduledStartAt: string;
             /**
@@ -5734,6 +7776,26 @@ export interface components {
       /** @example SecureP@ssw0rd2026 */
       password: string;
     };
+    AcceptInvitationDto: {
+      /** @example a3f8c2d9e1b04a7c9f2e6d8b5a1c3e7f9d0b2a4c6e8f1a3b5c7d9e0f2a4b6c8d */
+      token: string;
+      /**
+       * @description Required when setting up credentials for a new account, or when accepting for an existing account without an active authenticated session.
+       * @example SecureP@ssw0rd2026
+       */
+      password?: string;
+      /** @example Sarah */
+      firstName?: string;
+      /** @example Jenkins */
+      lastName?: string;
+      /** @example Chrome on Linux */
+      deviceName?: string;
+      /**
+       * @default unknown
+       * @enum {string}
+       */
+      deviceType: 'desktop' | 'mobile' | 'tablet' | 'unknown';
+    };
     CreateBusinessDto: {
       name: string;
       slug: string;
@@ -5765,8 +7827,6 @@ export interface components {
       longitude: string | null;
       /** @enum {string} */
       status: 'active' | 'inactive' | 'archived';
-      /** @example false */
-      isPublished: boolean;
       openingHours: {
         dayOfWeek: number;
         shiftName?: string | null;
@@ -5800,6 +7860,7 @@ export interface components {
       businessId: string;
       /** Format: uuid */
       categoryId: string;
+      categoryName?: string | null;
       name: string;
       description: string | null;
       defaultPrice: string;
@@ -5822,6 +7883,13 @@ export interface components {
       /** Format: uuid */
       businessMemberId: string;
       displayName: string;
+      /** Format: email */
+      email: string | null;
+      /** @enum {string} */
+      invitationStatus: 'active' | 'invited' | 'schedule_only';
+      /** Format: uuid */
+      roleId: string | null;
+      roleName: string | null;
       jobTitle: string | null;
       biography: string | null;
       avatarMediaId: string | null;
@@ -5833,8 +7901,10 @@ export interface components {
       socialLinks: {
         [key: string]: string;
       } | null;
+      branchIds?: string[];
+      serviceIds?: string[];
       /** @enum {string} */
-      status: 'active' | 'terminated';
+      status: 'active' | 'inactive' | 'terminated';
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */
@@ -5982,7 +8052,10 @@ export interface components {
       /** Format: uuid */
       branchId: string;
       /** Format: uuid */
-      businessCustomerId: string;
+      businessCustomerId: string | null;
+      customerName?: string | null;
+      customerPhone?: string | null;
+      customerEmail?: string | null;
       /** @enum {string} */
       status:
         | 'pending'
@@ -6084,7 +8157,7 @@ export interface components {
       /** Format: uuid */
       appointmentId: string;
       /** Format: uuid */
-      businessCustomerId: string;
+      businessCustomerId: string | null;
       /** Format: uuid */
       paymentId: string;
       /** @enum {string} */

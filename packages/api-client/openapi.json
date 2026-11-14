@@ -54,6 +54,47 @@
         },
         "required": ["firstName", "lastName", "email", "password"]
       },
+      "AcceptInvitationDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 256,
+            "example": "a3f8c2d9e1b04a7c9f2e6d8b5a1c3e7f9d0b2a4c6e8f1a3b5c7d9e0f2a4b6c8d"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "example": "SecureP@ssw0rd2026",
+            "description": "Required when setting up credentials for a new account, or when accepting for an existing account without an active authenticated session."
+          },
+          "firstName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Sarah"
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Jenkins"
+          },
+          "deviceName": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Chrome on Linux"
+          },
+          "deviceType": {
+            "type": "string",
+            "enum": ["desktop", "mobile", "tablet", "unknown"],
+            "default": "unknown"
+          }
+        },
+        "required": ["token"]
+      },
       "CreateBusinessDto": {
         "type": "object",
         "properties": {
@@ -146,10 +187,6 @@
             "type": "string",
             "enum": ["active", "inactive", "archived"]
           },
-          "isPublished": {
-            "type": "boolean",
-            "example": false
-          },
           "openingHours": {
             "type": "array",
             "items": {
@@ -205,7 +242,6 @@
           "latitude",
           "longitude",
           "status",
-          "isPublished",
           "openingHours",
           "createdAt",
           "updatedAt"
@@ -268,6 +304,9 @@
           "categoryId": {
             "type": "string",
             "format": "uuid"
+          },
+          "categoryName": {
+            "type": ["string", "null"]
           },
           "name": {
             "type": "string"
@@ -340,6 +379,21 @@
           "displayName": {
             "type": "string"
           },
+          "email": {
+            "type": ["string", "null"],
+            "format": "email"
+          },
+          "invitationStatus": {
+            "type": "string",
+            "enum": ["active", "invited", "schedule_only"]
+          },
+          "roleId": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "roleName": {
+            "type": ["string", "null"]
+          },
           "jobTitle": {
             "type": ["string", "null"]
           },
@@ -371,9 +425,23 @@
               "type": "string"
             }
           },
+          "branchIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "serviceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "status": {
             "type": "string",
-            "enum": ["active", "terminated"]
+            "enum": ["active", "inactive", "terminated"]
           },
           "createdAt": {
             "type": "string",
@@ -389,6 +457,10 @@
           "businessId",
           "businessMemberId",
           "displayName",
+          "email",
+          "invitationStatus",
+          "roleId",
+          "roleName",
           "jobTitle",
           "biography",
           "avatarMediaId",
@@ -791,8 +863,17 @@
             "format": "uuid"
           },
           "businessCustomerId": {
-            "type": "string",
+            "type": ["string", "null"],
             "format": "uuid"
+          },
+          "customerName": {
+            "type": ["string", "null"]
+          },
+          "customerPhone": {
+            "type": ["string", "null"]
+          },
+          "customerEmail": {
+            "type": ["string", "null"]
           },
           "status": {
             "type": "string",
@@ -1040,7 +1121,7 @@
             "format": "uuid"
           },
           "businessCustomerId": {
-            "type": "string",
+            "type": ["string", "null"],
             "format": "uuid"
           },
           "paymentId": {
@@ -1266,12 +1347,41 @@
                               "format": "email",
                               "example": "john.doe@example.com"
                             },
+                            "firstName": {
+                              "type": "string",
+                              "example": "John"
+                            },
+                            "lastName": {
+                              "type": "string",
+                              "example": "Doe"
+                            },
                             "fullName": {
                               "type": "string",
                               "example": "John Doe"
+                            },
+                            "phone": {
+                              "type": ["string", "null"],
+                              "example": "+447123456789"
+                            },
+                            "avatarUrl": {
+                              "type": ["string", "null"],
+                              "example": null
+                            },
+                            "emailVerified": {
+                              "type": "boolean",
+                              "example": false
                             }
                           },
-                          "required": ["id", "email", "fullName"]
+                          "required": [
+                            "id",
+                            "email",
+                            "firstName",
+                            "lastName",
+                            "fullName",
+                            "phone",
+                            "avatarUrl",
+                            "emailVerified"
+                          ]
                         },
                         "tokens": {
                           "type": "object",
@@ -1476,12 +1586,41 @@
                               "format": "email",
                               "example": "john.doe@example.com"
                             },
+                            "firstName": {
+                              "type": "string",
+                              "example": "John"
+                            },
+                            "lastName": {
+                              "type": "string",
+                              "example": "Doe"
+                            },
                             "fullName": {
                               "type": "string",
                               "example": "John Doe"
+                            },
+                            "phone": {
+                              "type": ["string", "null"],
+                              "example": "+447123456789"
+                            },
+                            "avatarUrl": {
+                              "type": ["string", "null"],
+                              "example": null
+                            },
+                            "emailVerified": {
+                              "type": "boolean",
+                              "example": false
                             }
                           },
-                          "required": ["id", "email", "fullName"]
+                          "required": [
+                            "id",
+                            "email",
+                            "firstName",
+                            "lastName",
+                            "fullName",
+                            "phone",
+                            "avatarUrl",
+                            "emailVerified"
+                          ]
                         },
                         "tokens": {
                           "type": "object",
@@ -1865,12 +2004,41 @@
                               "format": "email",
                               "example": "john.doe@example.com"
                             },
+                            "firstName": {
+                              "type": "string",
+                              "example": "John"
+                            },
+                            "lastName": {
+                              "type": "string",
+                              "example": "Doe"
+                            },
                             "fullName": {
                               "type": "string",
                               "example": "John Doe"
+                            },
+                            "phone": {
+                              "type": ["string", "null"],
+                              "example": "+447123456789"
+                            },
+                            "avatarUrl": {
+                              "type": ["string", "null"],
+                              "example": null
+                            },
+                            "emailVerified": {
+                              "type": "boolean",
+                              "example": false
                             }
                           },
-                          "required": ["id", "email", "fullName"]
+                          "required": [
+                            "id",
+                            "email",
+                            "firstName",
+                            "lastName",
+                            "fullName",
+                            "phone",
+                            "avatarUrl",
+                            "emailVerified"
+                          ]
                         }
                       },
                       "required": ["user"]
@@ -1919,6 +2087,1337 @@
                     }
                   },
                   "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update personal profile",
+        "description": "Updates personal profile details (first name, last name, phone, avatar) for the authenticated user.",
+        "tags": ["Identity & Authentication"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "firstName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "lastName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "phone": {
+                    "type": ["string", "null"],
+                    "pattern": "^\\+[1-9]\\d{1,14}$"
+                  }
+                },
+                "required": ["firstName", "lastName"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                            },
+                            "email": {
+                              "type": "string",
+                              "format": "email",
+                              "example": "john.doe@example.com"
+                            },
+                            "firstName": {
+                              "type": "string",
+                              "example": "John"
+                            },
+                            "lastName": {
+                              "type": "string",
+                              "example": "Doe"
+                            },
+                            "fullName": {
+                              "type": "string",
+                              "example": "John Doe"
+                            },
+                            "phone": {
+                              "type": ["string", "null"],
+                              "example": "+447123456789"
+                            },
+                            "avatarUrl": {
+                              "type": ["string", "null"],
+                              "example": null
+                            },
+                            "emailVerified": {
+                              "type": "boolean",
+                              "example": false
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "email",
+                            "firstName",
+                            "lastName",
+                            "fullName",
+                            "phone",
+                            "avatarUrl",
+                            "emailVerified"
+                          ]
+                        }
+                      },
+                      "required": ["user"]
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "summary": "Change password",
+        "description": "Changes the password for the authenticated user by verifying the current password.",
+        "tags": ["Identity & Authentication"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8
+                  }
+                },
+                "required": ["currentPassword", "newPassword"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password changed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "type": "boolean"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["success", "message"]
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (Current password incorrect or session invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/check-email": {
+      "post": {
+        "summary": "Check if an email is registered",
+        "description": "Determines whether an email address already belongs to an existing user account.",
+        "tags": ["Identity & Authentication"],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "user@example.com"
+                  }
+                },
+                "required": ["email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Check email result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "exists": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["exists"]
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (Invalid email format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/request-otp": {
+      "post": {
+        "summary": "Request email verification OTP",
+        "description": "Dispatches a 6-digit one-time password to the target email address.",
+        "tags": ["Identity & Authentication"],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "user@example.com"
+                  }
+                },
+                "required": ["email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OTP dispatch response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        },
+                        "signupToken": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["message"]
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/verify-otp": {
+      "post": {
+        "summary": "Verify email verification OTP",
+        "description": "Verifies the 6-digit OTP code and marks the user account as email verified.",
+        "tags": ["Identity & Authentication"],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "user@example.com"
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 6,
+                    "pattern": "^\\d{6}$",
+                    "example": "123456"
+                  },
+                  "signupToken": {
+                    "type": "string"
+                  }
+                },
+                "required": ["email", "code"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Email verification success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                            },
+                            "email": {
+                              "type": "string",
+                              "format": "email",
+                              "example": "john.doe@example.com"
+                            },
+                            "firstName": {
+                              "type": "string",
+                              "example": "John"
+                            },
+                            "lastName": {
+                              "type": "string",
+                              "example": "Doe"
+                            },
+                            "fullName": {
+                              "type": "string",
+                              "example": "John Doe"
+                            },
+                            "phone": {
+                              "type": ["string", "null"],
+                              "example": "+447123456789"
+                            },
+                            "avatarUrl": {
+                              "type": ["string", "null"],
+                              "example": null
+                            },
+                            "emailVerified": {
+                              "type": "boolean",
+                              "example": false
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "email",
+                            "firstName",
+                            "lastName",
+                            "fullName",
+                            "phone",
+                            "avatarUrl",
+                            "emailVerified"
+                          ]
+                        },
+                        "emailVerified": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["emailVerified"]
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (Invalid or expired code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/invitations/inspect": {
+      "get": {
+        "summary": "Inspect a staff workspace invitation token",
+        "description": "Validates an unconsumed, non-expired staff invitation token and returns recipient & workspace metadata, including whether password setup is required.",
+        "tags": ["Identity & Authentication"],
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 256,
+              "example": "a3f8c2d9e1b04a7c9f2e6d8b5a1c3e7f9d0b2a4c6e8f1a3b5c7d9e0f2a4b6c8d",
+              "description": "Opaque one-time invitation token from the invitation email link."
+            },
+            "required": true,
+            "description": "Opaque one-time invitation token from the invitation email link.",
+            "name": "token",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invitation token is valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "invitation": {
+                          "type": "object",
+                          "properties": {
+                            "email": {
+                              "type": "string",
+                              "format": "email",
+                              "example": "stylist@example.com"
+                            },
+                            "firstName": {
+                              "type": "string",
+                              "example": "Sarah"
+                            },
+                            "lastName": {
+                              "type": "string",
+                              "example": "Jenkins"
+                            },
+                            "businessId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                            },
+                            "businessName": {
+                              "type": "string",
+                              "example": "Luxe Studio"
+                            },
+                            "roleName": {
+                              "type": "string",
+                              "example": "Basic"
+                            },
+                            "requiresPasswordSetup": {
+                              "type": "boolean",
+                              "example": true
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "email",
+                            "firstName",
+                            "lastName",
+                            "businessId",
+                            "businessName",
+                            "roleName",
+                            "requiresPasswordSetup",
+                            "expiresAt"
+                          ]
+                        }
+                      },
+                      "required": ["invitation"]
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (Invalid, expired, or consumed invitation token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/invitations/accept": {
+      "post": {
+        "summary": "Accept a staff workspace invitation",
+        "description": "Atomically consumes the one-time invitation token, sets up credentials (or verifies existing account ownership), activates workspace membership, and issues an authenticated session (refresh token via HttpOnly cookie).",
+        "tags": ["Identity & Authentication"],
+        "security": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Invitation accepted and session issued (refresh token set as a cookie)",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string",
+                  "description": "Sets salon_refresh_token: HttpOnly, SameSite=Lax, Path=/api/v1/auth, Secure in production, Max-Age = 7 days. This cookie — not the response body — carries the refresh token, so client-side JavaScript must never have access to it.",
+                  "example": "salon_refresh_token=d8a2f1...; Path=/api/v1/auth; HttpOnly; SameSite=Lax"
+                },
+                "required": true,
+                "description": "Sets salon_refresh_token: HttpOnly, SameSite=Lax, Path=/api/v1/auth, Secure in production, Max-Age = 7 days. This cookie — not the response body — carries the refresh token, so client-side JavaScript must never have access to it."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                            },
+                            "email": {
+                              "type": "string",
+                              "format": "email",
+                              "example": "john.doe@example.com"
+                            },
+                            "firstName": {
+                              "type": "string",
+                              "example": "John"
+                            },
+                            "lastName": {
+                              "type": "string",
+                              "example": "Doe"
+                            },
+                            "fullName": {
+                              "type": "string",
+                              "example": "John Doe"
+                            },
+                            "phone": {
+                              "type": ["string", "null"],
+                              "example": "+447123456789"
+                            },
+                            "avatarUrl": {
+                              "type": ["string", "null"],
+                              "example": null
+                            },
+                            "emailVerified": {
+                              "type": "boolean",
+                              "example": false
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "email",
+                            "firstName",
+                            "lastName",
+                            "fullName",
+                            "phone",
+                            "avatarUrl",
+                            "emailVerified"
+                          ]
+                        },
+                        "businessId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "tokens": {
+                          "type": "object",
+                          "properties": {
+                            "accessToken": {
+                              "type": "string",
+                              "example": "eyJhbGciOiJIUzI1Ni...",
+                              "description": "Short-lived (15 min) JWT."
+                            }
+                          },
+                          "required": ["accessToken"]
+                        }
+                      },
+                      "required": ["user", "businessId", "tokens"]
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error (Invalid/expired token or missing required password)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (Invalid password for existing account)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (Invitation already accepted)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "error", "meta", "data"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/businesses/me": {
+      "get": {
+        "summary": "List businesses the caller belongs to",
+        "description": "Returns every business tenant where the authenticated user is a member (owner, manager, staff…).",
+        "tags": ["Business"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Member businesses retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "businesses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                              },
+                              "slug": {
+                                "type": "string",
+                                "example": "johns-barbershop"
+                              },
+                              "name": {
+                                "type": "string",
+                                "example": "John's Barbershop"
+                              },
+                              "description": {
+                                "type": ["string", "null"],
+                                "example": "Best cuts in town"
+                              },
+                              "email": {
+                                "type": "string",
+                                "format": "email",
+                                "example": "hello@johns-barbershop.com"
+                              },
+                              "phoneNumber": {
+                                "type": "string",
+                                "example": "+1234567890"
+                              },
+                              "status": {
+                                "type": "string",
+                                "example": "pending"
+                              },
+                              "socialLinks": {
+                                "type": ["object", "null"],
+                                "additionalProperties": {
+                                  "type": "string"
+                                }
+                              },
+                              "verifiedAt": {
+                                "type": ["string", "null"],
+                                "format": "date-time"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "name",
+                              "description",
+                              "email",
+                              "phoneNumber",
+                              "status",
+                              "socialLinks",
+                              "verifiedAt",
+                              "createdAt",
+                              "updatedAt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["businesses"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["total"]
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing or invalid access token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid business data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
                 }
               }
             }
@@ -1988,10 +3487,6 @@
                               "type": "string",
                               "example": "pending"
                             },
-                            "isPublished": {
-                              "type": "boolean",
-                              "example": false
-                            },
                             "socialLinks": {
                               "type": ["object", "null"],
                               "additionalProperties": {
@@ -2019,7 +3514,6 @@
                             "email",
                             "phoneNumber",
                             "status",
-                            "isPublished",
                             "socialLinks",
                             "verifiedAt",
                             "createdAt",
@@ -2174,6 +3668,740 @@
         }
       }
     },
+    "/api/v1/businesses/{businessId}": {
+      "get": {
+        "summary": "Get business details by ID",
+        "description": "Returns details of a specific business tenant.",
+        "tags": ["Business"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+            },
+            "required": true,
+            "name": "businessId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Business retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "business": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                            },
+                            "slug": {
+                              "type": "string",
+                              "example": "johns-barbershop"
+                            },
+                            "name": {
+                              "type": "string",
+                              "example": "John's Barbershop"
+                            },
+                            "description": {
+                              "type": ["string", "null"],
+                              "example": "Best cuts in town"
+                            },
+                            "email": {
+                              "type": "string",
+                              "format": "email",
+                              "example": "hello@johns-barbershop.com"
+                            },
+                            "phoneNumber": {
+                              "type": "string",
+                              "example": "+1234567890"
+                            },
+                            "status": {
+                              "type": "string",
+                              "example": "pending"
+                            },
+                            "socialLinks": {
+                              "type": ["object", "null"],
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "verifiedAt": {
+                              "type": ["string", "null"],
+                              "format": "date-time"
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "slug",
+                            "name",
+                            "description",
+                            "email",
+                            "phoneNumber",
+                            "status",
+                            "socialLinks",
+                            "verifiedAt",
+                            "createdAt",
+                            "updatedAt"
+                          ]
+                        }
+                      },
+                      "required": ["business"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid business data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid business data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Business not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid business data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update business profile",
+        "description": "Updates general profile details of a business tenant.",
+        "tags": ["Business"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+            },
+            "required": true,
+            "name": "businessId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "description": {
+                    "type": ["string", "null"],
+                    "maxLength": 500
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 320,
+                    "format": "email"
+                  },
+                  "phoneNumber": {
+                    "type": "string",
+                    "pattern": "^\\+[1-9]\\d{1,14}$"
+                  },
+                  "socialLinks": {
+                    "type": ["object", "null"],
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Business updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "business": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                            },
+                            "slug": {
+                              "type": "string",
+                              "example": "johns-barbershop"
+                            },
+                            "name": {
+                              "type": "string",
+                              "example": "John's Barbershop"
+                            },
+                            "description": {
+                              "type": ["string", "null"],
+                              "example": "Best cuts in town"
+                            },
+                            "email": {
+                              "type": "string",
+                              "format": "email",
+                              "example": "hello@johns-barbershop.com"
+                            },
+                            "phoneNumber": {
+                              "type": "string",
+                              "example": "+1234567890"
+                            },
+                            "status": {
+                              "type": "string",
+                              "example": "pending"
+                            },
+                            "socialLinks": {
+                              "type": ["object", "null"],
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "verifiedAt": {
+                              "type": ["string", "null"],
+                              "format": "date-time"
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "slug",
+                            "name",
+                            "description",
+                            "email",
+                            "phoneNumber",
+                            "status",
+                            "socialLinks",
+                            "verifiedAt",
+                            "createdAt",
+                            "updatedAt"
+                          ]
+                        }
+                      },
+                      "required": ["business"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid business data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid business data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid business data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Business not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid business data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/businesses/{businessId}/me/permissions": {
+      "get": {
+        "summary": "Get current member's role and effective permissions",
+        "description": "Retrieves the authenticated member's active role and permission codes for this business tenant.",
+        "tags": ["RBAC"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+            },
+            "required": true,
+            "name": "businessId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Member permissions retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "roleId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "roleName": {
+                          "type": "string",
+                          "example": "Stylist"
+                        },
+                        "isOwner": {
+                          "type": "boolean",
+                          "example": false
+                        },
+                        "permissions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "example": ["appointment.read", "service.read"]
+                        }
+                      },
+                      "required": ["roleId", "roleName", "isOwner", "permissions"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Not an active member of this business)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/businesses/permissions/catalog": {
       "get": {
         "summary": "Get all available system permissions catalog",
@@ -2283,7 +4511,7 @@
         }
       }
     },
-    "/api/v1/businesses/{id}/roles": {
+    "/api/v1/businesses/{businessId}/roles": {
       "get": {
         "summary": "Get all roles for a business",
         "description": "Retrieves all custom and system roles defined for the specified business tenant.",
@@ -2296,7 +4524,7 @@
               "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
             },
             "required": true,
-            "name": "id",
+            "name": "businessId",
             "in": "path"
           }
         ],
@@ -2486,7 +4714,7 @@
               "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
             },
             "required": true,
-            "name": "id",
+            "name": "businessId",
             "in": "path"
           }
         ],
@@ -2687,7 +4915,7 @@
         }
       }
     },
-    "/api/v1/businesses/{id}/roles/{roleId}": {
+    "/api/v1/businesses/{businessId}/roles/{roleId}": {
       "patch": {
         "summary": "Update role permissions",
         "description": "Replaces the permission matrix for a specific custom role.",
@@ -2700,7 +4928,7 @@
               "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
             },
             "required": true,
-            "name": "id",
+            "name": "businessId",
             "in": "path"
           },
           {
@@ -2720,6 +4948,15 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50
+                  },
+                  "description": {
+                    "type": ["string", "null"],
+                    "maxLength": 255
+                  },
                   "permissions": {
                     "type": "array",
                     "items": {
@@ -2859,6 +5096,962 @@
           },
           "404": {
             "description": "Role Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete custom role",
+        "description": "Deletes a custom permission role. System roles and roles with assigned members cannot be deleted.",
+        "tags": ["RBAC"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+            },
+            "required": true,
+            "name": "businessId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "11111111-2222-3333-4444-555555555555"
+            },
+            "required": true,
+            "name": "roleId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Role deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "deleted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["deleted"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Cannot delete system role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Role Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict - Role is currently assigned to team members",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/businesses/{businessId}/members": {
+      "get": {
+        "summary": "List all business members and their assigned roles",
+        "description": "Retrieves all business members in this tenant with their assigned RBAC roles.",
+        "tags": ["RBAC"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+            },
+            "required": true,
+            "name": "businessId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Business members retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "businessId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "userId": {
+                                "type": ["string", "null"],
+                                "format": "uuid"
+                              },
+                              "roleId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "roleName": {
+                                "type": "string"
+                              },
+                              "isSystemRole": {
+                                "type": "boolean"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["active", "invited", "schedule_only"]
+                              },
+                              "joinedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "businessId",
+                              "userId",
+                              "roleId",
+                              "roleName",
+                              "isSystemRole",
+                              "status",
+                              "joinedAt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["members"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/businesses/{businessId}/members/{memberId}/role": {
+      "patch": {
+        "summary": "Assign or change role for a business member",
+        "description": "Updates the role assigned to a business member in this tenant.",
+        "tags": ["RBAC"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+            },
+            "required": true,
+            "name": "businessId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+            },
+            "required": true,
+            "name": "memberId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "roleId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": ["roleId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Member role assigned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "member": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "businessId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "userId": {
+                              "type": ["string", "null"],
+                              "format": "uuid"
+                            },
+                            "roleId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "roleName": {
+                              "type": "string"
+                            },
+                            "isSystemRole": {
+                              "type": "boolean"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["active", "invited", "schedule_only"]
+                            },
+                            "joinedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "businessId",
+                            "userId",
+                            "roleId",
+                            "roleName",
+                            "isSystemRole",
+                            "status",
+                            "joinedAt"
+                          ]
+                        }
+                      },
+                      "required": ["member"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Cannot reassign sole Owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Member or Role Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/businesses/{businessId}/transfer-ownership": {
+      "post": {
+        "summary": "Transfer workspace ownership to another active team member",
+        "description": "Irreversibly transfers primary account ownership to the selected active team member. The former owner is transitioned to the Administrator/High role. Can only be executed by the current Owner.",
+        "tags": ["RBAC"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+            },
+            "required": true,
+            "name": "businessId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "newOwnerMemberId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": ["newOwnerMemberId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ownership transferred successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "newOwner": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "businessId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "userId": {
+                              "type": ["string", "null"],
+                              "format": "uuid"
+                            },
+                            "roleId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "roleName": {
+                              "type": "string"
+                            },
+                            "isSystemRole": {
+                              "type": "boolean"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["active", "invited", "schedule_only"]
+                            },
+                            "joinedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "businessId",
+                            "userId",
+                            "roleId",
+                            "roleName",
+                            "isSystemRole",
+                            "status",
+                            "joinedAt"
+                          ]
+                        },
+                        "formerOwner": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "businessId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "userId": {
+                              "type": ["string", "null"],
+                              "format": "uuid"
+                            },
+                            "roleId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "roleName": {
+                              "type": "string"
+                            },
+                            "isSystemRole": {
+                              "type": "boolean"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["active", "invited", "schedule_only"]
+                            },
+                            "joinedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "businessId",
+                            "userId",
+                            "roleId",
+                            "roleName",
+                            "isSystemRole",
+                            "status",
+                            "joinedAt"
+                          ]
+                        }
+                      },
+                      "required": ["newOwner", "formerOwner"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Error (e.g. self-transfer or target not active)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Caller is not the business Owner)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid role data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Target member not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -3627,9 +6820,6 @@
                   "postalCode": {
                     "type": ["string", "null"],
                     "maxLength": 20
-                  },
-                  "isPublished": {
-                    "type": "boolean"
                   },
                   "countryCode": {
                     "type": "string",
@@ -5227,6 +8417,15 @@
           {
             "schema": {
               "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "branchId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "example": "true",
               "description": "Include deactivated services"
             },
@@ -5421,7 +8620,7 @@
                   },
                   "color": {
                     "type": ["string", "null"],
-                    "pattern": "^#[0-9A-F]{6}$/i"
+                    "pattern": "^(#[0-9A-F]{6}|service-[1-9])$/i"
                   },
                   "isBookable": {
                     "type": "boolean",
@@ -5905,7 +9104,7 @@
                   },
                   "color": {
                     "type": ["string", "null"],
-                    "pattern": "^#[0-9A-F]{6}$/i"
+                    "pattern": "^(#[0-9A-F]{6}|service-[1-9])$/i"
                   },
                   "isBookable": {
                     "type": "boolean"
@@ -6963,6 +10162,24 @@
             "required": true,
             "name": "businessId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["active", "inactive", "all"]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "branchId",
+            "in": "query"
           }
         ],
         "responses": {
@@ -7119,6 +10336,24 @@
                     "type": "string",
                     "format": "uuid"
                   },
+                  "email": {
+                    "type": ["string", "null"],
+                    "format": "email"
+                  },
+                  "firstName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "lastName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "roleId": {
+                    "type": ["string", "null"],
+                    "format": "uuid"
+                  },
                   "displayName": {
                     "type": "string",
                     "minLength": 1,
@@ -7160,7 +10395,7 @@
                     }
                   }
                 },
-                "required": ["businessId", "businessMemberId", "displayName"]
+                "required": ["businessId", "displayName"]
               }
             }
           }
@@ -7426,6 +10661,14 @@
                     "minLength": 1,
                     "maxLength": 200
                   },
+                  "email": {
+                    "type": ["string", "null"],
+                    "format": "email"
+                  },
+                  "roleId": {
+                    "type": ["string", "null"],
+                    "format": "uuid"
+                  },
                   "jobTitle": {
                     "type": ["string", "null"],
                     "maxLength": 100
@@ -7552,6 +10795,371 @@
                     }
                   },
                   "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/businesses/{businessId}/staff/{staffMemberId}/resend-invite": {
+      "post": {
+        "summary": "Resend workspace invitation email to a pending staff member",
+        "description": "Invalidates prior unconsumed invitation links for this member and sends a fresh 7-day invitation email.",
+        "tags": ["Staff"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "businessId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "staffMemberId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invitation re-sent successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "invitation": {
+                          "type": "object",
+                          "properties": {
+                            "email": {
+                              "type": "string",
+                              "format": "email"
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": ["email", "expiresAt"]
+                        }
+                      },
+                      "required": ["invitation"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "error": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Schedule-only staff member lacks an email address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid staff member data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Staff member not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid staff member data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Staff member has already accepted their invitation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid staff member data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/businesses/{businessId}/staff/{staffMemberId}/cancel-invite": {
+      "post": {
+        "summary": "Cancel an unaccepted workspace invitation for a staff member",
+        "description": "Invalidates all pending invitation tokens for this member and reverts them to schedule-only status.",
+        "tags": ["Staff"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "businessId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "staffMemberId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invitation cancelled successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "error": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Staff member not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid staff member data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Staff member has already accepted their invitation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid staff member data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
                 }
               }
             }
@@ -8595,6 +12203,10 @@
                   },
                   "marketingOptIn": {
                     "type": "boolean"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": ["active", "archived", "blocked"]
                   }
                 }
               }
@@ -9600,7 +13212,7 @@
                     "format": "uuid"
                   },
                   "businessCustomerId": {
-                    "type": "string",
+                    "type": ["string", "null"],
                     "format": "uuid"
                   },
                   "scheduledStartAt": {
@@ -9639,7 +13251,7 @@
                     "minItems": 1
                   }
                 },
-                "required": ["branchId", "businessCustomerId", "scheduledStartAt", "segments"]
+                "required": ["branchId", "scheduledStartAt", "segments"]
               }
             }
           }
@@ -9937,11 +13549,47 @@
             }
           },
           {
+            "name": "staffMemberId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter appointments to a single staff member"
+          },
+          {
+            "name": "businessCustomerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter appointments to a single customer"
+          },
+          {
             "name": "status",
             "in": "query",
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "ISO 8601 lower bound (inclusive) for scheduledStartAt"
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "ISO 8601 upper bound (inclusive) for scheduledStartAt"
           },
           {
             "name": "limit",
