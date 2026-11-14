@@ -3,11 +3,12 @@ import { cn } from '../lib/utils';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {}
 
+// Design language contract: cards use `rounded-card` (16px) + the `shadow-md` token.
 const Card = React.forwardRef<HTMLDivElement, CardProps>(({ className, ...props }, ref) => (
   <div
     ref={ref}
     className={cn(
-      'rounded-2xl border border-neutral-200/80 bg-white text-neutral-900 shadow-[0_2px_16px_rgba(0,0,0,0.06),0_1px_3px_rgba(0,0,0,0.04)]',
+      'rounded-card border border-gray-200/80 bg-surface text-primary shadow-md',
       className,
     )}
     {...props}

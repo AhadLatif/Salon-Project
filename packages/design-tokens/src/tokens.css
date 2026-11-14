@@ -98,6 +98,10 @@
   --duration-normal: 200ms;
   --duration-slow: 300ms;
   --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+  --scale-press: 0.97;
+  --scale-press-subtle: 0.985;
+  --scale-press-icon: 0.95;
+  --scale-hover-icon: 1.05;
 
   /* ── Z-Index Layers ── */
   --z-dropdown: 50;

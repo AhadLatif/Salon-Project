@@ -50,3 +50,20 @@ export const shadows = {
   lg: '0 8px 30px 0 rgba(13, 13, 13, 0.08)',
   focus: '0 0 0 2px #ffffff, 0 0 0 4px #0d0d0d',
 } as const;
+
+export const motion = {
+  duration: {
+    fast: '150ms',
+    normal: '200ms',
+    slow: '300ms',
+  },
+  easing: {
+    smooth: 'cubic-bezier(0.16, 1, 0.3, 1)',
+  },
+  scale: {
+    press: 0.97,
+    pressSubtle: 0.985,
+    pressIcon: 0.95,
+    hoverIcon: 1.05,
+  },
+} as const;
