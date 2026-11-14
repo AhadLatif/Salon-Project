@@ -26,7 +26,7 @@ export function Providers({ children }: { children: ReactNode }) {
         {children}
         <Toaster richColors position="top-right" />
       </SessionProvider>
-      <ReactQueryDevtools initialIsOpen={false} />
+      {process.env.NODE_ENV !== 'production' && <ReactQueryDevtools initialIsOpen={false} />}
     </QueryClientProvider>
   );
 }

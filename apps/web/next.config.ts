@@ -23,6 +23,39 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+
+  // F-08: Baseline security headers. CSP starts in report-only so we can tune
+  // before enforcing; X-Content-Type-Options and Referrer-Policy reduce the
+  // XSS blast radius together with F-01 (memory-only tokens).
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'Content-Security-Policy-Report-Only',
+            value: [
+              "default-src 'self'",
+              "script-src 'self'",
+              "style-src 'self' 'unsafe-inline'",
+              "img-src 'self' data: https:",
+              "connect-src 'self'",
+              "frame-ancestors 'none'",
+              'report-uri /api/v1/csp-report',
+            ].join('; '),
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

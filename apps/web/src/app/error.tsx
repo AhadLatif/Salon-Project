@@ -17,16 +17,16 @@ export default function ErrorBoundary({
   }, [error]);
 
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-zinc-50 px-4 dark:bg-zinc-950">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-gray-50 px-4">
       <div className="flex max-w-md flex-col items-center space-y-8 text-center">
-        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-red-50 dark:bg-red-950/30">
-          <AlertCircle className="h-10 w-10 text-red-500 dark:text-red-400" strokeWidth={1.5} />
+        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-danger-subtle">
+          <AlertCircle className="h-10 w-10 text-danger" strokeWidth={1.5} />
         </div>
         <div className="space-y-3">
-          <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+          <h1 className="text-3xl font-semibold tracking-tight text-primary">
             Something went wrong
           </h1>
-          <p className="text-base text-zinc-500 dark:text-zinc-400">
+          <p className="text-base text-muted-foreground">
             We encountered an unexpected error. Please try again or contact support if the issue
             persists.
           </p>

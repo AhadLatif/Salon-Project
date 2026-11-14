@@ -1,8 +1,8 @@
 @import "tailwindcss";
 @source "../../../../packages/ui/src/**/*.{js,ts,jsx,tsx}";
-@source "../../packages/ui/src/**/*.{js,ts,jsx,tsx}";
 
 @import "@salon/design-tokens/tokens.css";
+@import "./sidebar.css";
 
 :root {
   --background: var(--color-surface);
@@ -12,22 +12,47 @@
 @theme inline {
   --color-background: var(--color-surface);
   --color-foreground: var(--color-text-primary);
-  --color-muted: var(--color-border);
+  --color-muted: var(--color-surface-faded);
   --color-muted-foreground: var(--color-text-muted);
   --color-primary: var(--color-primary);
   --color-primary-foreground: var(--color-primary-foreground);
+  --color-primary-hover: var(--color-primary-hover);
   --color-secondary: var(--color-secondary);
   --color-secondary-foreground: var(--color-secondary-foreground);
   --color-secondary-dark: var(--color-secondary-dark);
   --color-secondary-dark-foreground: var(--color-secondary-dark-foreground);
   --color-destructive: var(--color-danger);
   --color-destructive-foreground: var(--color-danger-foreground);
+  --color-danger-subtle: var(--color-danger-subtle);
+  --color-danger: var(--color-danger);
+  --color-danger-foreground: var(--color-danger-foreground);
+  /* Functional status (success & warning) */
+  --color-success: var(--color-success);
+  --color-success-foreground: var(--color-success-foreground);
+  --color-success-subtle: var(--color-success-subtle);
+  --color-warning: var(--color-warning);
+  --color-warning-foreground: var(--color-warning-foreground);
+  --color-warning-subtle: var(--color-warning-subtle);
+
   --color-accent: var(--color-secondary);
   --color-accent-foreground: var(--color-text-primary);
-  --color-surface-raised: var(--color-surface-raised);
-  --color-input: var(--color-surface);
+  --color-surface: var(--color-surface);
+  --color-surface-faded: var(--color-surface-faded);
+  --color-input: var(--color-border);
   --color-border: var(--color-border);
   --color-ring: var(--color-text-primary);
+  --color-white: var(--white);
+  --color-gray-50: var(--gray-50);
+  --color-gray-100: var(--gray-100);
+  --color-gray-200: var(--gray-200);
+  --color-gray-300: var(--gray-300);
+  --color-gray-400: var(--gray-400);
+  --color-gray-500: var(--gray-500);
+  --color-gray-600: var(--gray-600);
+  --color-gray-700: var(--gray-700);
+  --color-gray-800: var(--gray-800);
+  --color-gray-900: var(--gray-900);
+  --color-gray-950: var(--gray-950);
   --font-sans: var(--font-ui);
   --font-mono: var(--font-ui);
   --radius-input: var(--radius-input);
@@ -35,6 +60,454 @@
   --radius-modal: var(--radius-modal);
   --radius-pill: var(--radius-pill);
   --radius-btn: var(--radius-btn);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  /* F-20: Type scale — text-2xs (11px) and text-3xs (10px) */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.875rem;
+
+  /* F-26: Z-index scale — strictly ascending */
+  --z-sticky: 20;
+  --z-sidebar: 30;
+  --z-modal-backdrop: 40;
+  --z-modal: 50;
+  --z-popover: 60;
+  --z-toast: 70;
+
+  /* F-19: Service & Category palette tokens */
+  --color-service-1: #e11d48;
+  --color-service-2: #f97316;
+  --color-service-3: #eab308;
+  --color-service-4: #10b981;
+  --color-service-5: #06b6d4;
+  --color-service-6: #3b82f6;
+  --color-service-7: #8b5cf6;
+  --color-service-8: #ec4899;
+  --color-service-9: #64748b;
+
+  /* F-27: Motion duration tokens referenced by Tailwind utilities */
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --duration-slow: 300ms;
+  --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-drawer: 280ms;
+  --duration-drawer-exit: 240ms;
+  --duration-exit: 200ms;
+}
+
+/* ── Motion & Animation Primitives (Compositor GPU Execution) ── */
+@keyframes stepEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes popoverIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes popoverOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes dialogContentIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes dialogContentOut {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+}
+
+@keyframes pinDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.95);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* F-29: backwards fill-mode so transform is removed after completion */
+@utility animate-step-enter {
+  animation: stepEnter var(--duration-normal) var(--ease-smooth) backwards;
+}
+
+@utility animate-fade-in {
+  animation: fadeIn var(--duration-fast) var(--ease-smooth) both;
+}
+
+@utility animate-fade-out {
+  animation: fadeOut var(--duration-fast) var(--ease-smooth) forwards;
+}
+
+@utility animate-pop-in {
+  animation: popIn var(--duration-fast) var(--ease-smooth) both;
+}
+
+@utility animate-popover-in {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-select-content-transform-origin, var(--radix-popover-content-transform-origin, top)));
+  animation: popoverIn 160ms var(--ease-smooth) both;
+  will-change: transform, opacity;
+}
+
+@utility animate-popover-out {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-select-content-transform-origin, var(--radix-popover-content-transform-origin, top)));
+  animation: popoverOut 120ms ease-out forwards;
+  will-change: transform, opacity;
+}
+
+@utility animate-dialog-content-in {
+  animation: dialogContentIn 200ms var(--ease-smooth) both;
+  will-change: transform, opacity;
+}
+
+@utility animate-dialog-content-out {
+  animation: dialogContentOut 140ms ease-out forwards;
+  will-change: transform, opacity;
+}
+
+@utility animate-dialog-overlay-in {
+  animation: fadeIn 200ms ease-out both;
+}
+
+@utility animate-dialog-overlay-out {
+  animation: fadeOut 140ms ease-out forwards;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideOutRight {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0.8;
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideOutLeft {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-100%);
+    opacity: 0.8;
+  }
+}
+
+@keyframes slideInBottom {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideOutBottom {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(100%);
+    opacity: 0.8;
+  }
+}
+
+@keyframes sheetFullscreenEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sheetFullscreenExit {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+}
+
+@keyframes dockEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dockExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+}
+
+@keyframes accordionEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility animate-slide-in-right {
+  animation: slideInRight var(--duration-drawer) var(--ease-drawer) both;
+  will-change: transform;
+}
+
+@utility animate-slide-out-right {
+  animation: slideOutRight var(--duration-drawer-exit) var(--ease-drawer) forwards;
+  will-change: transform;
+}
+
+@utility animate-slide-in-left {
+  animation: slideInLeft var(--duration-drawer) var(--ease-drawer) both;
+  will-change: transform;
+}
+
+@utility animate-slide-out-left {
+  animation: slideOutLeft var(--duration-drawer-exit) var(--ease-drawer) forwards;
+  will-change: transform;
+}
+
+@utility animate-slide-in-bottom {
+  animation: slideInBottom var(--duration-drawer) var(--ease-drawer) both;
+  will-change: transform;
+}
+
+@utility animate-slide-out-bottom {
+  animation: slideOutBottom var(--duration-drawer-exit) var(--ease-drawer) forwards;
+  will-change: transform;
+}
+
+@utility animate-sheet-fullscreen-enter {
+  animation: sheetFullscreenEnter 260ms var(--ease-drawer) both;
+  will-change: transform, opacity;
+}
+
+@utility animate-sheet-fullscreen-exit {
+  animation: sheetFullscreenExit 200ms var(--ease-drawer) forwards;
+  will-change: transform, opacity;
+}
+
+@utility animate-dock-enter {
+  animation: dockEnter 220ms var(--ease-smooth) both;
+  will-change: transform, opacity;
+}
+
+@utility animate-dock-exit {
+  animation: dockExit 180ms var(--ease-smooth) forwards;
+  will-change: transform, opacity;
+}
+
+@utility animate-accordion-enter {
+  animation: accordionEnter 180ms var(--ease-smooth) both;
+}
+
+@utility animate-overlay-in {
+  animation: fadeIn 220ms var(--ease-drawer) both;
+}
+
+@utility animate-overlay-out {
+  animation: fadeOut var(--duration-drawer-exit) var(--ease-drawer) forwards;
+}
+
+@utility animate-pin-drop {
+  animation: pinDrop var(--duration-slow) var(--ease-smooth) backwards;
+}
+
+/* ── Tokenized Tactile & Motion Interaction Utilities (Emil Kowalski Physics) ── */
+@utility interactive-press {
+  transition-property: transform, background-color, color, box-shadow;
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-smooth);
+  cursor: pointer;
+  transform: translateZ(0);
+  &:active {
+    transform: scale(var(--scale-press)) translateZ(0);
+    transition-duration: 70ms;
+  }
+}
+
+@utility interactive-press-btn {
+  transition-property: transform, background-color, color, box-shadow;
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-smooth);
+  cursor: pointer;
+  transform: translateZ(0);
+  &:active {
+    transform: scale(var(--scale-press)) translateZ(0);
+    transition-duration: 70ms;
+  }
+}
+
+@utility interactive-press-icon {
+  transition-property: transform, background-color, color, box-shadow;
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-smooth);
+  cursor: pointer;
+  transform: translateZ(0);
+  &:active {
+    transform: scale(var(--scale-press-icon)) translateZ(0);
+    transition-duration: 70ms;
+  }
+}
+
+@utility interactive-press-subtle {
+  transition-property: transform, background-color, color, border-color, box-shadow;
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-smooth);
+  cursor: pointer;
+  transform: translateZ(0);
+  &:active {
+    transform: scale(var(--scale-press-subtle)) translateZ(0);
+    transition-duration: 70ms;
+  }
+}
+
+@utility motion-drawer {
+  transition-property: width;
+  transition-duration: var(--duration-drawer);
+  transition-timing-function: var(--ease-smooth);
+  will-change: width;
+}
+
+@utility motion-drawer-content {
+  transition-property: transform, opacity;
+  transition-duration: var(--duration-drawer);
+  transition-timing-function: var(--ease-smooth);
+  will-change: transform, opacity;
+}
+
+@utility rail-tooltip {
+  pointer-events: none;
+  position: absolute;
+  left: 3.5rem;
+  z-index: 50;
+  white-space: nowrap;
+  border-radius: var(--radius-pill);
+  background-color: var(--gray-950);
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--white);
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transition-property: opacity, transform;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-smooth);
 }
 
 body {
@@ -52,9 +525,74 @@ input {
   caret-color: var(--color-primary);
 }
 
-:focus-visible {
+/* Form inputs: thin, clean 1px border on focus instead of heavy double-rings */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[role="combobox"]:focus-visible,
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+input:focus-visible[aria-invalid="true"],
+textarea:focus-visible[aria-invalid="true"],
+[aria-invalid="true"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+/* Single focus system: the double-ring token for buttons and interactive controls */
+:focus-visible:not(input):not(textarea):not(select):not([role="combobox"]):not([role="menuitem"]):not([role="menuitemcheckbox"]):not([role="menuitemradio"]):not([role="option"]) {
   outline: none;
   box-shadow: var(--color-focus-ring);
+}
+
+/* Concentric crisp focus indicator inside menus and listbox options */
+[role="menuitem"]:focus-visible,
+[role="menuitemcheckbox"]:focus-visible,
+[role="menuitemradio"]:focus-visible,
+[role="option"]:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--color-primary);
+}
+
+:focus-visible:not(input):not(textarea):not(select):not([role="combobox"]):not([role="menuitem"]):not([role="menuitemcheckbox"]):not([role="menuitemradio"]):not([role="option"])[aria-invalid="true"] {
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-danger);
+}
+
+/* Forced-colors (Windows High Contrast) ignores box-shadow — restore a
+   visible outline matching or exceeding every focus-reset selector's specificity (FE-21). */
+@media (forced-colors: active) {
+  :focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [role="combobox"]:focus-visible,
+  input:focus,
+  textarea:focus,
+  select:focus,
+  :focus-visible:not(input):not(textarea):not(select):not([role="combobox"]) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  [aria-invalid="true"]:focus-visible,
+  input:focus-visible[aria-invalid="true"],
+  textarea:focus-visible[aria-invalid="true"],
+  select:focus-visible[aria-invalid="true"],
+  [role="combobox"]:focus-visible[aria-invalid="true"],
+  input:focus[aria-invalid="true"],
+  textarea:focus[aria-invalid="true"],
+  select:focus[aria-invalid="true"],
+  :focus-visible:not(input):not(textarea):not(select):not([role="combobox"])[aria-invalid="true"] {
+    outline: 3px double ButtonText;
+    outline-offset: 2px;
+  }
 }
 
 /* Respect reduced-motion at the system level (design strategy §7.4). */
