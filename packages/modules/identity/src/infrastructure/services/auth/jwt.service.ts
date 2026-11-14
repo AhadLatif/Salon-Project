@@ -1,9 +1,12 @@
-// packages/modules/identity/src/infrastructure/auth/jwt.service.ts
-
 import { createHash, randomBytes } from 'node:crypto';
 import { UnauthorizedError } from '@salon/shared';
 import jwt from 'jsonwebtoken';
-import type { ITokenService, TokenPayload } from '../../../application/ports/token-service.port.js';
+import type {
+  ITokenService,
+  SignupTokenPayload,
+  TokenPayload,
+} from '../../../application/ports/token-service.port.js';
+
 export class JwtService implements ITokenService {
   constructor(private readonly secret: string) {}
   // TODO: In Phase 7 (Configuration Strategy), we will inject a ConfigService here.
@@ -38,6 +41,24 @@ export class JwtService implements ITokenService {
       return jwt.verify(token, this.secret) as TokenPayload;
     } catch (_error) {
       throw new UnauthorizedError('Invalid or expired authentication token');
+    }
+  }
+
+  /**
+   * Generates a stateless signed token for pre-registration email verification (10 minutes).
+   */
+  generateSignupToken(payload: SignupTokenPayload): string {
+    return jwt.sign(payload, this.secret, { expiresIn: '10m' });
+  }
+
+  /**
+   * Verifies the pre-registration signup token and extracts the target email and code hash.
+   */
+  verifySignupToken(token: string): SignupTokenPayload {
+    try {
+      return jwt.verify(token, this.secret) as SignupTokenPayload;
+    } catch (_error) {
+      throw new UnauthorizedError('Invalid or expired signup verification token');
     }
   }
 }

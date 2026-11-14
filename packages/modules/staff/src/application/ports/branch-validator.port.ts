@@ -4,4 +4,5 @@
  */
 export interface IBranchValidator {
   isBranchInBusiness(businessId: string, branchId: string): Promise<boolean>;
+  getActiveBranchIds?(businessId: string): Promise<string[]>;
 }

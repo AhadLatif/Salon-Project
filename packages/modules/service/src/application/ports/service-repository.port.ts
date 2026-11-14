@@ -43,7 +43,7 @@ export interface IServiceRepository {
 
   findAllByBusinessId(
     businessId: string,
-    options?: { categoryId?: string; includeInactive?: boolean },
+    options?: { categoryId?: string; includeInactive?: boolean; branchId?: string },
   ): Promise<ServiceEntity[]>;
 
   update(

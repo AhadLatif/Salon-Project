@@ -10,6 +10,7 @@ import { toServiceResponse } from '../../application/presenters/service.presente
 import type { AssignServiceToBranchUseCase } from '../../application/use-cases/assign-service-to-branch.use-case.js';
 import type { CreateServiceUseCase } from '../../application/use-cases/create-service.use-case.js';
 import type { DeactivateServiceUseCase } from '../../application/use-cases/deactivate-service.use-case.js';
+import type { GetCategoriesUseCase } from '../../application/use-cases/get-categories.use-case.js';
 import type { GetServiceBranchAssignmentsUseCase } from '../../application/use-cases/get-service-branch-assignments.use-case.js';
 import type { GetServiceByIdUseCase } from '../../application/use-cases/get-service-by-id.use-case.js';
 import type { GetServicesUseCase } from '../../application/use-cases/get-services.use-case.js';
@@ -29,7 +30,16 @@ export class ServiceController {
     private readonly assignServiceToBranchUseCase: AssignServiceToBranchUseCase,
     private readonly unassignServiceFromBranchUseCase: UnassignServiceFromBranchUseCase,
     private readonly getServiceBranchAssignmentsUseCase: GetServiceBranchAssignmentsUseCase,
+    private readonly getCategoriesUseCase?: GetCategoriesUseCase,
   ) {}
+
+  private async resolveCategoryMap(businessId: string): Promise<Map<string, string>> {
+    if (!this.getCategoriesUseCase) return new Map();
+    const categories = await this.getCategoriesUseCase.execute(businessId, {
+      includeInactive: true,
+    });
+    return new Map(categories.map((c) => [c.id, c.name]));
+  }
 
   /**
    * Creates a new service offering in the tenant's service catalog.
@@ -66,12 +76,17 @@ export class ServiceController {
     const { businessId } = getTenantContext(req);
     const data = validateBody(createServiceSchema, req.body, 'Invalid service data');
 
-    const service = await this.createServiceUseCase.execute({
-      ...data,
-      businessId,
-    });
+    const [service, categoryMap] = await Promise.all([
+      this.createServiceUseCase.execute({
+        ...data,
+        businessId,
+      }),
+      this.resolveCategoryMap(businessId),
+    ]);
 
-    respondOk(res, 201, { service: toServiceResponse(service) });
+    respondOk(res, 201, {
+      service: toServiceResponse(service, categoryMap.get(service.categoryId) ?? null),
+    });
   };
 
   /**
@@ -99,9 +114,14 @@ export class ServiceController {
     const { businessId } = getTenantContext(req);
     const serviceId = getUuidParam(req, 'serviceId');
 
-    const service = await this.getServiceByIdUseCase.execute(businessId, serviceId);
+    const [service, categoryMap] = await Promise.all([
+      this.getServiceByIdUseCase.execute(businessId, serviceId),
+      this.resolveCategoryMap(businessId),
+    ]);
 
-    respondOk(res, 200, { service: toServiceResponse(service) });
+    respondOk(res, 200, {
+      service: toServiceResponse(service, categoryMap.get(service.categoryId) ?? null),
+    });
   };
 
   /**
@@ -131,17 +151,25 @@ export class ServiceController {
     const { businessId } = getTenantContext(req);
 
     // Parse query params for filtering
-    const options: { categoryId?: string; includeInactive?: boolean } = {};
+    const options: { categoryId?: string; includeInactive?: boolean; branchId?: string } = {};
     if (req.query.categoryId) {
       options.categoryId = getUuidQuery(req, 'categoryId');
+    }
+    if (req.query.branchId) {
+      options.branchId = getUuidQuery(req, 'branchId');
     }
     if (req.query.includeInactive === 'true') {
       options.includeInactive = true;
     }
 
-    const services = await this.getServicesUseCase.execute(businessId, options);
+    const [services, categoryMap] = await Promise.all([
+      this.getServicesUseCase.execute(businessId, options),
+      this.resolveCategoryMap(businessId),
+    ]);
 
-    respondOk(res, 200, { services: services.map((s) => toServiceResponse(s)) });
+    respondOk(res, 200, {
+      services: services.map((s) => toServiceResponse(s, categoryMap.get(s.categoryId) ?? null)),
+    });
   };
 
   /**
@@ -173,9 +201,14 @@ export class ServiceController {
     const serviceId = getUuidParam(req, 'serviceId');
     const data = validateBody(updateServiceSchema, req.body, 'Invalid service update data');
 
-    const service = await this.updateServiceUseCase.execute(businessId, serviceId, data);
+    const [service, categoryMap] = await Promise.all([
+      this.updateServiceUseCase.execute(businessId, serviceId, data),
+      this.resolveCategoryMap(businessId),
+    ]);
 
-    respondOk(res, 200, { service: toServiceResponse(service) });
+    respondOk(res, 200, {
+      service: toServiceResponse(service, categoryMap.get(service.categoryId) ?? null),
+    });
   };
 
   /**

@@ -32,6 +32,14 @@ export const environmentSchema = z.object({
   DATABASE_URL: z.url({
     protocol: /^postgres(?:ql)?$/,
   }),
+
+  BREVO_SENDER_NAME: z.string().optional().default('Salon Platform'),
+
+  BREVO_SENDER_EMAIL: z.email().optional(),
+
+  BREVO_API_KEY: z.string().optional(),
+
+  FRONTEND_URL: z.url().default('http://localhost:3001'),
 });
 
 export type Environment = z.infer<typeof environmentSchema>;

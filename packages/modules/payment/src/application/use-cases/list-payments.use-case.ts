@@ -4,7 +4,10 @@ import type {
   PaymentListResult,
 } from '../ports/payment-repository.port.js';
 
-/** Lists payments for a business with optional status/date filtering + pagination. */
+/**
+ * Lists payment transactions for a salon tenant with pagination and date filters.
+ * Feeds the salon register and daily revenue reports.
+ */
 export class ListPaymentsUseCase {
   constructor(private readonly paymentRepository: IPaymentRepository) {}
 

@@ -6,7 +6,7 @@ export class GetServicesUseCase {
 
   async execute(
     businessId: string,
-    options?: { categoryId?: string; includeInactive?: boolean },
+    options?: { categoryId?: string; includeInactive?: boolean; branchId?: string },
   ): Promise<ServiceEntity[]> {
     return await this.serviceRepository.findAllByBusinessId(businessId, options);
   }

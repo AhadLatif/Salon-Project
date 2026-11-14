@@ -2,7 +2,10 @@ import { ResourceNotFoundError } from '@salon/shared';
 import type { PaymentEntity } from '../../domain/entities/payment.entity.js';
 import type { IPaymentRepository } from '../ports/payment-repository.port.js';
 
-/** Fetches one full payment aggregate (transactions + refunds) within the tenant. */
+/**
+ * Loads a payment record with its captured transactions and processed refunds.
+ * Enforces business tenant isolation so staff can only inspect payments for their own salon.
+ */
 export class GetPaymentDetailUseCase {
   constructor(private readonly paymentRepository: IPaymentRepository) {}
 

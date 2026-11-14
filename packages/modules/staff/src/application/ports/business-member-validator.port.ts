@@ -4,4 +4,5 @@
  */
 export interface IBusinessMemberValidator {
   isBusinessMemberInBusiness(businessId: string, businessMemberId: string): Promise<boolean>;
+  isSoleOwner?(businessId: string, businessMemberId: string): Promise<boolean>;
 }

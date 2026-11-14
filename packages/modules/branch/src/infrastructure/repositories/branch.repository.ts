@@ -12,12 +12,9 @@ export class BranchRepository implements IBranchRepository {
   constructor(private readonly database: typeof db) {}
 
   /**
-   * Transforms raw database rows into the branch domain shape.
-   *
-   * The row IS the entity now, so this only assembles `openingHours` and enforces the invariants —
-   * previously the rules ran inside `BranchEntity`'s constructor, which is why this function used to
-   * end in `} as BranchProps)` (an unchecked cast that would have accepted a row the entity did not
-   * actually describe).
+   * Combines database branch and opening hours rows into a domain entity.
+   * Runs policy validation to guarantee only valid branch data with non-conflicting
+   * shifts enters the application layer.
    */
   private toDomainEntity(
     branchRow: typeof branches.$inferSelect,
@@ -41,12 +38,7 @@ export class BranchRepository implements IBranchRepository {
     // We use a transaction because creating a branch without opening hours
     // is an invalid business state in our domain.
     return await this.database.transaction(async (tx) => {
-      // Validate business rules BEFORE touching the database.
-      //
-      // This previously fabricated an entire entity — a hard-coded placeholder UUID plus synthetic
-      // hour ids (`...000${index}`) — purely so the constructor's validator would run. The policy
-      // takes exactly the fields it inspects, so the prospective branch is validated directly: no
-      // fake row, no dummy ids, and no chance of a fabricated value making an invalid branch pass.
+      // Validate business rules against prospective payload before touching the database
       assertValidBranch({
         businessId: data.businessId,
         name: data.name,

@@ -1,20 +1,15 @@
 import type { ServiceEntity } from '../../domain/entities/service.entity.js';
 
 /**
- * Shapes a service offering for an HTTP response.
- *
- * WHY THIS EXISTS: replaces `ServiceEntity.toPrimitives()`. Keeping the allow-list here — rather
- * than spreading whatever is on the object — means a new `services` column cannot leak to clients
- * without someone deliberately adding it, and the list stays reviewable next to the OpenAPI registry.
- *
- * ⚠️ TIMESTAMPS STAY `Date` OBJECTS. The former `toPrimitives()` returned `createdAt`/`updatedAt`
- * directly (Express serializes them to ISO strings). Returning a different type here would change
- * the JSON contract for every service endpoint, so the previous output shape is preserved exactly.
+ * Public response format for salon services.
+ * Acts as an explicit allow-list so internal database tracking columns
+ * don't leak into the public API.
  */
 export interface ServiceResponse {
   id: string;
   businessId: string;
   categoryId: string;
+  categoryName: string | null;
   name: string;
   description: string | null;
   defaultPrice: string;
@@ -28,11 +23,15 @@ export interface ServiceResponse {
   updatedAt: Date;
 }
 
-export function toServiceResponse(service: ServiceEntity): ServiceResponse {
+export function toServiceResponse(
+  service: ServiceEntity,
+  categoryName: string | null = null,
+): ServiceResponse {
   return {
     id: service.id,
     businessId: service.businessId,
     categoryId: service.categoryId,
+    categoryName,
     name: service.name,
     description: service.description,
     defaultPrice: service.defaultPrice,

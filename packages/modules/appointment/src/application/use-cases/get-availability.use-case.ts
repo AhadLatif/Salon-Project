@@ -16,6 +16,11 @@ import type {
   IStaffValidator,
 } from '../ports/appointment-validators.port.js';
 
+/**
+ * Calculates open calendar slots for online booking.
+ * Intersects branch hours with staff shifts and subtracts existing bookings and
+ * approved time-off so clients can only book genuinely available slots.
+ */
 export class GetAvailabilityUseCase {
   constructor(
     private readonly appointmentRepository: IAppointmentRepository,

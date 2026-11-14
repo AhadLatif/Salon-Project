@@ -1,5 +1,5 @@
 import { db } from '@salon/database';
-import { ConflictError, ResourceNotFoundError, ValidationError } from '@salon/shared';
+import { ConflictError, ResourceNotFoundError } from '@salon/shared';
 import { createTestBusiness, createTestCustomer, truncateAllTables } from '@salon/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { UpdateCustomerUseCase } from '../src/application/use-cases/update-customer.use-case.js';
@@ -35,7 +35,7 @@ describe('UpdateCustomerUseCase Integration Tests', () => {
     expect(updated.marketingOptIn).toBe(true);
   });
 
-  it('should throw ValidationError when update removes the last remaining contact method', async () => {
+  it('should allow clearing the last remaining contact method for POS/walk-in profiles', async () => {
     const business = await createTestBusiness(db);
     // Customer has only an email, no phone
     const customer = await createTestCustomer(db, business.id, {
@@ -44,12 +44,12 @@ describe('UpdateCustomerUseCase Integration Tests', () => {
       phoneNumber: null,
     });
 
-    // Attempt to set email to null without providing a phone number
-    await expect(
-      useCase.execute(business.id, customer.id, {
-        email: null,
-      }),
-    ).rejects.toThrow(ValidationError);
+    const updated = await useCase.execute(business.id, customer.id, {
+      email: null,
+    });
+
+    expect(updated.email).toBeNull();
+    expect(updated.phoneNumber).toBeNull();
   });
 
   it('should throw ConflictError when changing email to one used by another customer in the business', async () => {
@@ -97,6 +97,23 @@ describe('UpdateCustomerUseCase Integration Tests', () => {
         firstName: 'TryUpdate',
       }),
     ).rejects.toThrow(ConflictError);
+  });
+
+  it('should successfully restore an archived customer when status is set to active', async () => {
+    const business = await createTestBusiness(db);
+    const customer = await createTestCustomer(db, business.id, {
+      status: 'archived',
+      firstName: 'ArchivedPerson',
+      email: 'archived@example.com',
+    });
+
+    const restored = await useCase.execute(business.id, customer.id, {
+      status: 'active',
+      firstName: 'RestoredPerson',
+    });
+
+    expect(restored.status).toBe('active');
+    expect(restored.firstName).toBe('RestoredPerson');
   });
 
   it('should throw ResourceNotFoundError when customer does not exist in business', async () => {

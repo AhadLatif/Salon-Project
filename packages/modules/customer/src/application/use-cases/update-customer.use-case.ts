@@ -1,18 +1,15 @@
-import { ConflictError, ResourceNotFoundError, ValidationError } from '@salon/shared';
+import { ConflictError, ResourceNotFoundError } from '@salon/shared';
 import type { BusinessCustomerEntity } from '../../domain/entities/customer.entity.js';
 import type { ICustomerRepository, UpdateCustomerData } from '../ports/customer-repository.port.js';
 
+/**
+ * Updates mutable fields on a customer profile (name, phone, email, dateOfBirth).
+ * Enforces that archived profiles cannot be edited unless restored, and rejects
+ * duplicate emails within the salon when an email is provided.
+ */
 export class UpdateCustomerUseCase {
   constructor(private readonly customerRepository: ICustomerRepository) {}
 
-  /**
-   * Updates mutable fields on a customer profile.
-   *
-   * Business Rules:
-   * 1. Cannot update archived customer profiles.
-   * 2. Merged State Contact Invariant: Profile must still retain at least an email or phone number after updates.
-   * 3. Email Uniqueness: If changing email, ensures no other customer in the business has that email.
-   */
   async execute(
     businessId: string,
     customerId: string,
@@ -24,7 +21,11 @@ export class UpdateCustomerUseCase {
     }
 
     if (existing.status === 'archived') {
-      throw new ConflictError('Cannot update an archived customer profile');
+      if (data.status !== 'active') {
+        throw new ConflictError(
+          'Cannot update an archived customer profile without restoring its active status',
+        );
+      }
     }
 
     // Determine final merged contact state
@@ -41,12 +42,6 @@ export class UpdateCustomerUseCase {
           ? data.phoneNumber.trim()
           : null
         : existing.phoneNumber;
-
-    if (!targetEmail && !targetPhone) {
-      throw new ValidationError(
-        'Customer profile must retain at least one valid contact method (email or phone number)',
-      );
-    }
 
     // Check email uniqueness if email was modified
     if (targetEmail && targetEmail !== existing.email) {

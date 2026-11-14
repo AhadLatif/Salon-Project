@@ -76,4 +76,38 @@ describe('Staff Member DTO Schema Date Validation Tests', () => {
       expect(nullable.success).toBe(true);
     });
   });
+
+  describe('Staff onboarding & access schema validation', () => {
+    it('should allow schedule-only creation without businessMemberId or email', () => {
+      const parsed = createStaffMemberSchema.safeParse({
+        businessId: '01a02404-bc07-738b-9441-11e4b9ed0d32',
+        displayName: 'Sam ScheduleOnly',
+        email: null,
+      });
+      expect(parsed.success).toBe(true);
+    });
+
+    it('should validate email and roleId on create and update schemas', () => {
+      const validInvite = createStaffMemberSchema.safeParse({
+        businessId: '01a02404-bc07-738b-9441-11e4b9ed0d32',
+        displayName: 'Maya Lin',
+        firstName: 'Maya',
+        lastName: 'Lin',
+        email: 'maya@example.com',
+        roleId: '01a02404-bc07-738b-9441-11e4b9ed0d99',
+      });
+      expect(validInvite.success).toBe(true);
+
+      const invalidEmail = updateStaffMemberSchema.safeParse({
+        email: 'not-an-email',
+      });
+      expect(invalidEmail.success).toBe(false);
+
+      const validUpgrade = updateStaffMemberSchema.safeParse({
+        email: 'upgraded@example.com',
+        roleId: '01a02404-bc07-738b-9441-11e4b9ed0d99',
+      });
+      expect(validUpgrade.success).toBe(true);
+    });
+  });
 });

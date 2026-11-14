@@ -5,6 +5,11 @@ export interface LogoutCommand {
   refreshToken: string;
 }
 
+/**
+ * Ends a user's device session on logout.
+ * Only the currently active refresh token can terminate the session, preventing
+ * stale browser tabs or old cookies from accidentally logging out an active user.
+ */
 export class LogoutUseCase {
   constructor(
     private readonly sessionRepository: ISessionRepository,

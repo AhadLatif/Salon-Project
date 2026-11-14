@@ -25,9 +25,18 @@ export interface IBranchValidator {
   ): Promise<BranchOpeningHoursSnapshot | null>;
 }
 
-/** Verifies a customer profile belongs to a business and is active. */
+export interface CustomerSnapshot {
+  id: string;
+  firstName: string;
+  lastName: string | null;
+  phoneNumber: string | null;
+  email: string | null;
+}
+
+/** Verifies a customer profile belongs to a business and is active, and optionally provides snapshot details. */
 export interface ICustomerValidator {
   isCustomerInBusiness(businessId: string, customerId: string): Promise<boolean>;
+  getCustomerById?(businessId: string, customerId: string): Promise<CustomerSnapshot | null>;
 }
 
 export interface StaffBookingSnapshot {

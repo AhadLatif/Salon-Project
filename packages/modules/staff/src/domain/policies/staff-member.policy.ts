@@ -2,16 +2,9 @@ import { ValidationError } from '@salon/shared';
 import type { StaffMemberValidationInput } from '../entities/staff-member.entity.js';
 
 /**
- * Domain invariants for a staff member.
- *
- * WHY A POLICY RATHER THAN A CONSTRUCTOR: these rules lived in `StaffMemberEntity.validate()`, so
- * applying them to a database row required constructing an instance — which is what forced
- * `StaffRepository.toDomainEntity` into `new StaffMemberEntity(row as StaffMemberProps)`. A pure
- * function removes the construction and, with it, the cast.
- *
- * ⚠️ RULES MOVED VERBATIM. Error type, messages and field maps are unchanged because the API surfaces
- * them. None of these rules is enforced by the `staff_members` schema, so direct SQL writes can
- * produce rows this policy rejects — that is intentional (domain stricter than schema), not an oversight.
+ * Validates staff profile rules before saving to the database.
+ * Ensures the staff profile is linked to a business member and has a valid display name
+ * within length limits so booking screens and calendars render properly.
  */
 export function assertValidStaffMember(staff: StaffMemberValidationInput): void {
   if (!staff.businessId) {

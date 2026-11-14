@@ -12,6 +12,7 @@ export interface ServiceSnapshot {
 
 export interface IServiceQueryService {
   isServiceInBusiness(businessId: string, serviceId: string): Promise<boolean>;
+  getActiveServiceIds(businessId: string): Promise<string[]>;
   isServiceBookableAtBranch(
     businessId: string,
     serviceId: string,
@@ -33,6 +34,11 @@ export class ServiceQueryService implements IServiceQueryService {
    */
   async isServiceInBusiness(businessId: string, serviceId: string): Promise<boolean> {
     return await this.serviceRepository.isServiceInBusiness(businessId, serviceId);
+  }
+
+  async getActiveServiceIds(businessId: string): Promise<string[]> {
+    const services = await this.serviceRepository.findAllByBusinessId(businessId);
+    return services.filter((s) => s.isActive && s.isBookable).map((s) => s.id);
   }
 
   /**

@@ -49,6 +49,8 @@ const buildUser = (): UserEntity => ({
   status: 'active',
   createdAt: new Date(),
   updatedAt: new Date(),
+  emailVerifiedAt: new Date(),
+  phoneVerifiedAt: new Date(),
 });
 
 interface Setup {

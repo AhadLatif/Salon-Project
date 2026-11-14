@@ -5,15 +5,16 @@ import type {
   ICustomerRepository,
 } from '../ports/customer-repository.port.js';
 
+/**
+ * Loads the chronological history of internal staff notes for a customer profile.
+ * Verifies tenant ownership first to protect private client notes from cross-tenant leaks.
+ */
 export class GetCustomerNotesUseCase {
   constructor(
     private readonly customerRepository: ICustomerRepository,
     private readonly customerNoteRepository: ICustomerNoteRepository,
   ) {}
 
-  /**
-   * Retrieves all internal notes for a customer profile.
-   */
   async execute(businessId: string, customerId: string): Promise<CustomerNoteEntity[]> {
     const customer = await this.customerRepository.findById(businessId, customerId);
     if (!customer) {

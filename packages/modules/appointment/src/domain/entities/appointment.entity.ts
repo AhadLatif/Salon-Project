@@ -96,7 +96,7 @@ export interface AppointmentEntity {
   id: string;
   businessId: string;
   branchId: string;
-  businessCustomerId: string;
+  businessCustomerId: string | null;
   status: AppointmentStatus;
   bookingChannel: BookingChannel;
   scheduledStartAt: Date;

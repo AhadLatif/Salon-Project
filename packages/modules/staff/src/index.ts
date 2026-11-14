@@ -1,9 +1,11 @@
 import type { db } from '@salon/database';
 import { type RequestHandler, Router } from 'express';
 import { StaffMemberController } from './api/controllers/staff-member.controller.js';
+import { createRequireRoleManageIfRolePresentMiddleware } from './api/middlewares/require-role-manage-if-role-present.middleware.js';
 import type { IBranchValidator } from './application/ports/branch-validator.port.js';
 import type { IBusinessMemberValidator } from './application/ports/business-member-validator.port.js';
 import type { IServiceValidator } from './application/ports/service-validator.port.js';
+import type { IStaffOnboardingPort } from './application/ports/staff-onboarding.port.js';
 import {
   type IStaffQueryService,
   StaffQueryService,
@@ -17,6 +19,9 @@ import { DeactivateStaffMemberUseCase } from './application/use-cases/deactivate
 import { GetStaffMemberDetailsUseCase } from './application/use-cases/get-staff-member-details.use-case.js';
 import { GetStaffMembersUseCase } from './application/use-cases/get-staff-members.use-case.js';
 import { GetStaffWorkSchedulesUseCase } from './application/use-cases/get-staff-work-schedules.use-case.js';
+import { OnboardStaffMemberUseCase } from './application/use-cases/onboard-staff-member.use-case.js';
+import { ResendStaffInvitationUseCase } from './application/use-cases/resend-staff-invitation.use-case.js';
+import { RevokeStaffInvitationUseCase } from './application/use-cases/revoke-staff-invitation.use-case.js';
 import { UnassignServiceFromStaffUseCase } from './application/use-cases/unassign-service-from-staff.use-case.js';
 import { UnassignStaffFromBranchUseCase } from './application/use-cases/unassign-staff-from-branch.use-case.js';
 import { UpdateStaffMemberUseCase } from './application/use-cases/update-staff-member.use-case.js';
@@ -30,11 +35,18 @@ export * from './api/dtos/create-staff-member.schema.js';
 export * from './api/dtos/create-staff-work-schedule.schema.js';
 export * from './api/dtos/unassign-service-from-staff.schema.js';
 export * from './api/dtos/update-staff-member.schema.js';
+export * from './api/middlewares/require-role-manage-if-role-present.middleware.js';
 export * from './application/ports/branch-validator.port.js';
 export * from './application/ports/business-member-validator.port.js';
 export * from './application/ports/service-validator.port.js';
+export * from './application/ports/staff-onboarding.port.js';
 export * from './application/ports/staff-repository.port.js';
+export * from './application/presenters/staff-member.presenter.js';
 export * from './application/services/staff-query.service.js';
+export * from './application/use-cases/get-staff-members.use-case.js';
+export * from './application/use-cases/onboard-staff-member.use-case.js';
+export * from './application/use-cases/resend-staff-invitation.use-case.js';
+export * from './application/use-cases/revoke-staff-invitation.use-case.js';
 export * from './domain/entities/staff-member.entity.js';
 export * from './infrastructure/repositories/staff.repository.js';
 
@@ -47,6 +59,7 @@ export interface StaffModuleDependencies {
   branchValidator: IBranchValidator;
   serviceValidator: IServiceValidator;
   businessMemberValidator: IBusinessMemberValidator;
+  staffOnboardingService: IStaffOnboardingPort;
 }
 
 export interface StaffModule {
@@ -54,6 +67,8 @@ export interface StaffModule {
   staffQueryService: IStaffQueryService;
   useCases: {
     createStaffMemberUseCase: CreateStaffMemberUseCase;
+    onboardStaffMemberUseCase: OnboardStaffMemberUseCase;
+    resendStaffInvitationUseCase: ResendStaffInvitationUseCase;
     updateStaffMemberUseCase: UpdateStaffMemberUseCase;
     deactivateStaffMemberUseCase: DeactivateStaffMemberUseCase;
     getStaffMemberDetailsUseCase: GetStaffMemberDetailsUseCase;
@@ -75,11 +90,39 @@ export function createStaffModule(deps: StaffModuleDependencies): StaffModule {
   const createStaffMemberUseCase = new CreateStaffMemberUseCase(
     staffRepository,
     deps.businessMemberValidator,
+    deps.staffOnboardingService,
   );
-  const updateStaffMemberUseCase = new UpdateStaffMemberUseCase(staffRepository);
-  const deactivateStaffMemberUseCase = new DeactivateStaffMemberUseCase(staffRepository);
-  const getStaffMemberDetailsUseCase = new GetStaffMemberDetailsUseCase(staffRepository);
-  const getStaffMembersUseCase = new GetStaffMembersUseCase(staffRepository);
+  const onboardStaffMemberUseCase = new OnboardStaffMemberUseCase(
+    staffRepository,
+    deps.staffOnboardingService,
+  );
+  const resendStaffInvitationUseCase = new ResendStaffInvitationUseCase(
+    staffRepository,
+    deps.staffOnboardingService,
+  );
+  const revokeStaffInvitationUseCase = new RevokeStaffInvitationUseCase(
+    staffRepository,
+    deps.staffOnboardingService,
+  );
+  const updateStaffMemberUseCase = new UpdateStaffMemberUseCase(
+    staffRepository,
+    deps.staffOnboardingService,
+  );
+  const deactivateStaffMemberUseCase = new DeactivateStaffMemberUseCase(
+    staffRepository,
+    deps.businessMemberValidator,
+    deps.staffOnboardingService,
+  );
+  const getStaffMemberDetailsUseCase = new GetStaffMemberDetailsUseCase(
+    staffRepository,
+    deps.staffOnboardingService,
+  );
+  const getStaffMembersUseCase = new GetStaffMembersUseCase(
+    staffRepository,
+    deps.staffOnboardingService,
+    deps.branchValidator,
+    deps.serviceValidator,
+  );
   const assignStaffToBranchUseCase = new AssignStaffToBranchUseCase(
     staffRepository,
     deps.branchValidator,
@@ -99,6 +142,7 @@ export function createStaffModule(deps: StaffModuleDependencies): StaffModule {
 
   const staffController = new StaffMemberController(
     createStaffMemberUseCase,
+    onboardStaffMemberUseCase,
     updateStaffMemberUseCase,
     deactivateStaffMemberUseCase,
     getStaffMemberDetailsUseCase,
@@ -110,6 +154,8 @@ export function createStaffModule(deps: StaffModuleDependencies): StaffModule {
     createStaffWorkScheduleUseCase,
     addShiftToScheduleUseCase,
     getStaffWorkSchedulesUseCase,
+    resendStaffInvitationUseCase,
+    revokeStaffInvitationUseCase,
   );
 
   const staffRouter = Router({ mergeParams: true });
@@ -118,24 +164,40 @@ export function createStaffModule(deps: StaffModuleDependencies): StaffModule {
   staffRouter.use(deps.authMiddleware);
   staffRouter.use(deps.tenantMiddleware);
 
-  staffRouter.get(
-    '/',
-    deps.requirePermission('staff.read'),
-    staffController.findAll.bind(staffController),
-  );
+  // Authenticated active business members can read the staff list to resolve their own
+  // staff profile, service qualifications, and calendar columns (mirrors branchRouter.get('/')).
+  staffRouter.get('/', staffController.findAll.bind(staffController));
   staffRouter.get(
     '/:staffMemberId',
     deps.requirePermission('staff.read'),
     staffController.findById.bind(staffController),
   );
+  const requireStaffInvite = deps.requirePermission('staff.invite');
+  const requireStaffUpdate = deps.requirePermission('staff.update');
+  const requireRolesManage = deps.requirePermission('business.roles.manage');
+  const requireRolesManageIfRolePresent =
+    createRequireRoleManageIfRolePresentMiddleware(requireRolesManage);
+
   staffRouter.post(
     '/',
-    deps.requirePermission('staff.create'),
+    requireStaffInvite,
+    requireRolesManageIfRolePresent,
     staffController.create.bind(staffController),
+  );
+  staffRouter.post(
+    '/:staffMemberId/resend-invite',
+    requireStaffInvite,
+    staffController.resendInvitation.bind(staffController),
+  );
+  staffRouter.post(
+    '/:staffMemberId/cancel-invite',
+    requireStaffInvite,
+    staffController.cancelInvitation.bind(staffController),
   );
   staffRouter.patch(
     '/:staffMemberId',
-    deps.requirePermission('staff.update'),
+    requireStaffUpdate,
+    requireRolesManageIfRolePresent,
     staffController.update.bind(staffController),
   );
   staffRouter.delete(
@@ -189,6 +251,8 @@ export function createStaffModule(deps: StaffModuleDependencies): StaffModule {
     staffRouter,
     staffQueryService,
     useCases: {
+      onboardStaffMemberUseCase,
+      resendStaffInvitationUseCase,
       createStaffMemberUseCase,
       updateStaffMemberUseCase,
       deactivateStaffMemberUseCase,

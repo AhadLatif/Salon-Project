@@ -52,6 +52,13 @@ export function globalErrorHandler(
       statusCode = 404;
     else if (err instanceof ConflictError) statusCode = 409;
 
+    if (statusCode >= 500) {
+      console.error(
+        `[OPERATIONAL ERROR ${statusCode}]: ${err.code} - ${err.message}`,
+        err.cause ? { cause: err.cause } : '',
+      );
+    }
+
     res.status(statusCode).json({
       success: false,
       error: {

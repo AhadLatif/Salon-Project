@@ -8,12 +8,13 @@ import {
   staffWorkSchedules,
 } from '@salon/database';
 import { ConflictError, handleUniqueConstraint, ValidationError } from '@salon/shared';
-import { and, eq, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import type {
   CreateStaffMemberData,
   IStaffRepository,
   StaffBookingSnapshot,
   StaffBranchAssignment,
+  StaffMembersFilter,
   StaffScheduleCandidate,
   StaffScheduleShift,
   StaffServiceAssignment,
@@ -25,18 +26,18 @@ import { assertValidStaffMember } from '../../domain/policies/staff-member.polic
 import { isScheduleActiveOnDate } from '../../domain/services/schedule-recurrence.js';
 
 /**
- * Narrows the `languages` jsonb column to `string[]`.
- *
- * WHY NARROW INSTEAD OF CAST: the old `new StaffMemberEntity(row as StaffMemberProps)` cast asserted
- * that a jsonb column (`unknown`) was already `string[]`. A bad write would therefore flow straight
- * into the API response. Filtering keeps only real strings.
+ * Safely parses the `languages` jsonb column into a string array.
+ * Filters out non-string entries so unexpected database values don't break profile screens.
  */
 function toLanguages(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
   return value.filter((entry): entry is string => typeof entry === 'string');
 }
 
-/** Narrows the `social_links` jsonb column to `Record<string, string>` (same reasoning as above). */
+/**
+ * Safely parses the `social_links` jsonb column into key-value string pairs.
+ * Drops non-string entries to ensure only valid links are passed to the frontend.
+ */
 function toSocialLinks(value: unknown): Record<string, string> | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
 
@@ -70,7 +71,7 @@ export class StaffRepository implements IStaffRepository {
       updatedAt: row.updatedAt,
     };
 
-    // Invariants used to run inside the entity constructor; they now run here, unchanged.
+    // Enforce domain policy invariants
     assertValidStaffMember(staff);
 
     return staff;
@@ -119,11 +120,28 @@ export class StaffRepository implements IStaffRepository {
       return this.toDomainEntity(newStaff);
     } catch (error: unknown) {
       handleUniqueConstraint(error, {
+        uq_staff_business_member: 'This business member already has a staff profile.',
         staff_members_business_member_id_unique:
           'This business member already has a staff profile.',
         business_member: 'This business member already has a staff profile.',
       });
     }
+  }
+
+  async findAnyByBusinessMemberId(
+    businessId: string,
+    businessMemberId: string,
+  ): Promise<StaffMemberEntity | null> {
+    const row = await this.database.query.staffMembers.findFirst({
+      where: and(
+        eq(staffMembers.businessId, businessId),
+        eq(staffMembers.businessMemberId, businessMemberId),
+      ),
+    });
+
+    if (!row) return null;
+
+    return this.toDomainEntity(row);
   }
 
   async findById(businessId: string, staffMemberId: string): Promise<StaffMemberEntity | null> {
@@ -163,13 +181,105 @@ export class StaffRepository implements IStaffRepository {
     return Boolean(staff);
   }
 
-  async findAllByBusinessId(businessId: string): Promise<StaffMemberEntity[]> {
+  async findAllByBusinessId(
+    businessId: string,
+    filter?: StaffMembersFilter,
+  ): Promise<StaffMemberEntity[]> {
+    const conditions = [eq(staffMembers.businessId, businessId)];
+
+    if (filter?.status === 'active') {
+      conditions.push(eq(staffMembers.status, 'active'));
+    } else if (filter?.status === 'inactive') {
+      conditions.push(eq(staffMembers.status, 'inactive'));
+    } else {
+      // Default / 'all': return all non-terminated staff
+      conditions.push(ne(staffMembers.status, 'terminated'));
+    }
+
     const rows = await this.database.query.staffMembers.findMany({
-      where: and(eq(staffMembers.businessId, businessId), ne(staffMembers.status, 'terminated')),
+      where: and(...conditions),
       orderBy: (s, { asc }) => [asc(s.displayName)],
     });
 
-    return rows.map((row) => this.toDomainEntity(row));
+    if (!filter?.branchId || rows.length === 0) {
+      return rows.map((row) => this.toDomainEntity(row));
+    }
+
+    const activeBranchRows = await this.database
+      .select({
+        staffMemberId: staffBranchAssignments.staffMemberId,
+        branchId: staffBranchAssignments.branchId,
+      })
+      .from(staffBranchAssignments)
+      .where(
+        and(
+          eq(staffBranchAssignments.businessId, businessId),
+          isNull(staffBranchAssignments.unassignedAt),
+        ),
+      );
+
+    const branchesByStaff = new Map<string, Set<string>>();
+    for (const row of activeBranchRows) {
+      const set = branchesByStaff.get(row.staffMemberId) ?? new Set<string>();
+      set.add(row.branchId);
+      branchesByStaff.set(row.staffMemberId, set);
+    }
+
+    const targetBranchId = filter.branchId;
+    return rows
+      .filter((row) => {
+        const assignedBranches = branchesByStaff.get(row.id);
+        // Consistent with isBusinessMemberAssignedToBranch: if no explicit branch restrictions
+        // are recorded for this staff member, they are available across the business's branches.
+        if (!assignedBranches || assignedBranches.size === 0) {
+          return true;
+        }
+        return assignedBranches.has(targetBranchId);
+      })
+      .map((row) => this.toDomainEntity(row));
+  }
+
+  async getStaffAssignmentsSummary(businessId: string): Promise<{
+    branchIdsByStaff: Map<string, string[]>;
+    serviceIdsByStaff: Map<string, string[]>;
+  }> {
+    const [branchRows, serviceRows] = await Promise.all([
+      this.database
+        .select({
+          staffMemberId: staffBranchAssignments.staffMemberId,
+          branchId: staffBranchAssignments.branchId,
+        })
+        .from(staffBranchAssignments)
+        .where(
+          and(
+            eq(staffBranchAssignments.businessId, businessId),
+            isNull(staffBranchAssignments.unassignedAt),
+          ),
+        ),
+      this.database
+        .select({
+          staffMemberId: staffServices.staffMemberId,
+          serviceId: staffServices.serviceId,
+        })
+        .from(staffServices)
+        .where(and(eq(staffServices.businessId, businessId), eq(staffServices.isBookable, true))),
+    ]);
+
+    const branchIdsByStaff = new Map<string, string[]>();
+    for (const r of branchRows) {
+      const list = branchIdsByStaff.get(r.staffMemberId) ?? [];
+      list.push(r.branchId);
+      branchIdsByStaff.set(r.staffMemberId, list);
+    }
+
+    const serviceIdsByStaff = new Map<string, string[]>();
+    for (const r of serviceRows) {
+      const list = serviceIdsByStaff.get(r.staffMemberId) ?? [];
+      list.push(r.serviceId);
+      serviceIdsByStaff.set(r.staffMemberId, list);
+    }
+
+    return { branchIdsByStaff, serviceIdsByStaff };
   }
 
   async update(
@@ -192,13 +302,17 @@ export class StaffRepository implements IStaffRepository {
   }
 
   /**
-   * Soft-deletes a staff member by setting their status to 'terminated'.
-   * We never hard-delete to preserve historical booking and financial integrity.
+   * Archives a staff member by setting status to 'inactive' and disabling auto calendar bookings.
+   * Preserves historical appointments and financial records (Fresha standard).
    */
   async deactivate(businessId: string, staffMemberId: string): Promise<boolean> {
     const [deactivated] = await this.database
       .update(staffMembers)
-      .set({ status: 'terminated', updatedAt: new Date() })
+      .set({
+        status: 'inactive',
+        excludeFromAutoAssignment: true,
+        updatedAt: new Date(),
+      })
       .where(and(eq(staffMembers.id, staffMemberId), eq(staffMembers.businessId, businessId)))
       .returning({ id: staffMembers.id });
 
@@ -229,7 +343,65 @@ export class StaffRepository implements IStaffRepository {
 
     if (!staff) return false;
 
+    // Check if staff has any explicit active branch assignments
+    const [anyAssignment] = await this.database
+      .select({ id: staffBranchAssignments.id })
+      .from(staffBranchAssignments)
+      .where(
+        and(
+          eq(staffBranchAssignments.businessId, businessId),
+          eq(staffBranchAssignments.staffMemberId, staff.id),
+          isNull(staffBranchAssignments.unassignedAt),
+        ),
+      )
+      .limit(1);
+
+    // If no explicit branch restrictions are recorded for this staff member,
+    // they are not locked out of the salon's branch operations.
+    if (!anyAssignment) {
+      return true;
+    }
+
     return await this.isStaffMemberAssignedToBranch(businessId, staff.id, branchId);
+  }
+
+  async getAccessibleBranchIdsForMember(
+    businessId: string,
+    businessMemberId: string,
+  ): Promise<'ALL' | string[]> {
+    const [staff] = await this.database
+      .select({ id: staffMembers.id })
+      .from(staffMembers)
+      .where(
+        and(
+          eq(staffMembers.businessId, businessId),
+          eq(staffMembers.businessMemberId, businessMemberId),
+          ne(staffMembers.status, 'terminated'),
+        ),
+      )
+      .limit(1);
+
+    if (!staff) {
+      return [];
+    }
+
+    const assignments = await this.database
+      .select({ branchId: staffBranchAssignments.branchId })
+      .from(staffBranchAssignments)
+      .where(
+        and(
+          eq(staffBranchAssignments.businessId, businessId),
+          eq(staffBranchAssignments.staffMemberId, staff.id),
+          isNull(staffBranchAssignments.unassignedAt),
+        ),
+      )
+      .orderBy(desc(staffBranchAssignments.isPrimary), asc(staffBranchAssignments.assignedAt));
+
+    if (assignments.length === 0) {
+      return 'ALL';
+    }
+
+    return assignments.map((a) => a.branchId);
   }
 
   /**
@@ -263,7 +435,42 @@ export class StaffRepository implements IStaffRepository {
       )
       .limit(1);
 
-    return Boolean(assignment);
+    if (assignment) {
+      return true;
+    }
+
+    // Check if this staff member has any explicit active branch restrictions in the business.
+    const [anyAssignment] = await this.database
+      .select({ id: staffBranchAssignments.id })
+      .from(staffBranchAssignments)
+      .where(
+        and(
+          eq(staffBranchAssignments.businessId, businessId),
+          eq(staffBranchAssignments.staffMemberId, staffMemberId),
+          isNull(staffBranchAssignments.unassignedAt),
+        ),
+      )
+      .limit(1);
+
+    if (anyAssignment) {
+      return false;
+    }
+
+    // Consistent with isBusinessMemberAssignedToBranch: if no explicit branch restrictions
+    // are recorded, verify the staff member exists in this business and is not terminated.
+    const [staff] = await this.database
+      .select({ id: staffMembers.id })
+      .from(staffMembers)
+      .where(
+        and(
+          eq(staffMembers.id, staffMemberId),
+          eq(staffMembers.businessId, businessId),
+          ne(staffMembers.status, 'terminated'),
+        ),
+      )
+      .limit(1);
+
+    return Boolean(staff);
   }
 
   async isWorkScheduleInBusinessAndBranch(
@@ -690,6 +897,7 @@ export class StaffRepository implements IStaffRepository {
   ): Promise<StaffBookingSnapshot[]> {
     if (requests.length === 0) return [];
     const staffIds = Array.from(new Set(requests.map((r) => r.staffMemberId)));
+    const serviceIds = Array.from(new Set(requests.map((r) => r.serviceId)));
     const staffRows = await this.database.query.staffMembers.findMany({
       where: and(inArray(staffMembers.id, staffIds), eq(staffMembers.businessId, businessId)),
     });
@@ -698,14 +906,17 @@ export class StaffRepository implements IStaffRepository {
     );
 
     const serviceAssignments = await this.database.query.staffServices.findMany({
-      where: and(
-        inArray(staffServices.staffMemberId, staffIds),
-        eq(staffServices.businessId, businessId),
-      ),
+      where: eq(staffServices.businessId, businessId),
     });
     const assignmentMap = new Map<string, (typeof serviceAssignments)[0]>();
+    const staffWithAnyServiceRows = new Set<string>();
+    const servicesWithAnyStaffRows = new Set<string>();
     for (const a of serviceAssignments) {
-      assignmentMap.set(`${a.staffMemberId}:${a.serviceId}`, a);
+      if (staffIds.includes(a.staffMemberId) || serviceIds.includes(a.serviceId)) {
+        assignmentMap.set(`${a.staffMemberId}:${a.serviceId}`, a);
+      }
+      staffWithAnyServiceRows.add(a.staffMemberId);
+      servicesWithAnyStaffRows.add(a.serviceId);
     }
 
     const snapshots: StaffBookingSnapshot[] = [];
@@ -716,6 +927,12 @@ export class StaffRepository implements IStaffRepository {
         continue;
       }
       const assignment = assignmentMap.get(`${req.staffMemberId}:${req.serviceId}`);
+      // If neither the staff member nor the service has restricted this pairing via explicit
+      // staff_services rows (i.e. one of them has 0 rows in staff_services across the business),
+      // allow the active staff member to perform the service with catalog default pricing/duration.
+      const isUnscopedPairing =
+        !staffWithAnyServiceRows.has(req.staffMemberId) ||
+        !servicesWithAnyStaffRows.has(req.serviceId);
       snapshots.push({
         staffMemberId: req.staffMemberId,
         serviceId: req.serviceId,
@@ -723,7 +940,7 @@ export class StaffRepository implements IStaffRepository {
         isActive: staff.isActive,
         overridePrice: assignment?.overridePrice ?? null,
         overrideDurationMinutes: assignment?.overrideDurationMinutes ?? null,
-        isBookable: assignment ? assignment.isBookable : false,
+        isBookable: assignment ? assignment.isBookable : isUnscopedPairing && staff.isActive,
       });
     }
     return snapshots;

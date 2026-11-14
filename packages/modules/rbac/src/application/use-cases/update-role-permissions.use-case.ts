@@ -1,6 +1,6 @@
 import { ResourceNotFoundError } from '@salon/shared';
 import type { RoleEntity } from '../../domain/entities/role.entity.js';
-import type { IRbacRepository } from '../ports/rbac-repository.port.js';
+import type { IRbacRepository, UpdateRoleData } from '../ports/rbac-repository.port.js';
 
 export class UpdateRolePermissionsUseCase {
   constructor(private readonly rbacRepository: IRbacRepository) {}
@@ -8,12 +8,14 @@ export class UpdateRolePermissionsUseCase {
   async execute(
     roleId: string,
     businessId: string,
-    permissionCodes: string[],
+    data: UpdateRoleData | string[],
   ): Promise<RoleEntity> {
+    const payload: UpdateRoleData = Array.isArray(data) ? { permissionCodes: data } : data;
+
     const updatedRole = await this.rbacRepository.updateRolePermissions(
       roleId,
       businessId,
-      permissionCodes,
+      payload,
     );
 
     if (!updatedRole) {

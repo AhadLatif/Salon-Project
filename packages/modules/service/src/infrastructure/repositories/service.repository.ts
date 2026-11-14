@@ -13,9 +13,7 @@ export class ServiceRepository implements IServiceRepository {
   constructor(private readonly database: typeof db) {}
 
   private toDomainEntity(row: typeof services.$inferSelect): ServiceEntity {
-    // Invariants used to be enforced by `ServiceEntity`'s constructor; they now run here, unchanged,
-    // via the policy — so reads and post-insert mappings still reject invalid data exactly as before.
-    // The row IS the entity, so this needs no cast and no object construction.
+    // Validates domain rules on the database row to ensure bad pricing or durations never reach the app
     assertValidService(row);
     return row;
   }
@@ -94,7 +92,7 @@ export class ServiceRepository implements IServiceRepository {
 
   async findAllByBusinessId(
     businessId: string,
-    options?: { categoryId?: string; includeInactive?: boolean },
+    options?: { categoryId?: string; includeInactive?: boolean; branchId?: string },
   ): Promise<ServiceEntity[]> {
     const filters = [eq(services.businessId, businessId)];
 
@@ -111,7 +109,35 @@ export class ServiceRepository implements IServiceRepository {
       orderBy: (s, { asc }) => [asc(s.name)],
     });
 
-    return serviceRows.map((row) => this.toDomainEntity(row));
+    if (!options?.branchId || serviceRows.length === 0) {
+      return serviceRows.map((row) => this.toDomainEntity(row));
+    }
+
+    const branchRows = await this.database.query.branchServices.findMany({
+      where: eq(branchServices.businessId, businessId),
+      columns: { serviceId: true, branchId: true, isBookable: true },
+    });
+
+    const assignmentsByService = new Map<string, { branchId: string; isBookable: boolean }[]>();
+    for (const row of branchRows) {
+      const list = assignmentsByService.get(row.serviceId) ?? [];
+      list.push({ branchId: row.branchId, isBookable: row.isBookable });
+      assignmentsByService.set(row.serviceId, list);
+    }
+
+    const targetBranchId = options.branchId;
+    return serviceRows
+      .filter((row) => {
+        const assignments = assignmentsByService.get(row.id);
+        // Unscoped catalog service (0 explicit branch assignments across the business)
+        // is available across all locations when marked bookable.
+        if (!assignments || assignments.length === 0) {
+          return row.isBookable;
+        }
+        const match = assignments.find((a) => a.branchId === targetBranchId);
+        return Boolean(match?.isBookable);
+      })
+      .map((row) => this.toDomainEntity(row));
   }
 
   async update(
@@ -244,6 +270,35 @@ export class ServiceRepository implements IServiceRepository {
       ),
     });
 
-    return assignment ? assignment.isBookable : false;
+    if (assignment) {
+      return assignment.isBookable;
+    }
+
+    // Check if the service has any explicit branch restrictions recorded in this business.
+    const anyBranchAssignment = await this.database.query.branchServices.findFirst({
+      where: and(
+        eq(branchServices.businessId, businessId),
+        eq(branchServices.serviceId, serviceId),
+      ),
+      columns: { id: true },
+    });
+
+    if (anyBranchAssignment) {
+      return false;
+    }
+
+    // If no explicit branch restrictions are recorded for this service, fall back to
+    // the catalog service's own active + bookable flags.
+    const service = await this.database.query.services.findFirst({
+      where: and(
+        eq(services.id, serviceId),
+        eq(services.businessId, businessId),
+        eq(services.isActive, true),
+        eq(services.isBookable, true),
+      ),
+      columns: { id: true },
+    });
+
+    return Boolean(service);
   }
 }

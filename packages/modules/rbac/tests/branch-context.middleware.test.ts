@@ -30,6 +30,7 @@ describe('Branch Context Middleware', () => {
 
     mockStaffBranchValidator = {
       hasStaffBranchAssignment: vi.fn().mockResolvedValue(false),
+      getAccessibleBranchIdsForMember: vi.fn().mockResolvedValue([]),
     };
 
     const tenant: NonNullable<Request['tenant']> = {

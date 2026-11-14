@@ -42,9 +42,12 @@ export class BranchController {
    * @throws 403 Forbidden (Cross-tenant IDOR)
    */
   public getBranches = async (req: Request, res: Response): Promise<void> => {
-    const { businessId } = getTenantContext(req);
+    const { businessId, memberId, roleId } = getTenantContext(req);
 
-    const branches = await this.getBusinessBranchesUseCase.execute(businessId);
+    const branches = await this.getBusinessBranchesUseCase.execute(businessId, {
+      memberId,
+      roleId,
+    });
 
     respondOk(res, 200, { branches: branches.map((b) => toBranchResponse(b)) });
   };
@@ -73,10 +76,13 @@ export class BranchController {
    * @throws 404 Not Found (Branch not found)
    */
   public getBranchById = async (req: Request, res: Response): Promise<void> => {
-    const { businessId } = getTenantContext(req);
+    const { businessId, memberId, roleId } = getTenantContext(req);
     const branchId = getUuidParam(req, 'branchId');
 
-    const branch = await this.getBranchByIdUseCase.execute(businessId, branchId);
+    const branch = await this.getBranchByIdUseCase.execute(businessId, branchId, {
+      memberId,
+      roleId,
+    });
 
     respondOk(res, 200, { branch: toBranchResponse(branch) });
   };

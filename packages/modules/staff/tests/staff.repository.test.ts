@@ -78,15 +78,36 @@ describe('StaffRepository Integration Tests', () => {
       expect(result).toBeNull();
     });
 
-    it('should deactivate a staff member', async () => {
+    it('should archive a staff member setting status to inactive and excluding from auto-assignment', async () => {
       const business = await createTestBusiness(db);
       const staff = await createTestStaffMember(db, { businessId: business.id });
 
       const deactivated = await repository.deactivate(business.id, staff.id);
       expect(deactivated).toBe(true);
 
+      // Inactive members are preserved in DB and can be retrieved by ID
       const result = await repository.findById(business.id, staff.id);
-      expect(result).toBeNull(); // Soft delete makes findById return null
+      expect(result).toBeDefined();
+      expect(result?.status).toBe('inactive');
+      expect(result?.excludeFromAutoAssignment).toBe(true);
+
+      // Filtering by active excludes them
+      const activeList = await repository.findAllByBusinessId(business.id, { status: 'active' });
+      expect(activeList.find((s) => s.id === staff.id)).toBeUndefined();
+
+      // Filtering by inactive includes them
+      const inactiveList = await repository.findAllByBusinessId(business.id, {
+        status: 'inactive',
+      });
+      expect(inactiveList.find((s) => s.id === staff.id)).toBeDefined();
+
+      // Reactivating restores active status
+      const reactivated = await repository.update(business.id, staff.id, { status: 'active' });
+      expect(reactivated?.status).toBe('active');
+      const restoredActiveList = await repository.findAllByBusinessId(business.id, {
+        status: 'active',
+      });
+      expect(restoredActiveList.find((s) => s.id === staff.id)).toBeDefined();
     });
   });
 

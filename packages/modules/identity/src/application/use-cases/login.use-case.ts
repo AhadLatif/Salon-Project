@@ -25,6 +25,11 @@ export interface LoginResult {
   refreshToken: string;
 }
 
+/**
+ * Authenticates user credentials and starts a new device session.
+ * Uses constant-time password verification to prevent account enumeration attacks,
+ * issues a short-lived access token, and records a hashed refresh token session.
+ */
 export class LoginUseCase {
   constructor(
     private readonly userRepository: IUserRepository,

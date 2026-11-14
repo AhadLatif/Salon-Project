@@ -4,6 +4,10 @@ import type {
   IAppointmentRepository,
 } from '../ports/appointment-repository.port.js';
 
+/**
+ * Cancels an appointment and deletes its staff calendar allocations.
+ * Frees up the time slot immediately so other clients can book that staff member.
+ */
 export class CancelAppointmentUseCase {
   constructor(private readonly appointmentRepository: IAppointmentRepository) {}
 

@@ -13,8 +13,7 @@ export class ServiceCategoryRepository implements IServiceCategoryRepository {
   constructor(private readonly database: typeof db) {}
 
   private toDomainEntity(row: typeof serviceCategories.$inferSelect): ServiceCategoryEntity {
-    // Same invariant check as before — previously inside the entity constructor, now a policy call
-    // on the row. No cast, no construction.
+    // Validates domain rules on the database row to keep catalog sorting and naming consistent
     assertValidServiceCategory(row);
     return row;
   }

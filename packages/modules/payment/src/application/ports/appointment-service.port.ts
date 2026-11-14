@@ -16,7 +16,7 @@ export interface PaymentAppointmentSnapshotSegment {
 export interface PaymentAppointmentSnapshot {
   appointmentId: string;
   businessId: string;
-  businessCustomerId: string;
+  businessCustomerId: string | null;
   branchId: string;
   status:
     | 'pending'

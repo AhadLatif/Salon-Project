@@ -1,4 +1,9 @@
-import { ConflictError, ForbiddenError, ResourceNotFoundError } from '@salon/shared';
+import {
+  ConflictError,
+  ForbiddenError,
+  ResourceNotFoundError,
+  ValidationError,
+} from '@salon/shared';
 import type { AppointmentEntity } from '../../domain/entities/appointment.entity.js';
 import { computeTimedSegments } from '../../domain/services/segment-timing.js';
 import type {
@@ -59,7 +64,13 @@ export class CreateAppointmentUseCase {
     }
 
     // ── 2. Validate customer exists and is active in the tenant ───────────
+    if (!data.businessCustomerId && data.bookingChannel !== 'walk_in') {
+      throw new ValidationError('Customer is required unless booking channel is walk_in', {
+        businessCustomerId: 'Customer is required unless booking channel is walk_in',
+      });
+    }
     if (
+      data.businessCustomerId &&
       !(await this.customerValidator.isCustomerInBusiness(data.businessId, data.businessCustomerId))
     ) {
       throw new ResourceNotFoundError('Active customer not found in this business');
@@ -167,6 +178,11 @@ export class CreateAppointmentUseCase {
     const scheduledEndAt = timedSegments[timedSegments.length - 1]?.endsAt ?? data.scheduledStartAt;
     const initialStatus = data.bookingChannel === 'marketplace' ? 'pending' : 'confirmed';
 
+    // ── 5b. Invariant: Cannot schedule appointments in the past (Fresha standard) ──
+    if (data.scheduledStartAt.getTime() < Date.now() - 5 * 60 * 1000) {
+      throw new ConflictError('Cannot book appointment: the selected time has already passed.');
+    }
+
     // ── 6. Enforce branch hours, shifts, time-off, and branch bookability ──
     await this.availabilityGuard.assertBookable({
       businessId: data.businessId,
@@ -186,7 +202,7 @@ export class CreateAppointmentUseCase {
     return await this.appointmentRepository.reserve({
       businessId: data.businessId,
       branchId: data.branchId,
-      businessCustomerId: data.businessCustomerId,
+      businessCustomerId: data.businessCustomerId ?? null,
       scheduledStartAt: data.scheduledStartAt,
       scheduledEndAt,
       bookingChannel: data.bookingChannel,

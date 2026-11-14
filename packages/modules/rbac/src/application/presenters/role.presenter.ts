@@ -1,16 +1,8 @@
 import type { RoleEntity } from '../../domain/entities/role.entity.js';
 
 /**
- * Shapes a role for an HTTP response.
- *
- * WHY THIS EXISTS: replaces `RoleEntity.toPrimitives()`, the only place that previously decided what
- * a role endpoint exposed. Keeping that decision here — next to the OpenAPI registry — makes it an
- * explicit allow-list instead of "whatever happened to be on the object".
- *
- * ⚠️ TIMESTAMPS ARE ISO STRINGS, NOT Date OBJECTS. The former `toPrimitives()` emitted
- * `createdAt.toISOString()`. Returning `Date` here would let Express serialize them differently and
- * silently change the JSON contract for every role endpoint, so this deliberately preserves the
- * exact previous output.
+ * Public response format for salon access roles.
+ * Acts as an explicit allow-list and formats dates to ISO strings for reliable JSON responses.
  */
 export interface RoleResponse {
   id: string;

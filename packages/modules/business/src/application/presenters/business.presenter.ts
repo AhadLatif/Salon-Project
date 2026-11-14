@@ -1,16 +1,9 @@
 import type { BusinessEntity } from '../../domain/entities/business.entity.js';
 
 /**
- * Shapes a business for an HTTP response.
- *
- * WHY THIS EXISTS: this is the ONLY place that decides which fields may leave the module. It
- * replaces `BusinessEntity.toPrimitives()`, which spread whatever happened to be on the object —
- * that is precisely how `ownerUserId` (neither a column nor a field in `business.openapi.ts`) ended
- * up in public responses. An explicit allow-list makes an undeclared field impossible to publish by
- * accident, and the list below mirrors `api/docs/business.openapi.ts` field for field.
- *
- * INVARIANT: adding a column to the `businesses` table does NOT publish it. Decide here, and keep
- * the OpenAPI registry in step.
+ * Public response shape for a salon business tenant.
+ * Acts as an explicit allow-list so internal database fields (like billing metadata
+ * or internal flags) are never accidentally exposed in API responses.
  */
 export interface BusinessResponse {
   id: string;
@@ -26,6 +19,9 @@ export interface BusinessResponse {
   updatedAt: Date;
 }
 
+/**
+ * Formats a business entity into the public response object.
+ */
 export function toBusinessResponse(business: BusinessEntity): BusinessResponse {
   return {
     id: business.id,

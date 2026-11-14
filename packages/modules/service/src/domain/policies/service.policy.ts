@@ -2,18 +2,9 @@ import { ValidationError } from '@salon/shared';
 import type { ServiceEntity } from '../entities/service.entity.js';
 
 /**
- * Domain invariants for a service offering.
- *
- * WHY A POLICY FUNCTION RATHER THAN A CONSTRUCTOR: these rules used to run inside
- * `ServiceEntity`'s constructor. Because TypeScript erases `private` at runtime and the class only
- * exposed getters, applying validation to a database row forced `row as ServiceProps` — an
- * unchecked cast that would happily accept a shape the entity did not actually describe. A plain
- * function takes the row directly, so no cast is needed and the rules stay identical.
- *
- * NOTE: the rules below are moved VERBATIM from the former `ServiceEntity.validate()`, including the
- * `<= 480` duration ceiling, which the database does NOT enforce (`chk_services_duration` only
- * requires `> 0`) and the `<= 120` buffer bounds (`chk_services_buffer_*` only require `>= 0`).
- * The domain is deliberately stricter than the schema — do not weaken these to match the DB.
+ * Validates service catalog rules before creating or updating a service.
+ * Enforces valid positive pricing (decimal string to avoid float errors),
+ * positive duration minutes, non-negative buffer periods, and name length limits.
  */
 export function assertValidService(service: ServiceEntity): void {
   if (!service.businessId) {
@@ -88,9 +79,12 @@ export function assertValidService(service: ServiceEntity): void {
     });
   }
 
-  if (service.color && !/^#[0-9A-F]{6}$/i.test(service.color)) {
-    throw new ValidationError('Color must be a valid hex code (e.g., #FF5733).', {
-      color: 'Invalid hex format',
-    });
+  if (service.color && !/^(#[0-9A-F]{6}|service-[1-9])$/i.test(service.color)) {
+    throw new ValidationError(
+      'Color must be a valid hex code or service color token (e.g., #FF5733 or service-1).',
+      {
+        color: 'Invalid color format',
+      },
+    );
   }
 }

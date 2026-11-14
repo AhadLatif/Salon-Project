@@ -248,7 +248,12 @@ describe('Auth API Routes Integration Tests', () => {
     expect(response.body.data.user).toEqual({
       id: expect.any(String),
       email: 'me.profile@example.com',
+      firstName: 'Test',
+      lastName: 'User',
       fullName: 'Test User',
+      phone: null,
+      avatarUrl: null,
+      emailVerified: false,
     });
   });
 

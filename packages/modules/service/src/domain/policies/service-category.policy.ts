@@ -2,12 +2,9 @@ import { ValidationError } from '@salon/shared';
 import type { ServiceCategoryEntity } from '../entities/service-category.entity.js';
 
 /**
- * Domain invariants for a service category.
- *
- * WHY A POLICY FUNCTION RATHER THAN A CONSTRUCTOR: identical reasoning to `service.policy.ts` —
- * the rules used to run inside the entity constructor, and applying them to a row forced an
- * unchecked `row as ServiceCategoryProps` cast. The rules are moved VERBATIM; behaviour (error type,
- * messages, field map) is unchanged.
+ * Validates service category invariants before saving.
+ * Enforces non-empty names, length constraints, and non-negative integer sort ordering
+ * so categories can be rendered in a stable order in booking menus.
  */
 export function assertValidServiceCategory(category: ServiceCategoryEntity): void {
   if (!category.businessId) {

@@ -20,6 +20,17 @@ export interface UpdateBusinessData {
   socialLinks?: Record<string, string> | null | undefined;
 }
 
+export type BusinessMemberStatus = 'active' | 'invited' | 'schedule_only';
+
+export interface BusinessMemberAccessRecord {
+  id: string;
+  userId: string | null;
+  invitedEmail: string | null;
+  roleId: string;
+  roleName: string;
+  status: BusinessMemberStatus;
+}
+
 export interface IBusinessRepository {
   findById(id: string): Promise<BusinessEntity | null>;
 
@@ -42,6 +53,10 @@ export interface IBusinessRepository {
    */
   getOwnerUserId(businessId: string): Promise<string | null>;
 
+  findOwnerBusinessMember?(
+    businessId: string,
+  ): Promise<{ memberId: string; userId: string } | null>;
+
   getMembership(
     userId: string,
     businessId: string,
@@ -54,4 +69,57 @@ export interface IBusinessRepository {
   update(id: string, data: UpdateBusinessData): Promise<BusinessEntity | null>;
 
   isBusinessMemberInBusiness(businessId: string, businessMemberId: string): Promise<boolean>;
+
+  isSoleOwner(businessId: string, businessMemberId: string): Promise<boolean>;
+
+  resolveOrCreateStaffRole?(
+    businessId: string,
+    requestedRoleId?: string | null,
+  ): Promise<{ roleId: string; roleName: string }>;
+
+  findBusinessMemberByUserId?(
+    businessId: string,
+    userId: string,
+  ): Promise<BusinessMemberAccessRecord | null>;
+
+  findBusinessMemberByInvitedEmail?(
+    businessId: string,
+    email: string,
+  ): Promise<BusinessMemberAccessRecord | null>;
+
+  findBusinessMemberById?(
+    businessId: string,
+    memberId: string,
+  ): Promise<BusinessMemberAccessRecord | null>;
+
+  findBusinessMembersByIds?(
+    businessId: string,
+    memberIds: string[],
+  ): Promise<BusinessMemberAccessRecord[]>;
+
+  createBusinessMemberWithStatus?(data: {
+    businessId: string;
+    userId: string | null;
+    invitedEmail?: string | null | undefined;
+    roleId: string;
+    status: BusinessMemberStatus;
+  }): Promise<{
+    id: string;
+    userId: string | null;
+    invitedEmail: string | null;
+    roleId: string;
+    status: BusinessMemberStatus;
+  }>;
+
+  updateBusinessMemberOnboarding?(data: {
+    businessId: string;
+    memberId: string;
+    userId?: string | null | undefined;
+    invitedEmail?: string | null | undefined;
+    roleId?: string | undefined;
+    status?: BusinessMemberStatus | undefined;
+    joinedAt?: Date | undefined;
+  }): Promise<boolean>;
+
+  deleteBusinessMemberById?(businessId: string, memberId: string): Promise<void>;
 }

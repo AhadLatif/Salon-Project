@@ -7,6 +7,11 @@ import {
   validateQuery,
 } from '@salon/shared';
 import type { NextFunction, Request, Response } from 'express';
+import type { ICustomerValidator } from '../../application/ports/appointment-validators.port.js';
+import {
+  type AppointmentResponse,
+  toAppointmentResponse,
+} from '../../application/presenters/appointment.presenter.js';
 import type { CancelAppointmentUseCase } from '../../application/use-cases/cancel-appointment.use-case.js';
 import type { CreateAppointmentUseCase } from '../../application/use-cases/create-appointment.use-case.js';
 import type { GetAppointmentDetailUseCase } from '../../application/use-cases/get-appointment-detail.use-case.js';
@@ -41,7 +46,51 @@ export class AppointmentController {
     private readonly transitionAppointmentStatusUseCase: TransitionAppointmentStatusUseCase,
     private readonly rescheduleAppointmentUseCase: RescheduleAppointmentUseCase,
     private readonly getAvailabilityUseCase: GetAvailabilityUseCase,
+    private readonly customerValidator?: ICustomerValidator,
   ) {}
+
+  private async presentAppointment(
+    businessId: string,
+    appointment: Awaited<ReturnType<GetAppointmentDetailUseCase['execute']>>,
+  ): Promise<AppointmentResponse> {
+    const customer =
+      appointment.businessCustomerId && this.customerValidator?.getCustomerById
+        ? await this.customerValidator.getCustomerById(businessId, appointment.businessCustomerId)
+        : null;
+    return toAppointmentResponse(appointment, customer);
+  }
+
+  private async presentAppointments(
+    businessId: string,
+    appointments: Awaited<ReturnType<ListAppointmentsUseCase['execute']>>['appointments'],
+  ): Promise<AppointmentResponse[]> {
+    if (!this.customerValidator?.getCustomerById || appointments.length === 0) {
+      return appointments.map((apt) => toAppointmentResponse(apt, null));
+    }
+
+    const uniqueCustomerIds = Array.from(
+      new Set(
+        appointments.map((apt) => apt.businessCustomerId).filter((id): id is string => Boolean(id)),
+      ),
+    );
+    const customerSnapshots = await Promise.all(
+      uniqueCustomerIds.map(
+        (customerId) =>
+          this.customerValidator?.getCustomerById?.(businessId, customerId) ??
+          Promise.resolve(null),
+      ),
+    );
+    const customerMap = new Map(
+      customerSnapshots.filter((c): c is NonNullable<typeof c> => c !== null).map((c) => [c.id, c]),
+    );
+
+    return appointments.map((apt) =>
+      toAppointmentResponse(
+        apt,
+        apt.businessCustomerId ? (customerMap.get(apt.businessCustomerId) ?? null) : null,
+      ),
+    );
+  }
 
   /**
    * Books a new appointment with one or more service segments.
@@ -98,9 +147,11 @@ export class AppointmentController {
         createdByUserId: req.user?.userId ?? null,
       });
 
+      const presented = await this.presentAppointment(businessId, appointment);
+
       res.status(201).json({
         success: true,
-        data: { appointment },
+        data: { appointment: presented },
         error: null,
         meta: {},
       });
@@ -144,9 +195,11 @@ export class AppointmentController {
         branchId,
       );
 
+      const presented = await this.presentAppointment(businessId, appointment);
+
       res.status(200).json({
         success: true,
-        data: { appointment },
+        data: { appointment: presented },
         error: null,
         meta: {},
       });
@@ -206,10 +259,11 @@ export class AppointmentController {
       };
 
       const result = await this.listAppointmentsUseCase.execute(businessId, effectiveFilters);
+      const presentedAppointments = await this.presentAppointments(businessId, result.appointments);
 
       res.status(200).json({
         success: true,
-        data: { appointments: result.appointments },
+        data: { appointments: presentedAppointments },
         error: null,
         meta: {
           total: result.total,
@@ -269,9 +323,11 @@ export class AppointmentController {
         cancelledByBusinessMemberId: memberId || null,
       });
 
+      const presented = await this.presentAppointment(businessId, appointment);
+
       res.status(200).json({
         success: true,
-        data: { appointment },
+        data: { appointment: presented },
         error: null,
         meta: {},
       });
@@ -328,9 +384,11 @@ export class AppointmentController {
         actorBusinessMemberId: memberId || null,
       });
 
+      const presented = await this.presentAppointment(businessId, appointment);
+
       res.status(200).json({
         success: true,
-        data: { appointment },
+        data: { appointment: presented },
         error: null,
         meta: {},
       });
@@ -388,9 +446,11 @@ export class AppointmentController {
         actorBusinessMemberId: memberId || null,
       });
 
+      const presented = await this.presentAppointment(businessId, appointment);
+
       res.status(200).json({
         success: true,
-        data: { appointment },
+        data: { appointment: presented },
         error: null,
         meta: {},
       });
@@ -428,16 +488,22 @@ export class AppointmentController {
    */
   async getAvailability(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const { businessId } = getTenantContext(req);
+      const { businessId, branchId } = getTenantContext(req);
       const query = validateQuery(
         getAvailabilityQuerySchema,
         req.query,
         'Invalid availability query filters',
       );
 
+      if (branchId && query.branchId && query.branchId !== branchId) {
+        throw new ForbiddenError('Cannot query availability for another branch.');
+      }
+
+      const effectiveBranchId = branchId ?? query.branchId;
+
       const slots = await this.getAvailabilityUseCase.execute({
         businessId,
-        branchId: query.branchId,
+        branchId: effectiveBranchId,
         serviceId: query.serviceId,
         date: query.date,
         staffMemberId: query.staffMemberId,

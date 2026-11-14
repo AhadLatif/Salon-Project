@@ -2,7 +2,10 @@ import { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import { z } from '@salon/validation';
 import { REFRESH_COOKIE_NAME, REFRESH_COOKIE_PATH } from '../cookies/refresh-cookie.js';
 import { loginSchema, refreshTokenSchema } from '../dtos/auth.schema.js';
+import { changePasswordSchema } from '../dtos/change-password.schema.js';
+import { acceptInvitationSchema, inspectInvitationQuerySchema } from '../dtos/invitation.schema.js';
 import { registerUserSchema } from '../dtos/register-user.schema.js';
+import { updateProfileSchema } from '../dtos/update-profile.schema.js';
 
 export const identityOpenApiRegistry = new OpenAPIRegistry();
 
@@ -33,7 +36,12 @@ const errorResponseSchema = envelopeSchema.extend({
 const authUserSchema = z.object({
   id: z.uuid().openapi({ example: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d' }),
   email: z.email().openapi({ example: 'john.doe@example.com' }),
+  firstName: z.string().openapi({ example: 'John' }),
+  lastName: z.string().openapi({ example: 'Doe' }),
   fullName: z.string().openapi({ example: 'John Doe' }),
+  phone: z.string().nullable().openapi({ example: '+447123456789' }),
+  avatarUrl: z.string().nullable().openapi({ example: null }),
+  emailVerified: z.boolean().openapi({ example: false }),
 });
 
 /**
@@ -304,6 +312,335 @@ identityOpenApiRegistry.registerPath({
     401: {
       description:
         'Unauthorized (Missing or expired Bearer token, or the account no longer exists)',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+  },
+});
+
+// Register HTTP Route: PATCH /api/v1/auth/me
+identityOpenApiRegistry.registerPath({
+  method: 'patch',
+  path: '/api/v1/auth/me',
+  summary: 'Update personal profile',
+  description:
+    'Updates personal profile details (first name, last name, phone, avatar) for the authenticated user.',
+  tags: ['Identity & Authentication'],
+  security: [{ bearerAuth: [] }],
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: updateProfileSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Profile updated successfully',
+      content: {
+        'application/json': {
+          schema: envelopeSchema.extend({
+            data: z.object({
+              user: authUserSchema,
+            }),
+          }),
+        },
+      },
+    },
+    400: {
+      description: 'Validation Error',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+  },
+});
+
+// Register HTTP Route: POST /api/v1/auth/change-password
+identityOpenApiRegistry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/change-password',
+  summary: 'Change password',
+  description: 'Changes the password for the authenticated user by verifying the current password.',
+  tags: ['Identity & Authentication'],
+  security: [{ bearerAuth: [] }],
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: changePasswordSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Password changed successfully',
+      content: {
+        'application/json': {
+          schema: envelopeSchema.extend({
+            data: z.object({
+              success: z.boolean(),
+              message: z.string(),
+            }),
+          }),
+        },
+      },
+    },
+    400: {
+      description: 'Validation Error',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+    401: {
+      description: 'Unauthorized (Current password incorrect or session invalid)',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+  },
+});
+
+identityOpenApiRegistry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/check-email',
+  summary: 'Check if an email is registered',
+  description: 'Determines whether an email address already belongs to an existing user account.',
+  tags: ['Identity & Authentication'],
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: z.object({
+            email: z.email().openapi({ example: 'user@example.com' }),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Check email result',
+      content: {
+        'application/json': {
+          schema: envelopeSchema.extend({
+            data: z.object({
+              exists: z.boolean(),
+            }),
+          }),
+        },
+      },
+    },
+    400: {
+      description: 'Bad Request (Invalid email format)',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+  },
+});
+
+identityOpenApiRegistry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/request-otp',
+  summary: 'Request email verification OTP',
+  description: 'Dispatches a 6-digit one-time password to the target email address.',
+  tags: ['Identity & Authentication'],
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: z.object({
+            email: z.email().openapi({ example: 'user@example.com' }),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'OTP dispatch response',
+      content: {
+        'application/json': {
+          schema: envelopeSchema.extend({
+            data: z.object({
+              message: z.string(),
+              signupToken: z.string().optional(),
+            }),
+          }),
+        },
+      },
+    },
+  },
+});
+
+identityOpenApiRegistry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/verify-otp',
+  summary: 'Verify email verification OTP',
+  description: 'Verifies the 6-digit OTP code and marks the user account as email verified.',
+  tags: ['Identity & Authentication'],
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: z.object({
+            email: z.email().openapi({ example: 'user@example.com' }),
+            code: z
+              .string()
+              .length(6)
+              .regex(/^\d{6}$/)
+              .openapi({ example: '123456' }),
+            signupToken: z.string().optional(),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Email verification success',
+      content: {
+        'application/json': {
+          schema: envelopeSchema.extend({
+            data: z.object({
+              user: authUserSchema.optional(),
+              emailVerified: z.boolean(),
+            }),
+          }),
+        },
+      },
+    },
+    400: {
+      description: 'Bad Request (Invalid or expired code)',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+  },
+});
+
+const inspectedInvitationSchema = z.object({
+  email: z.email().openapi({ example: 'stylist@example.com' }),
+  firstName: z.string().openapi({ example: 'Sarah' }),
+  lastName: z.string().openapi({ example: 'Jenkins' }),
+  businessId: z.uuid().openapi({ example: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d' }),
+  businessName: z.string().openapi({ example: 'Luxe Studio' }),
+  roleName: z.string().openapi({ example: 'Basic' }),
+  requiresPasswordSetup: z.boolean().openapi({ example: true }),
+  expiresAt: z.string().datetime(),
+});
+
+identityOpenApiRegistry.registerPath({
+  method: 'get',
+  path: '/api/v1/auth/invitations/inspect',
+  summary: 'Inspect a staff workspace invitation token',
+  description:
+    'Validates an unconsumed, non-expired staff invitation token and returns recipient & workspace metadata, including whether password setup is required.',
+  tags: ['Identity & Authentication'],
+  ...publicEndpoint,
+  request: {
+    query: inspectInvitationQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Invitation token is valid',
+      content: {
+        'application/json': {
+          schema: envelopeSchema.extend({
+            data: z.object({
+              invitation: inspectedInvitationSchema,
+            }),
+          }),
+        },
+      },
+    },
+    400: {
+      description: 'Bad Request (Invalid, expired, or consumed invitation token)',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+  },
+});
+
+identityOpenApiRegistry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/invitations/accept',
+  summary: 'Accept a staff workspace invitation',
+  description:
+    'Atomically consumes the one-time invitation token, sets up credentials (or verifies existing account ownership), activates workspace membership, and issues an authenticated session (refresh token via HttpOnly cookie).',
+  tags: ['Identity & Authentication'],
+  ...publicEndpoint,
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: acceptInvitationSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Invitation accepted and session issued (refresh token set as a cookie)',
+      headers: refreshCookieHeaderSchema,
+      content: {
+        'application/json': {
+          schema: envelopeSchema.extend({
+            data: z.object({
+              user: authUserSchema,
+              businessId: z.uuid(),
+              tokens: z.object({ accessToken: accessTokenSchema }),
+            }),
+          }),
+        },
+      },
+    },
+    400: {
+      description: 'Validation Error (Invalid/expired token or missing required password)',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+    401: {
+      description: 'Unauthorized (Invalid password for existing account)',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+    409: {
+      description: 'Conflict (Invitation already accepted)',
       content: {
         'application/json': {
           schema: errorResponseSchema,

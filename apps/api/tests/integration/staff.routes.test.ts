@@ -1,4 +1,4 @@
-import { db } from '@salon/database';
+import { businessMembers, db } from '@salon/database';
 import { truncateAllTables } from '@salon/testing';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -361,5 +361,161 @@ describe('Staff Routes Integration Tests', () => {
 
     expect(shiftB.status).toBe(403);
     expect(shiftB.body.error.code).toBe('FORBIDDEN');
+  });
+
+  describe('Staff Role Mutation Security Invariants', () => {
+    it('PATCH /staff/:id - should reject roleId mutation when caller lacks business.roles.manage with 403 Forbidden', async () => {
+      // 1. Ensure system roles exist
+      const rolesRes = await request(app)
+        .get(`/api/v1/businesses/${businessId}/roles`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId);
+      expect(rolesRes.status).toBe(200);
+
+      const mediumRole = rolesRes.body.data.roles.find(
+        (r: { name: string }) => r.name === 'Medium',
+      );
+      const highRole = rolesRes.body.data.roles.find((r: { name: string }) => r.name === 'High');
+      expect(mediumRole).toBeDefined();
+      expect(highRole).toBeDefined();
+
+      // 2. Create staff member Bob
+      const createStaffRes = await request(app)
+        .post(`/api/v1/businesses/${businessId}/staff`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId)
+        .send({
+          displayName: 'Bob Stylist',
+        });
+      expect(createStaffRes.status).toBe(201);
+      const bobStaffId = createStaffRes.body.data.staff.id;
+
+      // 3. Register Elena (has High role: has staff.update, but NOT business.roles.manage)
+      const elenaRegister = await request(app).post('/api/v1/auth/register').send({
+        firstName: 'Elena',
+        lastName: 'Stylist',
+        email: 'elena.stylist.rbac@example.com',
+        password: 'SecurePassword123!',
+      });
+      const elenaToken = elenaRegister.body.data.tokens.accessToken;
+      const elenaUserId = elenaRegister.body.data.user.id;
+
+      await db.insert(businessMembers).values({
+        businessId,
+        userId: elenaUserId,
+        roleId: highRole.id,
+        status: 'active',
+      });
+
+      // 4. Elena can update Bob's bio (permitted under staff.update)
+      const updateBioRes = await request(app)
+        .patch(`/api/v1/businesses/${businessId}/staff/${bobStaffId}`)
+        .set('Authorization', `Bearer ${elenaToken}`)
+        .set('x-business-id', businessId)
+        .send({
+          biography: 'Great haircut specialist',
+        });
+      expect(updateBioRes.status).toBe(200);
+
+      // 5. Elena tries to change Bob's role to High (requires business.roles.manage) -> 403 Forbidden
+      const updateRoleRes = await request(app)
+        .patch(`/api/v1/businesses/${businessId}/staff/${bobStaffId}`)
+        .set('Authorization', `Bearer ${elenaToken}`)
+        .set('x-business-id', businessId)
+        .send({
+          roleId: highRole.id,
+        });
+      expect(updateRoleRes.status).toBe(403);
+      expect(updateRoleRes.body.error.message).toContain(
+        "Missing required permission 'business.roles.manage'",
+      );
+    });
+
+    it('PATCH /staff/:id - should reject assigning the Owner role via staff update with 403 Forbidden', async () => {
+      // 1. Ensure system roles exist
+      const rolesRes = await request(app)
+        .get(`/api/v1/businesses/${businessId}/roles`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId);
+      expect(rolesRes.status).toBe(200);
+
+      const ownerRole = rolesRes.body.data.roles.find((r: { name: string }) => r.name === 'Owner');
+      expect(ownerRole).toBeDefined();
+
+      // 2. Create staff member
+      const createStaffRes = await request(app)
+        .post(`/api/v1/businesses/${businessId}/staff`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId)
+        .send({
+          displayName: 'Target Stylist',
+        });
+      const staffId = createStaffRes.body.data.staff.id;
+
+      // 3. Owner attempts to assign Owner role via staff update -> must be rejected
+      const response = await request(app)
+        .patch(`/api/v1/businesses/${businessId}/staff/${staffId}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId)
+        .send({
+          roleId: ownerRole.id,
+        });
+
+      expect(response.status).toBe(403);
+      expect(response.body.error.message).toContain('Owner role cannot be directly assigned');
+    });
+
+    it('POST /staff - should reject roleId assignment during onboarding if caller lacks business.roles.manage with 403 Forbidden', async () => {
+      const rolesRes = await request(app)
+        .get(`/api/v1/businesses/${businessId}/roles`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId);
+      const highRole = rolesRes.body.data.roles.find((r: { name: string }) => r.name === 'High');
+
+      // Create a custom role with only staff.invite
+      const customRoleRes = await request(app)
+        .post(`/api/v1/businesses/${businessId}/roles`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId)
+        .send({
+          name: 'Staff Inviter Only',
+          description: 'Can only invite staff',
+          permissions: ['staff.read', 'staff.invite'],
+        });
+      expect(customRoleRes.status).toBe(201);
+      const customRoleId = customRoleRes.body.data.role.id;
+
+      // Register user with this custom role
+      const inviterRegister = await request(app).post('/api/v1/auth/register').send({
+        firstName: 'Inviter',
+        lastName: 'User',
+        email: 'inviter.only@example.com',
+        password: 'SecurePassword123!',
+      });
+      const inviterToken = inviterRegister.body.data.tokens.accessToken;
+      const inviterUserId = inviterRegister.body.data.user.id;
+
+      await db.insert(businessMembers).values({
+        businessId,
+        userId: inviterUserId,
+        roleId: customRoleId,
+        status: 'active',
+      });
+
+      // Attempt to onboard staff member with roleId passed in payload -> 403 Forbidden
+      const response = await request(app)
+        .post(`/api/v1/businesses/${businessId}/staff`)
+        .set('Authorization', `Bearer ${inviterToken}`)
+        .set('x-business-id', businessId)
+        .send({
+          displayName: 'Privileged Stylist',
+          roleId: highRole.id,
+        });
+
+      expect(response.status).toBe(403);
+      expect(response.body.error.message).toContain(
+        "Missing required permission 'business.roles.manage'",
+      );
+    });
   });
 });

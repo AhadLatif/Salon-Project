@@ -12,6 +12,10 @@ export interface IStaffQueryService {
     businessMemberId: string,
     branchId: string,
   ): Promise<boolean>;
+  getAccessibleBranchIdsForMember(
+    businessId: string,
+    businessMemberId: string,
+  ): Promise<'ALL' | string[]>;
   /**
    * Whether an ACTIVE staff profile is currently assigned to a branch.
    *
@@ -68,6 +72,17 @@ export class StaffQueryService implements IStaffQueryService {
       businessMemberId,
       branchId,
     );
+  }
+
+  /**
+   * Resolves the branches accessible to a non-owner business member within a tenant,
+   * ordered with `isPrimary = true` first.
+   */
+  async getAccessibleBranchIdsForMember(
+    businessId: string,
+    businessMemberId: string,
+  ): Promise<'ALL' | string[]> {
+    return await this.staffRepository.getAccessibleBranchIdsForMember(businessId, businessMemberId);
   }
 
   /**

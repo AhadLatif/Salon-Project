@@ -43,6 +43,7 @@ export const config = Object.freeze({
   app: Object.freeze({
     name: parsed.data.APP_NAME,
     environment: parsed.data.NODE_ENV,
+    frontendUrl: parsed.data.FRONTEND_URL,
   }),
   secret: Object.freeze({
     jwt: parsed.data.JWT_SECRET,
@@ -53,5 +54,10 @@ export const config = Object.freeze({
   }),
   database: Object.freeze({
     url: parsed.data.DATABASE_URL,
+  }),
+  brevo: Object.freeze({
+    apiKey: parsed.data.BREVO_API_KEY,
+    email: parsed.data.BREVO_SENDER_EMAIL,
+    name: parsed.data.BREVO_SENDER_NAME,
   }),
 });

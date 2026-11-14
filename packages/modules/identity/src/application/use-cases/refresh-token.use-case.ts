@@ -12,6 +12,11 @@ export interface RefreshTokenResult {
   refreshToken: string;
 }
 
+/**
+ * Rotates an existing refresh token session using atomic Compare-And-Swap (CAS).
+ * Detects token replay or theft attempts, revokes compromised sessions immediately,
+ * and issues a fresh token pair on legitimate rotation.
+ */
 export class RefreshTokenUseCase {
   constructor(
     private readonly sessionRepository: ISessionRepository,
