@@ -1,28 +1,70 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Input } from '@salon/ui';
-import { AlertCircle, Scissors } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Scissors } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { type ClipboardEvent, useEffect, useRef, useState } from 'react';
+import type { FieldPath } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
-import { AuthApiError } from '@/features/auth/api';
+import {
+  AuthApiError,
+  checkEmailRequest,
+  requestOtpRequest,
+  verifyOtpRequest,
+} from '@/features/auth/api';
+import { RegisterDetailsStepForm } from '@/features/auth/register-details-step';
+import {
+  RegisterEmailStepForm,
+  RegisterOtpStepForm,
+} from '@/features/auth/register-email-otp-steps';
 import { type RegisterValues, registerSchema } from '@/features/auth/schemas';
 import { useSession } from '@/features/auth/session';
+import { applyServerValidationErrors } from '@/lib/form-draft';
 
-export function RegisterForm() {
+type RegisterStep = 'email' | 'otp' | 'details';
+
+export const REGISTER_SERVER_TO_FORM: ReadonlyMap<string, FieldPath<RegisterValues>> = new Map([
+  ['firstName', 'firstName'],
+  ['lastName', 'lastName'],
+  ['email', 'email'],
+  ['password', 'password'],
+  ['confirmPassword', 'confirmPassword'],
+]);
+
+export function RegisterForm({
+  initialPortal = 'partner',
+}: {
+  initialPortal?: 'partner' | 'client';
+} = {}) {
   const router = useRouter();
   const { register: registerAccount } = useSession();
+  const portal = initialPortal;
+
+  const [step, setStep] = useState<RegisterStep>('email');
+  const [email, setEmail] = useState('');
+  const [signupToken, setSignupToken] = useState<string | undefined>(undefined);
+  const [accountAlreadyExists, setAccountAlreadyExists] = useState(false);
+
+  const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
+  const [resendCooldown, setResendCooldown] = useState(30);
+  const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
   const [formError, setFormError] = useState<string | null>(null);
+  const [emailFieldError, setEmailFieldError] = useState<string | null>(null);
+  const [otpFieldError, setOtpFieldError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    setValue,
+    setError,
+    formState: { errors: formErrors, isSubmitting: isRegistering },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
+    mode: 'onBlur',
     defaultValues: {
       firstName: '',
       lastName: '',
@@ -32,233 +74,374 @@ export function RegisterForm() {
     },
   });
 
-  async function onSubmit(values: RegisterValues) {
+  useEffect(() => {
+    if (step !== 'otp' || resendCooldown <= 0) return;
+    const interval = setInterval(() => {
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [step, resendCooldown]);
+
+  useEffect(() => {
+    if (step === 'otp') {
+      const timer = setTimeout(() => {
+        otpInputRefs.current[0]?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [step]);
+
+  async function handleEmailSubmit(e: React.FormEvent) {
+    e.preventDefault();
     setFormError(null);
+    setEmailFieldError(null);
+    setAccountAlreadyExists(false);
+    const trimmed = email.trim().toLowerCase();
+
+    if (!trimmed?.includes('@')) {
+      setEmailFieldError('Please enter a valid email address.');
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
-      await registerAccount({
-        firstName: values.firstName,
-        lastName: values.lastName,
-        email: values.email,
-        password: values.password,
-      });
-      router.push('/dashboard');
-      router.refresh();
+      const { exists } = await checkEmailRequest(trimmed);
+      if (exists) {
+        setAccountAlreadyExists(true);
+        setEmail(trimmed);
+        setFormError('An account with this email already exists.');
+        return;
+      }
+
+      const res = await requestOtpRequest(trimmed, portal);
+      setEmail(trimmed);
+      setValue('email', trimmed);
+      if (res?.signupToken) {
+        setSignupToken(res.signupToken);
+      }
+      setStep('otp');
+      setResendCooldown(30);
+      setOtp(['', '', '', '', '', '']);
+    } catch (error) {
+      if (error instanceof AuthApiError && error.details?.email) {
+        setEmailFieldError(error.details.email);
+      }
+      setFormError(
+        error instanceof AuthApiError
+          ? error.message
+          : 'Failed to send verification code. Please try again.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const handleOtpChange = (index: number, val: string) => {
+    if (!/^\d*$/.test(val)) return;
+    const digit = val.slice(-1);
+    const newOtp = [...otp];
+    newOtp[index] = digit;
+    setOtp(newOtp);
+    if (formError) setFormError(null);
+    if (otpFieldError) setOtpFieldError(null);
+    if (digit && index < 5) {
+      otpInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otp[index] && index > 0) {
+      otpInputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
+    const newOtp = [...otp];
+    for (let i = 0; i < pasted.length; i++) {
+      newOtp[i] = pasted[i] || '';
+    }
+    setOtp(newOtp);
+    if (otpFieldError) setOtpFieldError(null);
+    const nextIdx = Math.min(pasted.length, 5);
+    otpInputRefs.current[nextIdx]?.focus();
+  };
+
+  async function handleOtpSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    setOtpFieldError(null);
+    const code = otp.join('').trim();
+
+    if (code.length < 6) {
+      setOtpFieldError('Please enter all 6 digits of your verification code.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await verifyOtpRequest(email, code, signupToken ?? undefined, portal);
+      setValue('email', email);
+      setStep('details');
+      setFormError(null);
+    } catch (error) {
+      if (error instanceof AuthApiError && error.details?.code) {
+        setOtpFieldError(error.details.code);
+      }
+      setFormError(
+        error instanceof AuthApiError
+          ? error.message
+          : 'Invalid or expired verification code. Please try again.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleResendCode() {
+    if (resendCooldown > 0 || isSubmitting) return;
+    setFormError(null);
+    setOtpFieldError(null);
+    setIsSubmitting(true);
+    try {
+      const res = await requestOtpRequest(email, portal);
+      if (res?.signupToken) {
+        setSignupToken(res.signupToken);
+      }
+      setResendCooldown(30);
+      setOtp(['', '', '', '', '', '']);
+      otpInputRefs.current[0]?.focus();
     } catch (error) {
       setFormError(
-        error instanceof AuthApiError ? error.message : 'Something went wrong. Please try again.',
+        error instanceof AuthApiError ? error.message : 'Failed to resend code. Please try again.',
       );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function onRegisterDetailsSubmit(values: RegisterValues) {
+    setFormError(null);
+    try {
+      await registerAccount(
+        {
+          firstName: values.firstName.trim(),
+          lastName: values.lastName.trim(),
+          email,
+          password: values.password,
+        },
+        portal,
+      );
+
+      router.push(portal === 'partner' ? '/partner/onboarding' : '/');
+      router.refresh();
+    } catch (error) {
+      if (error instanceof AuthApiError && error.details && Object.keys(error.details).length > 0) {
+        const { summaryMessage } = applyServerValidationErrors({
+          details: error.details,
+          serverToForm: REGISTER_SERVER_TO_FORM,
+          setError,
+        });
+        setFormError(summaryMessage ?? error.message);
+      } else {
+        setFormError(
+          error instanceof AuthApiError ? error.message : 'Something went wrong. Please try again.',
+        );
+      }
     }
   }
 
   return (
-    <div className="grid h-[100dvh] w-full grid-cols-1 lg:grid-cols-2 overflow-hidden">
-      {/* Left Column: Form & Actions */}
-      <div className="flex h-full w-full flex-col justify-center items-center p-6 sm:p-10 lg:p-12 xl:p-16 bg-white overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="w-full max-w-[400px] sm:max-w-[420px] flex flex-col my-auto">
-          {/* Brand header */}
-          <div className="mb-6 flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-950 text-white shadow-xs">
+    <div className="grid h-dvh w-full grid-cols-1 overflow-hidden lg:grid-cols-2">
+      <div className="flex h-full w-full flex-col items-center justify-center overflow-y-auto bg-surface p-6 [scrollbar-width:none] sm:p-10 lg:p-12 xl:p-16 [&::-webkit-scrollbar]:hidden">
+        <div className="my-auto flex w-full max-w-[400px] flex-col sm:max-w-[420px]">
+          <div className="mb-5 flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-input bg-primary text-primary-foreground shadow-sm">
               <Scissors className="h-4 w-4" strokeWidth={2.25} />
             </span>
-            <span className="text-sm font-semibold tracking-tight text-neutral-950">
+            <span className="text-sm font-semibold tracking-tight text-primary">
               Salon Platform
             </span>
           </div>
 
-          {/* Heading */}
-          <div className="mb-5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-950">
-              Create your account
-            </h1>
-            <p className="mt-1.5 text-xs sm:text-sm text-neutral-500">
-              Enter your details below to start your 30-day free trial.
-            </p>
-          </div>
+          {step === 'email' && (
+            <div className="mb-6">
+              <h1 className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">
+                {portal === 'partner' ? 'Register partner account' : 'Register client account'}
+              </h1>
+              <p className="mt-1.5 text-xs text-muted-foreground sm:text-sm">
+                {portal === 'partner'
+                  ? 'Join to set up your salon workspace, manage staff & take bookings.'
+                  : 'Register to discover salons and manage your personal appointments.'}
+              </p>
+            </div>
+          )}
+
+          {step === 'otp' && (
+            <div className="mb-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setStep('email');
+                  setFormError(null);
+                  setOtpFieldError(null);
+                }}
+                className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Change email</span>
+              </button>
+              <h1 className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">
+                Enter verification code
+              </h1>
+              <p className="mt-1.5 text-xs text-muted-foreground sm:text-sm leading-relaxed">
+                We sent a 6-digit verification code to{' '}
+                <span className="font-semibold text-primary">{email}</span>.
+              </p>
+            </div>
+          )}
+
+          {step === 'details' && (
+            <div className="mb-6">
+              <h1 className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">
+                Complete your profile
+              </h1>
+              <p className="mt-1.5 text-xs text-muted-foreground sm:text-sm">
+                Enter your name and create a password for your account.
+              </p>
+            </div>
+          )}
 
           {formError && (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2 rounded-xl border border-red-200/80 bg-red-50 p-2.5 text-xs text-red-700"
+              className="mb-4 flex items-center justify-between rounded-input border border-border bg-surface-faded p-3 text-xs font-medium text-primary"
             >
-              <AlertCircle
-                aria-hidden="true"
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600"
-              />
-              <span>{formError}</span>
+              <div className="flex items-center gap-2">
+                <AlertCircle
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-muted-foreground"
+                />
+                <span>{formError}</span>
+              </div>
+              {accountAlreadyExists && (
+                <Link
+                  href={
+                    portal === 'partner'
+                      ? `/partner/login?email=${encodeURIComponent(email.trim().toLowerCase())}`
+                      : `/login?email=${encodeURIComponent(email.trim().toLowerCase())}`
+                  }
+                  className="font-semibold text-primary underline hover:text-primary/80 shrink-0 ml-2 cursor-pointer"
+                >
+                  Log in
+                </Link>
+              )}
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-3 sm:space-y-3.5" noValidate>
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-              <div className="space-y-1.5">
-                <label htmlFor="firstName" className="text-xs font-medium text-neutral-700">
-                  First name
-                </label>
-                <Input
-                  id="firstName"
-                  type="text"
-                  autoComplete="given-name"
-                  placeholder="Jane"
-                  aria-invalid={errors.firstName ? 'true' : undefined}
-                  className="h-11 rounded-xl text-sm"
-                  {...register('firstName')}
-                />
-                {errors.firstName && (
-                  <p role="alert" className="text-[11px] text-red-600">
-                    {errors.firstName.message}
-                  </p>
-                )}
-              </div>
+          {step === 'email' && (
+            <RegisterEmailStepForm
+              email={email}
+              emailFieldError={emailFieldError}
+              hasFormError={Boolean(formError)}
+              isSubmitting={isSubmitting}
+              onEmailChange={(val) => {
+                setEmail(val);
+                if (formError) setFormError(null);
+                if (emailFieldError) setEmailFieldError(null);
+              }}
+              onSubmit={handleEmailSubmit}
+            />
+          )}
 
-              <div className="space-y-1.5">
-                <label htmlFor="lastName" className="text-xs font-medium text-neutral-700">
-                  Last name
-                </label>
-                <Input
-                  id="lastName"
-                  type="text"
-                  autoComplete="family-name"
-                  placeholder="Doe"
-                  aria-invalid={errors.lastName ? 'true' : undefined}
-                  className="h-11 rounded-xl text-sm"
-                  {...register('lastName')}
-                />
-                {errors.lastName && (
-                  <p role="alert" className="text-[11px] text-red-600">
-                    {errors.lastName.message}
-                  </p>
-                )}
-              </div>
-            </div>
+          {step === 'otp' && (
+            <RegisterOtpStepForm
+              otp={otp}
+              otpFieldError={otpFieldError}
+              resendCooldown={resendCooldown}
+              isSubmitting={isSubmitting}
+              otpInputRefs={otpInputRefs}
+              onOtpChange={handleOtpChange}
+              onOtpKeyDown={handleOtpKeyDown}
+              onOtpPaste={handleOtpPaste}
+              onResendCode={handleResendCode}
+              onSubmit={handleOtpSubmit}
+            />
+          )}
 
-            <div className="space-y-1.5">
-              <label htmlFor="email" className="text-xs font-medium text-neutral-700">
-                Email address
-              </label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@example.com"
-                aria-invalid={errors.email ? 'true' : undefined}
-                className="h-11 rounded-xl text-sm"
-                {...register('email')}
-              />
-              {errors.email && (
-                <p role="alert" className="text-[11px] text-red-600">
-                  {errors.email.message}
-                </p>
-              )}
-            </div>
+          {step === 'details' && (
+            <RegisterDetailsStepForm
+              email={email}
+              register={register}
+              formErrors={formErrors}
+              isRegistering={isRegistering}
+              onClearFormError={() => {
+                if (formError) setFormError(null);
+              }}
+              onSubmit={handleSubmit(onRegisterDetailsSubmit)}
+            />
+          )}
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="password" className="text-xs font-medium text-neutral-700">
-                  Password
-                </label>
-                <span className="text-[11px] text-neutral-400">8+ chars</span>
-              </div>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="new-password"
-                placeholder="••••••••"
-                aria-invalid={errors.password ? 'true' : undefined}
-                className="h-11 rounded-xl text-sm"
-                {...register('password')}
-              />
-              {errors.password && (
-                <p role="alert" className="text-[11px] text-red-600">
-                  {errors.password.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="confirmPassword" className="text-xs font-medium text-neutral-700">
-                Confirm password
-              </label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                placeholder="••••••••"
-                aria-invalid={errors.confirmPassword ? 'true' : undefined}
-                className="h-11 rounded-xl text-sm"
-                {...register('confirmPassword')}
-              />
-              {errors.confirmPassword && (
-                <p role="alert" className="text-[11px] text-red-600">
-                  {errors.confirmPassword.message}
-                </p>
-              )}
-            </div>
-
-            <div className="pt-2">
-              <Button
-                type="submit"
-                className="w-full h-11 sm:h-12 bg-neutral-950 text-white hover:bg-neutral-800 rounded-full font-medium text-sm transition-colors duration-150"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? 'Creating account…' : 'Create account'}
-              </Button>
-            </div>
-
-            {/* Or divider */}
-            <div className="relative my-3.5">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-neutral-200" />
-              </div>
-              <div className="relative flex justify-center text-[10px] uppercase tracking-widest">
-                <span className="bg-white px-3 text-neutral-400">or</span>
-              </div>
-            </div>
-
-            {/* Google Sign In Button at bottom */}
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full h-11 sm:h-12 bg-white text-neutral-900 border border-neutral-200 hover:bg-neutral-50 rounded-full font-medium text-sm transition-colors duration-150 shadow-xs flex items-center justify-center gap-2.5"
-            >
-              <svg className="h-4 w-4" viewBox="0 0 488 512" fill="currentColor" aria-hidden="true">
-                <path d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z" />
-              </svg>
-              Sign up with Google
-            </Button>
-          </form>
-
-          {/* Footer */}
-          <div className="mt-5 text-center text-xs text-neutral-500">
+          <div className="mt-5 text-center text-xs text-muted-foreground">
             Already have an account?{' '}
             <Link
-              href="/login"
-              className="font-semibold text-neutral-950 hover:underline underline-offset-4"
+              href={portal === 'partner' ? '/partner/login' : '/login'}
+              className="font-semibold text-primary hover:underline underline-offset-4"
             >
-              Sign in
+              Log in
             </Link>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-border text-center text-xs text-muted-foreground">
+            {portal === 'partner' ? (
+              <span>
+                Looking to book an appointment as a client?{' '}
+                <Link href="/" className="font-semibold text-primary hover:underline">
+                  Marketplace
+                </Link>
+                {' · '}
+                <Link href="/register" className="font-semibold text-primary hover:underline">
+                  Client registration
+                </Link>
+              </span>
+            ) : (
+              <span>
+                Are you a salon or wellness business?{' '}
+                <Link href="/for-business" className="font-semibold text-primary hover:underline">
+                  Salon for Business
+                </Link>
+                {' · '}
+                <Link
+                  href="/partner/register"
+                  className="font-semibold text-primary hover:underline"
+                >
+                  Partner registration
+                </Link>
+              </span>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Right Column: Editorial Hero Corner-to-Corner */}
-      <div className="relative hidden lg:block h-full w-full bg-neutral-900">
+      <div className="relative hidden h-full w-full bg-gray-900 lg:block">
         <Image
           src="/girl-portrait-4.jpg"
           alt="Salon sanctuary portrait"
           fill
-          priority
           sizes="(min-width: 1024px) 50vw, 100vw"
           className="object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-8 sm:p-12 lg:p-14 xl:p-16 text-white">
-          <span className="inline-block rounded-full bg-white/20 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-medium tracking-wide uppercase text-white/95 mb-2.5 border border-white/20">
+        <div className="absolute inset-0 bg-gradient-to-t from-gray-950/85 via-gray-950/20 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 p-8 text-white sm:p-12 lg:p-14 xl:p-16">
+          <span className="mb-2.5 inline-block rounded-pill border border-white/20 bg-white/20 px-2.5 py-0.5 text-2xs font-medium tracking-wide text-white/95 uppercase">
             Salon Platform
           </span>
-          <h2 className="text-2xl xl:text-3xl font-bold leading-snug text-white/95">
+          <h2 className="text-2xl font-bold leading-snug text-white/95 xl:text-3xl">
             Where craft meets effortless salon management.
           </h2>
-          <p className="mt-1.5 text-xs xl:text-sm text-white/70 max-w-md">
+          <p className="mt-1.5 max-w-md text-xs text-white/70 xl:text-sm">
             Engineered for modern salons, barbers, and aesthetic studios.
           </p>
         </div>
