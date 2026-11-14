@@ -1,7 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
-  check,
   date,
   index,
   pgEnum,
@@ -55,12 +54,6 @@ export const businessCustomers = pgTable(
     index('idx_bus_customers_user').on(table.userId),
     index('idx_bus_customers_phone').on(table.phoneNumber),
     index('idx_bus_customers_status').on(table.status),
-
-    // At least one contact method must exist
-    check(
-      'chk_bus_customers_contact',
-      sql`${table.email} IS NOT NULL OR ${table.phoneNumber} IS NOT NULL`,
-    ),
 
     unique('uq_bus_customers_tenant_id').on(table.businessId, table.id),
 

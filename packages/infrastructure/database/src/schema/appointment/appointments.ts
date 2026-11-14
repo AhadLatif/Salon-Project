@@ -44,7 +44,8 @@ export const appointments = pgTable(
       .notNull()
       .references(() => businesses.id, { onDelete: 'cascade' }),
     branchId: uuid('branch_id').notNull(),
-    businessCustomerId: uuid('business_customer_id').notNull(),
+    // Nullable for anonymous walk-in bookings (booking_channel = 'walk_in')
+    businessCustomerId: uuid('business_customer_id'),
 
     status: appointmentStatusEnum('status').notNull().default('pending'),
     bookingChannel: bookingChannelEnum('booking_channel').notNull(),
@@ -103,6 +104,10 @@ export const appointments = pgTable(
     check(
       'chk_appointments_cancelled',
       sql`(${table.status} <> 'cancelled') OR (${table.cancelledAt} IS NOT NULL)`,
+    ),
+    check(
+      'chk_appointments_walk_in_customer',
+      sql`${table.bookingChannel} = 'walk_in' OR ${table.businessCustomerId} IS NOT NULL`,
     ),
   ],
 );
