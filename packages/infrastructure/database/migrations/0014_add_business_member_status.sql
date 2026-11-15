@@ -1,0 +1,2 @@
+CREATE TYPE "public"."business_member_status" AS ENUM('active', 'invited', 'schedule_only');--> statement-breakpoint
+ALTER TABLE "business_members" ADD COLUMN "status" "business_member_status" DEFAULT 'active' NOT NULL;

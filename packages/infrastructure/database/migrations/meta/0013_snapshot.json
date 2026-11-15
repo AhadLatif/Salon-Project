@@ -1,5 +1,5 @@
 {
-  "id": "37ff16d8-4b3d-4ef7-aa82-483ba2b5f832",
+  "id": "fcc3a796-230d-44d3-b8d9-a1291154472e",
   "prevId": "e963d49e-606d-44e0-bcd7-980a0b6191c2",
   "version": "7",
   "dialect": "postgresql",
@@ -1245,13 +1245,6 @@
           "notNull": true,
           "default": "'active'"
         },
-        "is_published": {
-          "name": "is_published",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1483,13 +1476,6 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
-        },
-        "is_published": {
-          "name": "is_published",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "verified_at": {
           "name": "verified_at",
@@ -3074,7 +3060,7 @@
           "name": "primary_email",
           "type": "varchar(320)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "primary_phone": {
           "name": "primary_phone",

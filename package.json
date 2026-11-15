@@ -20,7 +20,7 @@
     "lint": "biome lint .",
     "lint:fix": "biome lint . --write",
     "check": "turbo typecheck && biome check . && pnpm run depcruise",
-    "depcruise": "depcruise --config .dependency-cruiser.cjs apps packages",
+    "depcruise": "NODE_OPTIONS='--max-old-space-size=4096' depcruise --config .dependency-cruiser.cjs apps packages",
     "depcruise:watch": "depcruise --watch --config .dependency-cruiser.cjs apps packages",
     "depcruise:graph": "pnpm run depcruise:modules:dot && pnpm run depcruise:modules:svg && pnpm run depcruise:modules:png && pnpm run depcruise:dot && pnpm run depcruise:svg && pnpm run depcruise:png && pnpm run depcruise:interactive",
     "depcruise:modules:dot": "depcruise --config .dependency-cruiser.cjs --output-type archi --collapse '^packages/(modules|infrastructure)/[^/]+' apps packages > docs/80-generated/architecture-modules.dot",

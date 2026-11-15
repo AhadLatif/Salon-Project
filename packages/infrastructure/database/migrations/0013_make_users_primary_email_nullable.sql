@@ -1,0 +1,1 @@
+ALTER TABLE "users" ALTER COLUMN "primary_email" DROP NOT NULL;
