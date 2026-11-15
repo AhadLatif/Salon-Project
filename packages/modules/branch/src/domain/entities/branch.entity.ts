@@ -20,7 +20,11 @@ export interface BranchOpeningHourInput {
   closesAt: string | null;
 }
 
-/** Minimal branch fields required by `assertValidBranch` policy checks. */
+/**
+ * The minimum fields needed to validate a branch before saving.
+ * Excludes auto-generated database columns (like id and timestamps) so business
+ * policies can validate prospective branch input before inserting into the database.
+ */
 export interface BranchValidationInput {
   businessId: string;
   name: string;
@@ -30,8 +34,8 @@ export interface BranchValidationInput {
 }
 
 /**
- * Domain entity representing a branch location and its operational schedule.
- * Maps directly to the persisted `branches` row and related `opening_hours`.
+ * Domain entity representing a physical salon branch location and its operational schedule.
+ * Maps 1:1 onto the `branches` table schema alongside associated `openingHours` records.
  * Database-internal spatial columns (`location`) are excluded from the domain shape.
  */
 export interface BranchEntity {

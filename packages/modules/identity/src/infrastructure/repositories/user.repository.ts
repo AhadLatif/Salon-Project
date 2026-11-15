@@ -1,5 +1,5 @@
 import { type db, userAuthProviders, users } from '@salon/database';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import type {
   IUserRepository,
@@ -11,7 +11,10 @@ export class UserRepository implements IUserRepository {
   constructor(private readonly database: typeof db) {}
 
   async findByEmail(email: string): Promise<UserEntity | null> {
-    const [record] = await this.database.select().from(users).where(eq(users.primaryEmail, email));
+    const [record] = await this.database
+      .select()
+      .from(users)
+      .where(sql`lower(${users.primaryEmail}) = lower(${email})`);
 
     if (!record) return null;
 
@@ -24,6 +27,22 @@ export class UserRepository implements IUserRepository {
     if (!record) return null;
 
     return record;
+  }
+
+  async deleteById(userId: string): Promise<void> {
+    await this.database.delete(users).where(eq(users.id, userId));
+  }
+
+  async findEmailsByIds(userIds: string[]): Promise<Map<string, string>> {
+    if (userIds.length === 0) return new Map();
+
+    const uniqueIds = Array.from(new Set(userIds));
+    const rows = await this.database
+      .select({ id: users.id, primaryEmail: users.primaryEmail })
+      .from(users)
+      .where(inArray(users.id, uniqueIds));
+
+    return new Map(rows.map((r) => [r.id, r.primaryEmail]));
   }
 
   async createWithEmailAuth(userData: NewUserPayload, passwordHash: string): Promise<UserEntity> {
@@ -75,5 +94,49 @@ export class UserRepository implements IUserRepository {
       .where(and(eq(userAuthProviders.userId, userId), eq(userAuthProviders.provider, 'email')));
 
     return record?.id ?? null;
+  }
+
+  async markEmailVerified(userId: string): Promise<void> {
+    await this.database
+      .update(users)
+      .set({ emailVerifiedAt: new Date() })
+      .where(eq(users.id, userId));
+  }
+
+  async updateProfile(
+    userId: string,
+    data: {
+      firstName?: string;
+      lastName?: string;
+      primaryPhone?: string | null;
+      avatarUrl?: string | null;
+    },
+  ): Promise<UserEntity> {
+    const updateValues: Record<string, unknown> = {
+      updatedAt: new Date(),
+    };
+    if (data.firstName !== undefined) updateValues.firstName = data.firstName;
+    if (data.lastName !== undefined) updateValues.lastName = data.lastName;
+    if (data.primaryPhone !== undefined) updateValues.primaryPhone = data.primaryPhone;
+    if (data.avatarUrl !== undefined) updateValues.avatarUrl = data.avatarUrl;
+
+    const [updated] = await this.database
+      .update(users)
+      .set(updateValues)
+      .where(eq(users.id, userId))
+      .returning();
+
+    if (!updated) {
+      throw new Error(`User with ID ${userId} not found`);
+    }
+
+    return updated;
+  }
+
+  async updatePassword(userId: string, passwordHash: string): Promise<void> {
+    await this.database
+      .update(userAuthProviders)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(and(eq(userAuthProviders.userId, userId), eq(userAuthProviders.provider, 'email')));
   }
 }

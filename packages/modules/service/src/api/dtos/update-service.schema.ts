@@ -19,7 +19,10 @@ export const updateServiceSchema = z
     color: z
       .string()
       .trim()
-      .regex(/^#[0-9A-F]{6}$/i, 'Color must be a valid hex code')
+      .regex(
+        /^(#[0-9A-F]{6}|service-[1-9])$/i,
+        'Color must be a valid hex code or service color token (e.g. #FF5733 or service-1)',
+      )
       .nullable()
       .optional(),
     isBookable: z.boolean().optional(),

@@ -4,4 +4,5 @@
  */
 export interface IServiceValidator {
   isServiceInBusiness(businessId: string, serviceId: string): Promise<boolean>;
+  getActiveServiceIds?(businessId: string): Promise<string[]>;
 }

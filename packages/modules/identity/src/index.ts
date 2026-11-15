@@ -7,14 +7,33 @@ import {
   type RuntimeEnvironment,
 } from './api/cookies/refresh-cookie.js';
 import { createAuthMiddleware } from './api/middlewares/auth.middleware.js';
+import type { IEmailService } from './application/ports/email-service.port.js';
+import type { IInvitationMembershipActivator } from './application/ports/invitation-membership-activator.port.js';
 import type { ITokenVerifier } from './application/ports/token-service.port.js';
+import type { IUserRepository } from './application/ports/user-repository.port.js';
+import {
+  IdentityStaffInvitationService,
+  type IIdentityStaffInvitationService,
+} from './application/services/identity-staff-invitation.service.js';
+import { AcceptStaffInvitationUseCase } from './application/use-cases/accept-staff-invitation.use-case.js';
+import { ChangePasswordUseCase } from './application/use-cases/change-password.use-case.js';
+import { CheckEmailUseCase } from './application/use-cases/check-email.use-case.js';
+import { GetCurrentUserUseCase } from './application/use-cases/get-current-user.use-case.js';
+import { InspectStaffInvitationUseCase } from './application/use-cases/inspect-staff-invitation.use-case.js';
 import { LoginUseCase } from './application/use-cases/login.use-case.js';
 import { LogoutUseCase } from './application/use-cases/logout.use-case.js';
 import { RefreshTokenUseCase } from './application/use-cases/refresh-token.use-case.js';
 import { RegisterUserUseCase } from './application/use-cases/register-user.use-case.js';
+import { SendVerificationOtpUseCase } from './application/use-cases/send-verification-otp.use-case.js';
+import { UpdateProfileUseCase } from './application/use-cases/update-profile.use-case.js';
+import { VerifyEmailOtpUseCase } from './application/use-cases/verify-email-otp.use-case.js';
 import { SESSION_TTL_MS } from './domain/session-policy.js';
+import { InvitationTokenRepository } from './infrastructure/repositories/invitation-token.repository.js';
+import { OtpRepository } from './infrastructure/repositories/otp.repository.js';
 import { SessionRepository } from './infrastructure/repositories/session.repository.js';
 import { UserRepository } from './infrastructure/repositories/user.repository.js';
+import { BrevoEmailService } from './infrastructure/services/auth/brevo-email.services.js';
+import { ConsoleEmailService } from './infrastructure/services/auth/console-email.service.js';
 import { JwtService } from './infrastructure/services/auth/jwt.service.js';
 import { BcryptPasswordService } from './infrastructure/services/auth/password.services.js';
 
@@ -24,19 +43,38 @@ export * from './api/controllers/bearer-token.extractor.js';
 export * from './api/cookies/refresh-cookie.js';
 export * from './api/docs/identity.openapi.js';
 export * from './api/dtos/auth.schema.js';
+export * from './api/dtos/change-password.schema.js';
+export * from './api/dtos/invitation.schema.js';
+export * from './api/dtos/otp.schema.js';
 export * from './api/dtos/register-user.schema.js';
+export * from './api/dtos/update-profile.schema.js';
 export * from './api/middlewares/auth.middleware.js';
+export * from './application/ports/email-service.port.js';
+export * from './application/ports/invitation-membership-activator.port.js';
+export * from './application/ports/invitation-token-repository.port.js';
+export * from './application/ports/otp-repository.port.js';
 export * from './application/ports/password-service.port.js';
 export * from './application/ports/session-repository.port.js';
 export * from './application/ports/token-service.port.js';
 export * from './application/ports/user-repository.port.js';
+export * from './application/services/identity-staff-invitation.service.js';
+export * from './application/use-cases/accept-staff-invitation.use-case.js';
+export * from './application/use-cases/change-password.use-case.js';
+export * from './application/use-cases/check-email.use-case.js';
+export * from './application/use-cases/get-current-user.use-case.js';
+export * from './application/use-cases/inspect-staff-invitation.use-case.js';
 export * from './application/use-cases/login.use-case.js';
 export * from './application/use-cases/logout.use-case.js';
 export * from './application/use-cases/refresh-token.use-case.js';
 export * from './application/use-cases/register-user.use-case.js';
+export * from './application/use-cases/send-verification-otp.use-case.js';
+export * from './application/use-cases/update-profile.use-case.js';
+export * from './application/use-cases/verify-email-otp.use-case.js';
 export * from './domain/entities/session.entity.js';
 export * from './domain/entities/user.entity.js';
 export * from './domain/session-policy.js';
+export * from './infrastructure/repositories/invitation-token.repository.js';
+export * from './infrastructure/repositories/otp.repository.js';
 export * from './infrastructure/repositories/session.repository.js';
 export * from './infrastructure/repositories/user.repository.js';
 
@@ -54,6 +92,26 @@ export interface IdentityModuleDependencies {
    * read from `process.env` here. It drives cookie safety flags (`Secure`) and nothing else.
    */
   environment: RuntimeEnvironment;
+  /**
+   * Base frontend origin used to build invitation links (e.g. `http://localhost:3001`).
+   */
+  frontendUrl?: string | undefined;
+  /**
+   * Narrow consumer port used to activate `'invited'` workspace memberships upon acceptance.
+   */
+  invitationMembershipActivator?: IInvitationMembershipActivator | undefined;
+  /**
+   * Optional pre-constructed email service. If omitted, BrevoEmailService is initialized
+   * using brevoConfig (or ConsoleEmailService fallback in dev/test).
+   */
+  emailService?: IEmailService | undefined;
+  brevoConfig?:
+    | {
+        apiKey?: string | undefined;
+        email?: string | undefined;
+        name?: string | undefined;
+      }
+    | undefined;
 }
 
 export interface IdentityModule {
@@ -65,21 +123,61 @@ export interface IdentityModule {
    * re-exported from this barrel — instantiate it here, hand out the port.
    */
   tokenService: ITokenVerifier;
+  emailService: IEmailService;
+  userRepository: IUserRepository;
+  staffInvitationService: IIdentityStaffInvitationService;
   useCases: {
     registerUserUseCase: RegisterUserUseCase;
     loginUseCase: LoginUseCase;
     refreshTokenUseCase: RefreshTokenUseCase;
     logoutUseCase: LogoutUseCase;
+    getCurrentUserUseCase: GetCurrentUserUseCase;
+    checkEmailUseCase: CheckEmailUseCase;
+    sendVerificationOtpUseCase: SendVerificationOtpUseCase;
+    verifyEmailOtpUseCase: VerifyEmailOtpUseCase;
+    inspectStaffInvitationUseCase: InspectStaffInvitationUseCase;
+    acceptStaffInvitationUseCase: AcceptStaffInvitationUseCase;
+    updateProfileUseCase: UpdateProfileUseCase;
+    changePasswordUseCase: ChangePasswordUseCase;
   };
 }
+
+const noopMembershipActivator: IInvitationMembershipActivator = {
+  async activateInvitedMember() {
+    throw new Error('IInvitationMembershipActivator was not wired into createIdentityModule.');
+  },
+};
 
 // --- 3. THE MODULE FACTORY (Zero Top-Level Side Effects) ---
 export function createIdentityModule(deps: IdentityModuleDependencies): IdentityModule {
   // A. Infrastructure Adapters
   const userRepository = new UserRepository(deps.database);
   const sessionRepository = new SessionRepository(deps.database);
+  const otpRepository = new OtpRepository(deps.database);
+  const invitationTokenRepository = new InvitationTokenRepository(deps.database);
   const passwordService = new BcryptPasswordService();
   const jwtService = new JwtService(deps.jwtSecret);
+
+  let emailService: IEmailService;
+  if (deps.emailService) {
+    emailService = deps.emailService;
+  } else if (deps.environment !== 'test' && deps.brevoConfig?.apiKey && deps.brevoConfig?.email) {
+    emailService = new BrevoEmailService({
+      apiKey: deps.brevoConfig.apiKey,
+      senderEmail: deps.brevoConfig.email,
+      senderName: deps.brevoConfig.name ?? 'Salon Platform',
+      environment: deps.environment,
+    });
+  } else {
+    emailService = new ConsoleEmailService();
+  }
+
+  const staffInvitationService = new IdentityStaffInvitationService(
+    userRepository,
+    invitationTokenRepository,
+    emailService,
+    deps.frontendUrl ?? 'http://localhost:3001',
+  );
 
   // B. Application Use Cases
   const registerUserUseCase = new RegisterUserUseCase(
@@ -87,6 +185,8 @@ export function createIdentityModule(deps: IdentityModuleDependencies): Identity
     passwordService,
     jwtService,
     sessionRepository,
+    emailService,
+    otpRepository,
   );
   const loginUseCase = new LoginUseCase(
     userRepository,
@@ -100,15 +200,53 @@ export function createIdentityModule(deps: IdentityModuleDependencies): Identity
     userRepository,
   );
   const logoutUseCase = new LogoutUseCase(sessionRepository, jwtService);
+  const getCurrentUserUseCase = new GetCurrentUserUseCase(userRepository);
+  const checkEmailUseCase = new CheckEmailUseCase(userRepository);
+  const sendVerificationOtpUseCase = new SendVerificationOtpUseCase(
+    userRepository,
+    otpRepository,
+    emailService,
+    jwtService,
+  );
+  const verifyEmailOtpUseCase = new VerifyEmailOtpUseCase(
+    userRepository,
+    otpRepository,
+    jwtService,
+  );
+  const inspectStaffInvitationUseCase = new InspectStaffInvitationUseCase(
+    invitationTokenRepository,
+    userRepository,
+  );
+  const acceptStaffInvitationUseCase = new AcceptStaffInvitationUseCase(
+    invitationTokenRepository,
+    userRepository,
+    passwordService,
+    jwtService,
+    sessionRepository,
+    deps.invitationMembershipActivator ?? noopMembershipActivator,
+  );
+  const updateProfileUseCase = new UpdateProfileUseCase(userRepository);
+  const changePasswordUseCase = new ChangePasswordUseCase(
+    userRepository,
+    passwordService,
+    sessionRepository,
+  );
 
   // C. API Controllers & Routers
-  // Cookie attributes are decided ONCE here (from the injected environment) and shared by the
-  // three endpoints that touch the refresh cookie, so "set" and "clear" can never disagree.
   const authController = new AuthController({
     registerUserUseCase,
     loginUseCase,
     refreshTokenUseCase,
     logoutUseCase,
+    getCurrentUserUseCase,
+    checkEmailUseCase,
+    sendVerificationOtpUseCase,
+    verifyEmailOtpUseCase,
+    inspectStaffInvitationUseCase,
+    acceptStaffInvitationUseCase,
+    updateProfileUseCase,
+    changePasswordUseCase,
+    tokenService: jwtService,
     refreshCookieOptions: buildRefreshCookieOptions(deps.environment, SESSION_TTL_MS),
     clearedRefreshCookieOptions: buildClearedRefreshCookieOptions(deps.environment, SESSION_TTL_MS),
   });
@@ -120,16 +258,34 @@ export function createIdentityModule(deps: IdentityModuleDependencies): Identity
   authRouter.post('/refresh', authController.refresh);
   authRouter.post('/logout', authController.logout);
   authRouter.get('/me', authMiddleware, authController.me);
+  authRouter.patch('/me', authMiddleware, authController.updateProfile);
+  authRouter.post('/change-password', authMiddleware, authController.changePassword);
+  authRouter.post('/check-email', authController.checkEmail);
+  authRouter.post('/request-otp', authController.requestVerificationOtp);
+  authRouter.post('/verify-otp', authController.verifyEmail);
+  authRouter.get('/invitations/inspect', authController.inspectInvitation);
+  authRouter.post('/invitations/accept', authController.acceptInvitation);
 
   return {
     authRouter,
     authMiddleware,
     tokenService: jwtService,
+    emailService,
+    userRepository,
+    staffInvitationService,
     useCases: {
       registerUserUseCase,
       loginUseCase,
       refreshTokenUseCase,
       logoutUseCase,
+      getCurrentUserUseCase,
+      checkEmailUseCase,
+      sendVerificationOtpUseCase,
+      verifyEmailOtpUseCase,
+      inspectStaffInvitationUseCase,
+      acceptStaffInvitationUseCase,
+      updateProfileUseCase,
+      changePasswordUseCase,
     },
   };
 }

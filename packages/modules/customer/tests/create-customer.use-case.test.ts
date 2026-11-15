@@ -1,5 +1,5 @@
 import { db } from '@salon/database';
-import { ConflictError, ValidationError } from '@salon/shared';
+import { ConflictError } from '@salon/shared';
 import { createTestBusiness, truncateAllTables } from '@salon/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CreateCustomerUseCase } from '../src/application/use-cases/create-customer.use-case.js';
@@ -56,15 +56,19 @@ describe('CreateCustomerUseCase Integration Tests', () => {
     expect(customer.status).toBe('active');
   });
 
-  it('should throw ValidationError if neither email nor phone number is provided (contact invariant)', async () => {
+  it('should successfully create a walk-in customer with only firstName (no email or phone)', async () => {
     const business = await createTestBusiness(db);
 
-    await expect(
-      useCase.execute({
-        businessId: business.id,
-        firstName: 'Ghost Customer',
-      }),
-    ).rejects.toThrow(ValidationError);
+    const customer = await useCase.execute({
+      businessId: business.id,
+      firstName: 'WalkIn Guest',
+    });
+
+    expect(customer).toBeDefined();
+    expect(customer.firstName).toBe('WalkIn Guest');
+    expect(customer.email).toBeNull();
+    expect(customer.phoneNumber).toBeNull();
+    expect(customer.status).toBe('active');
   });
 
   it('should throw ConflictError if duplicate email is registered within the same business (case-insensitive)', async () => {

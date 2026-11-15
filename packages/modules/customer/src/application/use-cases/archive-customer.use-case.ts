@@ -2,12 +2,14 @@ import { ConflictError, ResourceNotFoundError } from '@salon/shared';
 import type { BusinessCustomerEntity } from '../../domain/entities/customer.entity.js';
 import type { ICustomerRepository } from '../ports/customer-repository.port.js';
 
+/**
+ * Soft-archives a customer profile instead of hard deleting it.
+ * Preserves historical booking records and receipts for financial reporting,
+ * and fails if the customer is already archived.
+ */
 export class ArchiveCustomerUseCase {
   constructor(private readonly customerRepository: ICustomerRepository) {}
 
-  /**
-   * Soft-archives a customer profile by transitioning status from 'active' to 'archived'.
-   */
   async execute(businessId: string, customerId: string): Promise<BusinessCustomerEntity> {
     const existing = await this.customerRepository.findById(businessId, customerId);
     if (!existing) {

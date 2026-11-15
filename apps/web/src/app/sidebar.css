@@ -1,0 +1,388 @@
+/* =========================================================================
+   Two-level sidebar. Structure/motion replicate the dark reference.
+   Colors/typography: map the --sb-* tokens to the EXISTING light theme.
+   ========================================================================= */
+
+.sb {
+  /* ---- Sizing (rail 64px, panel 224px, chevron 28px) ---- */
+  --sb-rail-w: 64px;
+  --sb-panel-w: 224px;
+  --sb-chevron-size: 28px;
+  --sb-chevron-top: 18px; /* aligns vertically with 64px header row: 18px + 14px = 32px = 64px / 2 */
+  /* Collapsed gutter: chevron is centered on the gutter's border line, which leaves
+     ~6px of visible space between the rail border and the chevron edge. */
+  --sb-gutter: calc(var(--sb-chevron-size) / 2 + 6px);
+
+  /* ---- Motion ---- */
+  --sb-collapse-dur: 320ms;
+  --sb-collapse-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sb-switch-dur: 220ms;
+  --sb-switch-ease: cubic-bezier(0.3, 0.7, 0.3, 1);
+  --sb-fade-out: 140ms;
+  --sb-fade-in: 200ms;
+  --sb-fade-in-delay: 100ms;
+
+  /* ---- Colors (mapped to @salon/design-tokens) ---- */
+  --sb-bg: var(--color-surface);
+  --sb-border: var(--color-border);
+  --sb-text: var(--color-text-primary);
+  --sb-text-muted: var(--color-text-muted);
+  --sb-hover-bg: var(--color-surface-faded);
+  --sb-route-active-bg: var(--color-primary);
+  --sb-route-active-fg: var(--color-primary-foreground);
+  --sb-item-active-bg: var(--color-surface-faded);
+  --sb-tooltip-bg: var(--gray-950);
+  --sb-tooltip-fg: var(--white);
+  --sb-chevron-bg: var(--color-surface);
+
+  position: relative;
+  z-index: 40;
+  display: none;
+  height: 100%;
+  flex-shrink: 0;
+  color: var(--sb-text);
+}
+
+@media (min-width: 768px) {
+  .sb {
+    display: flex;
+  }
+}
+
+/* ---------------- Rail (always above panels) ---------------- */
+
+.sb-rail {
+  position: relative;
+  z-index: 10; /* above panel layers (1, 2) and chevron (5) so hover tooltips are never obscured */
+  width: var(--sb-rail-w);
+  flex-shrink: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  background: var(--sb-bg);
+  border-right: 1px solid var(--sb-border);
+  user-select: none;
+}
+.sb-rail-top {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.sb-rail-top::-webkit-scrollbar {
+  display: none;
+}
+.sb-rail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.sb-rail-bottom {
+  flex-shrink: 0;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 0;
+  width: 100%;
+}
+
+.sb-rail-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-pill); /* light theme = circle */
+  background: transparent;
+  color: var(--sb-text-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, transform var(--duration-fast) var(--ease-smooth);
+}
+.sb-rail-btn:active {
+  transform: scale(var(--scale-press-icon));
+}
+.sb-rail-btn:hover,
+.sb-rail-btn:focus-visible,
+.sb-rail-btn[data-panel-open='true'] {
+  background: var(--sb-hover-bg);
+  color: var(--sb-text);
+}
+/* route-active wins over panel-open/hover: the two indicators stay independent */
+.sb-rail-btn[data-route-active='true'] {
+  background: var(--sb-route-active-bg);
+  color: var(--sb-route-active-fg);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+
+/* ---------------- Slot: the ONLY thing whose width animates ---------------- */
+
+.sb-slot {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: var(--sb-panel-w);
+  transition: width var(--sb-collapse-dur) var(--sb-collapse-ease);
+}
+.sb[data-collapsed='true'] .sb-slot {
+  width: var(--sb-gutter);
+}
+.sb[data-has-subsection='false'][data-collapsed='true'] .sb-slot {
+  width: 0 !important;
+  overflow: hidden !important;
+}
+.sb[data-has-subsection='false'] .sb-chevron {
+  display: none !important;
+}
+
+/* ---------------- Panel layers ---------------- */
+
+.sb-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.sb-panel[data-previous='true'] {
+  z-index: 1;
+  pointer-events: none;
+}
+.sb-panel[data-incoming='true'] {
+  z-index: 2; /* on top of the previous panel (z-1), underneath rail (z-3) */
+  will-change: transform;
+  animation: sb-slide-in var(--sb-switch-dur) var(--sb-switch-ease) forwards;
+}
+@keyframes sb-slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.sb-panel[data-leaving='true'] {
+  z-index: 2;
+  pointer-events: none;
+  animation: sb-slide-out var(--sb-switch-dur) var(--sb-switch-ease) forwards;
+}
+@keyframes sb-slide-out {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+.sb-panel-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden; /* clips content as the slot shrinks */
+  background: var(--sb-bg); /* opaque so the leaving panel fully covers the new one */
+  border-right: 1px solid var(--sb-border); /* stays visible at the gutter when collapsed */
+  contain: paint;
+}
+
+/* Fixed width: content never reflows/wraps while the slot animates */
+.sb-panel-inner {
+  width: var(--sb-panel-w);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--sb-fade-in) ease-out var(--sb-fade-in-delay), visibility 0s;
+}
+.sb[data-collapsed='true'] .sb-panel-inner {
+  opacity: 0;
+  visibility: hidden; /* removes from tab order + a11y tree once faded */
+  transition: opacity var(--sb-fade-out) ease-out, visibility 0s var(--sb-fade-out);
+}
+
+/* ---------------- Chevron (straddles the panel's right border) ---------------- */
+
+.sb-chevron {
+  position: absolute;
+  top: var(--sb-chevron-top);
+  right: 0;
+  transform: translateX(50%);
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: var(--sb-chevron-size);
+  height: var(--sb-chevron-size);
+  padding: 0;
+  border: 1px solid var(--sb-border);
+  border-radius: 50%;
+  background: var(--sb-chevron-bg);
+  color: var(--sb-text);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.sb-chevron:hover {
+  background: var(--sb-hover-bg);
+}
+.sb-chevron svg {
+  transition: transform 200ms ease;
+}
+.sb[data-collapsed='true'] .sb-panel:not([data-leaving]) .sb-chevron svg {
+  transform: rotate(180deg);
+}
+
+/* ---------------- Panel content styling (keep to existing light design) ---------------- */
+
+.sb-panel-header {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--sb-border);
+  flex-shrink: 0;
+}
+.sb-panel-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--sb-text);
+}
+.sb-panel-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sb-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sb-group-title {
+  margin: 0 0 4px;
+  padding: 0 12px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sb-text-muted);
+}
+.sb-divider {
+  border: 0;
+  border-top: 1px solid var(--sb-border);
+  margin: 6px 12px 10px;
+  opacity: 0.6;
+}
+.sb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sb-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  color: var(--gray-600);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  border: 0;
+  background: transparent;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 120ms ease, color 120ms ease, transform var(--duration-fast) var(--ease-smooth);
+}
+.sb-item:active {
+  transform: scale(var(--scale-press-subtle));
+}
+.sb-item:hover {
+  background: var(--sb-hover-bg);
+  color: var(--sb-text);
+}
+.sb-item[aria-current='page'] {
+  background: var(--sb-item-active-bg);
+  color: var(--sb-text);
+  font-weight: 600;
+}
+.sb-item[aria-disabled='true'] {
+  color: var(--gray-500);
+  cursor: pointer;
+}
+.sb-item-icon {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+.sb-item[aria-current='page'] .sb-item-icon {
+  opacity: 1;
+}
+.sb-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-soon {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--sb-hover-bg);
+  border: 1px solid var(--sb-border);
+  color: var(--sb-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.sb-badge {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--sb-bg);
+  border: 1px solid var(--sb-border);
+  color: var(--gray-600);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* ---------------- Reduced motion: collapse durations, keep animationend firing ---------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sb {
+    --sb-collapse-dur: 0.01ms;
+    --sb-switch-dur: 0.01ms;
+    --sb-fade-out: 0.01ms;
+    --sb-fade-in: 0.01ms;
+    --sb-fade-in-delay: 0ms;
+  }
+  .sb-chevron svg {
+    transition-duration: 0.01ms;
+  }
+}

@@ -1,28 +1,30 @@
 import type { UserEntity } from '../../domain/entities/user.entity.js';
 
 /**
- * Shapes the user returned by register / login.
- *
- * WHY THIS EXISTS: the auth controller used to hand-pick `{ id, email, fullName }` inline, with
- * `fullName` coming from a getter on the old `UserEntity`. Both problems are fixed here at once:
- *   1. There is exactly one place that decides what an auth response exposes.
- *   2. `fullName` is derived HERE rather than stored on the entity, so the derivation and the response
- *      contract cannot drift apart. The expression is byte-for-byte the old getter's
- *      (`` `${firstName} ${lastName}`.trim() ``), so the emitted JSON is unchanged.
- *
- * NOTE: `fullName` is not a `users` column — it is not returned anywhere else in the codebase, so
- * nothing else needs this derivation.
+ * Public response format for authenticated user profiles.
+ * Sanitizes user data (excluding password hashes and session keys) and computes
+ * convenience fields like `fullName` and `emailVerified` for the frontend.
  */
 export interface AuthUserResponse {
   id: string;
   email: string;
+  firstName: string;
+  lastName: string;
   fullName: string;
+  phone: string | null;
+  avatarUrl: string | null;
+  emailVerified: boolean;
 }
 
 export function toAuthUserResponse(user: UserEntity): AuthUserResponse {
   return {
     id: user.id,
     email: user.primaryEmail,
+    firstName: user.firstName,
+    lastName: user.lastName,
     fullName: `${user.firstName} ${user.lastName}`.trim(),
+    phone: user.primaryPhone,
+    avatarUrl: user.avatarUrl,
+    emailVerified: Boolean(user.emailVerifiedAt),
   };
 }

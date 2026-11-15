@@ -1,6 +1,9 @@
+import crypto from 'node:crypto';
 import { ConflictError } from '@salon/shared';
 import type { UserEntity } from '../../domain/entities/user.entity.js';
 import { SESSION_TTL_MS } from '../../domain/session-policy.js';
+import type { IEmailService } from '../ports/email-service.port.js';
+import type { IOtpRepository } from '../ports/otp-repository.port.js';
 import type { IPasswordService } from '../ports/password-service.port.js';
 import type { ISessionRepository } from '../ports/session-repository.port.js';
 import type { ITokenService } from '../ports/token-service.port.js';
@@ -19,12 +22,19 @@ export interface RegisterUserResult {
   refreshToken: string;
 }
 
+/**
+ * Registers a new user account with email and password.
+ * Hashes passwords with argon2, checks email uniqueness (or allows claiming pre-invited staff accounts),
+ * issues initial auth tokens, and dispatches an email verification OTP when configured.
+ */
 export class RegisterUserUseCase {
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly passwordService: IPasswordService,
     private readonly tokenService: ITokenService,
     private readonly sessionRepository: ISessionRepository,
+    private readonly emailService?: IEmailService,
+    private readonly otpRepository?: IOtpRepository,
   ) {}
 
   async execute(command: RegisterUserCommand): Promise<RegisterUserResult> {
@@ -44,7 +54,7 @@ export class RegisterUserUseCase {
       primaryEmail: command.email,
     };
 
-    // 4. Persist via IUserRepository port (creates user + email auth provider in a transaction)
+    // 4. Persist via IUserRepository port (creates user + email auth provider)
     const createdUser = await this.userRepository.createWithEmailAuth(
       newUserPayload,
       hashedPassword,
@@ -73,8 +83,27 @@ export class RegisterUserUseCase {
     const tokenPayload = { userId: createdUser.id, email: createdUser.primaryEmail };
     const accessToken = this.tokenService.generateAccessToken(tokenPayload);
 
-    // TODO: In Phase 6 (Event Bus), we will publish a 'UserRegisteredEvent' here
-    // so the Notification module can send a welcome email in the background.
+    // 8. Dispatch email verification OTP if services are configured
+    if (this.emailService && this.otpRepository) {
+      try {
+        const otpCode = crypto.randomInt(100000, 1000000).toString();
+        const tokenHash = crypto.createHash('sha256').update(otpCode).digest('hex');
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+        await this.otpRepository.create({
+          userId: createdUser.id,
+          tokenType: 'email_verification',
+          tokenHash,
+          expiresAt,
+        });
+
+        await this.emailService.sendOtp(createdUser.primaryEmail, otpCode);
+      } catch (err) {
+        // Per architecture design: verification delivery failures must not abort account creation.
+        // The user can request an OTP resend later.
+        console.warn('[RegisterUserUseCase] Failed to send initial verification email:', err);
+      }
+    }
 
     return {
       user: createdUser,

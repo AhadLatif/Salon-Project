@@ -1,11 +1,6 @@
 /**
- * A refresh-token session for one device.
- *
- * CONTRACT — maps 1:1 onto the `user_sessions` row.
- *
- * WHY AN INTERFACE RATHER THAN A CLASS: the old `SessionEntity` held its state in a private `props`
- * bag and only re-exposed it through getters, so at runtime it was `{ props: {...} }` — a wrapper no
- * serializer would have flattened. It carried no invariants to protect, so it is a shape.
+ * Represents an authenticated user device session.
+ * Tracks hashed refresh tokens, client IP, device metadata, and expiration.
  */
 export interface SessionEntity {
   id: string;
@@ -40,12 +35,7 @@ export interface SessionEntity {
 }
 
 /**
- * Whether a session may still be used: not revoked and not expired.
- *
- * This was `SessionEntity.isActive()`. It is kept as a pure function rather than deleted, because it
- * encodes the security-relevant definition of a live session and something in the auth flow will
- * eventually need it. NOTE: it currently has no callers — the rotation flow compares tokens and
- * timestamps directly. Delete it only when you are certain that stays true.
+ * Pure predicate verifying whether a session is currently active (unrevoked and unexpired).
  */
 export function isSessionActive(session: SessionEntity): boolean {
   return !session.revokedAt && session.expiresAt > new Date();

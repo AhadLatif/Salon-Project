@@ -4,15 +4,17 @@ import type {
   ICustomerTagRepository,
 } from '../ports/customer-repository.port.js';
 
+/**
+ * Detaches a tag from a customer profile.
+ * Verifies the customer belongs to this business tenant and currently holds the tag,
+ * throwing ResourceNotFoundError if either condition fails.
+ */
 export class UnassignCustomerTagUseCase {
   constructor(
     private readonly customerRepository: ICustomerRepository,
     private readonly customerTagRepository: ICustomerTagRepository,
   ) {}
 
-  /**
-   * Removes a tag assignment from a customer profile.
-   */
   async execute(businessId: string, customerId: string, tagId: string): Promise<boolean> {
     const customer = await this.customerRepository.findById(businessId, customerId);
     if (!customer) {

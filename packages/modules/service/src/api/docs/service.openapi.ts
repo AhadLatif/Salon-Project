@@ -203,6 +203,7 @@ const serviceResponseSchema = z
     id: z.string().uuid(),
     businessId: z.string().uuid(),
     categoryId: z.string().uuid(),
+    categoryName: z.string().nullable().optional(),
     name: z.string(),
     description: z.string().nullable(),
     defaultPrice: z.string(),
@@ -229,6 +230,7 @@ serviceOpenApiRegistry.registerPath({
     }),
     query: z.object({
       categoryId: z.string().uuid().optional(),
+      branchId: z.string().uuid().optional(),
       includeInactive: z
         .string()
         .optional()

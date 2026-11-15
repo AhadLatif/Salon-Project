@@ -5,15 +5,17 @@ import type {
   ICustomerTagRepository,
 } from '../ports/customer-repository.port.js';
 
+/**
+ * Assigns a business tag (e.g., VIP, High Value) to a customer profile.
+ * Verifies both the customer and tag belong to this salon business, and
+ * safely handles duplicate assignments idempotently.
+ */
 export class AssignCustomerTagUseCase {
   constructor(
     private readonly customerRepository: ICustomerRepository,
     private readonly customerTagRepository: ICustomerTagRepository,
   ) {}
 
-  /**
-   * Idempotently assigns a tag to a customer profile.
-   */
   async execute(
     businessId: string,
     customerId: string,

@@ -27,3 +27,32 @@ export function resolveAuthenticatedUser(req: Request, tokenService: ITokenVerif
   // verifyToken throws UnauthorizedError on missing/invalid/expired tokens.
   return tokenService.verifyToken(token);
 }
+
+/**
+ * Optionally resolves an authenticated user from `Authorization: Bearer <token>`.
+ *
+ * Used by endpoints like `POST /auth/invitations/accept` that are reachable by both
+ * unauthenticated invitees and already-signed-in platform users: if a valid Bearer
+ * token is present, returns its verified payload; if absent or expired, returns `null`
+ * instead of failing the request upfront.
+ */
+export function tryResolveAuthenticatedUser(
+  req: Request,
+  tokenService: ITokenVerifier,
+): TokenPayload | null {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.toLowerCase().startsWith('bearer ')) {
+    return null;
+  }
+
+  const token = authHeader.slice('Bearer '.length).trim();
+  if (!token) {
+    return null;
+  }
+
+  try {
+    return tokenService.verifyToken(token);
+  } catch {
+    return null;
+  }
+}

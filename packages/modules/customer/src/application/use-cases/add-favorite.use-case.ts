@@ -7,6 +7,11 @@ import type {
 } from '../ports/customer-repository.port.js';
 import type { IStaffValidator } from '../ports/staff-validator.port.js';
 
+/**
+ * Adds a business or staff member to a user's saved favorites list.
+ * Requires exactly one target (business or staff), validates that the target exists,
+ * and returns the existing favorite if already saved (idempotent).
+ */
 export class AddFavoriteUseCase {
   constructor(
     private readonly customerFavoriteRepository: ICustomerFavoriteRepository,
@@ -14,14 +19,6 @@ export class AddFavoriteUseCase {
     private readonly staffValidator: IStaffValidator,
   ) {}
 
-  /**
-   * Adds a business or staff member to a B2C user's favorites list.
-   *
-   * Invariants:
-   * 1. Exactly one target (businessId OR staffMemberId) must be provided.
-   * 2. Target must exist in the platform.
-   * 3. Operation is idempotent (returns existing if already favorited).
-   */
   async execute(data: CreateCustomerFavoriteData): Promise<CustomerFavoriteEntity> {
     const hasBusiness = Boolean(data.businessId);
     const hasStaff = Boolean(data.staffMemberId);

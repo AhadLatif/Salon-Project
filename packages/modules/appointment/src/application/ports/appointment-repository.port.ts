@@ -36,7 +36,7 @@ export interface CreateAppointmentSegment {
 export interface CreateAppointmentData {
   businessId: string;
   branchId: string;
-  businessCustomerId: string;
+  businessCustomerId?: string | null | undefined;
   /** When the first segment begins (customer-selected slot). */
   scheduledStartAt: Date;
   bookingChannel: 'marketplace' | 'business_dashboard' | 'walk_in';
@@ -131,7 +131,7 @@ export interface ResolvedAppointmentSegment {
 export interface ResolvedAppointmentBookingData {
   businessId: string;
   branchId: string;
-  businessCustomerId: string;
+  businessCustomerId: string | null;
   scheduledStartAt: Date;
   scheduledEndAt: Date;
   bookingChannel: 'marketplace' | 'business_dashboard' | 'walk_in';

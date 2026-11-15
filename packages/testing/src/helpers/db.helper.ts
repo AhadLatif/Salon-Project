@@ -1,5 +1,8 @@
-import { type Database, db as defaultDb } from '@salon/database';
+import { type Database, db as defaultDb, permissions } from '@salon/database';
+import { PERMISSION_CATALOG } from '@salon/shared';
 import { sql } from 'drizzle-orm';
+
+let permissionsSeeded = false;
 
 /**
  * Truncates all tables in the test database to ensure test isolation.
@@ -21,7 +24,6 @@ export async function truncateAllTables(dbClient: Database = defaultDb): Promise
     'service_categories',
     'business_role_permissions',
     'business_roles',
-    'permissions',
     'business_members',
     'opening_hours',
     'branches',
@@ -59,5 +61,20 @@ export async function truncateAllTables(dbClient: Database = defaultDb): Promise
         throw err;
       }
     }
+  }
+
+  if (!permissionsSeeded) {
+    await dbClient
+      .insert(permissions)
+      .values(
+        PERMISSION_CATALOG.map((perm) => ({
+          code: perm.code,
+          module: perm.module,
+          name: perm.name,
+          description: perm.description,
+        })),
+      )
+      .onConflictDoNothing({ target: permissions.code });
+    permissionsSeeded = true;
   }
 }

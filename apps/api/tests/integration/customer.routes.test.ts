@@ -129,6 +129,21 @@ describe('Customer API Routes Integration Tests', () => {
       expect(duplicateRes.body.success).toBe(false);
     });
 
+    it('should allow creating a walk-in customer profile without email or phone number', async () => {
+      const walkInRes = await request(app)
+        .post(`/api/v1/businesses/${businessId}/customers`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId)
+        .send({
+          firstName: 'Walk-In Guest',
+        });
+
+      expect(walkInRes.status).toBe(201);
+      expect(walkInRes.body.data.customer.firstName).toBe('Walk-In Guest');
+      expect(walkInRes.body.data.customer.email).toBeNull();
+      expect(walkInRes.body.data.customer.phoneNumber).toBeNull();
+    });
+
     it('should enforce multi-tenant IDOR protection on customer endpoints', async () => {
       const otherBusinessRes = await request(app)
         .post('/api/v1/businesses')

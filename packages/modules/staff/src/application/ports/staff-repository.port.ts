@@ -89,13 +89,28 @@ export interface StaffScheduleCandidate {
   timeOff: { startsAt: Date; endsAt: Date }[];
 }
 
+export interface StaffMembersFilter {
+  status?: 'active' | 'inactive' | 'all' | undefined;
+  branchId?: string | undefined;
+}
+
 export interface IStaffRepository {
   create(data: CreateStaffMemberData): Promise<StaffMemberEntity>;
   findById(businessId: string, staffMemberId: string): Promise<StaffMemberEntity | null>;
+  findAnyByBusinessMemberId?(
+    businessId: string,
+    businessMemberId: string,
+  ): Promise<StaffMemberEntity | null>;
   isStaffMemberActive(businessId: string, staffMemberId: string): Promise<boolean>;
   isStaffMemberActive(staffMemberId: string): Promise<boolean>;
   isStaffMemberActive(businessIdOrStaffId: string, maybeStaffMemberId?: string): Promise<boolean>;
-  findAllByBusinessId(businessId: string): Promise<StaffMemberEntity[]>;
+  findAllByBusinessId(
+    businessId: string,
+    filter?: StaffMembersFilter,
+  ): Promise<StaffMemberEntity[]>;
+  getStaffAssignmentsSummary?(
+    businessId: string,
+  ): Promise<{ branchIdsByStaff: Map<string, string[]>; serviceIdsByStaff: Map<string, string[]> }>;
   update(
     businessId: string,
     staffMemberId: string,
@@ -113,6 +128,19 @@ export interface IStaffRepository {
     branchId: string,
   ): Promise<boolean>;
   /**
+   * Resolves the branches accessible to a non-owner business member within a tenant.
+   *
+   * Returns:
+   * - `'ALL'` when the member has an active/non-terminated staff profile with NO explicit
+   *   branch restrictions recorded in `staff_branch_assignments`.
+   * - An ordered array of `branchId`s (`isPrimary` first) when explicit branch assignments exist.
+   * - `[]` when the member has no active/non-terminated staff profile in the business.
+   */
+  getAccessibleBranchIdsForMember(
+    businessId: string,
+    businessMemberId: string,
+  ): Promise<'ALL' | string[]>;
+  /**
    * Whether an ACTIVE staff profile is currently assigned to a branch.
    *
    * Deliberately a separate method from `hasStaffBranchAssignment` rather than a rename, because
@@ -123,6 +151,8 @@ export interface IStaffRepository {
    * how one identifier came to be passed where the other was expected, type-checking cleanly while
    * silently answering `false` for every row.
    */
+
+  //TODO : What the fuck is this even mean
   isStaffMemberAssignedToBranch(
     businessId: string,
     staffMemberId: string,

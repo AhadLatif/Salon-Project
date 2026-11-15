@@ -2,6 +2,10 @@ import { ResourceNotFoundError } from '@salon/shared';
 import type { BusinessEntity } from '../../domain/entities/business.entity.js';
 import type { IBusinessRepository, UpdateBusinessData } from '../ports/business-repository.port.js';
 
+/**
+ * Updates mutable salon profile fields (name, description, contact details, social links).
+ * Fails with ResourceNotFoundError if the target business ID doesn't exist.
+ */
 export class UpdateBusinessUseCase {
   constructor(private readonly businessRepository: IBusinessRepository) {}
 

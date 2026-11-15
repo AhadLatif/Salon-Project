@@ -1,16 +1,7 @@
 /**
- * A platform user account.
- *
- * CONTRACT — maps 1:1 onto the `users` row.
- *
- * WHY AN INTERFACE RATHER THAN A CLASS: the old `UserEntity` kept everything in a private `props` bag
- * behind ten getters. Because TypeScript erases `private` at runtime, the instance was physically
- * `{ props: {...} }` and `JSON.stringify` would have emitted that wrapper — so every response depended
- * on someone remembering to call `toPrimitives()`. A user is a bag of fields, so it is a shape.
- *
- * `fullName` IS NOT A FIELD. It was a derived getter (`firstName + lastName`); it is now derived where
- * it is actually consumed — in `toAuthUserResponse` — so the derivation and the response contract can
- * never drift apart. No caller reads it anywhere else.
+ * Represents a registered user account across the platform (clients, salon staff, and owners).
+ * Maps 1:1 to the `users` table without derived fields like `fullName`, which are computed
+ * dynamically by presenters when formatting API responses.
  */
 export interface UserEntity {
   id: string;
@@ -20,6 +11,8 @@ export interface UserEntity {
   primaryPhone: string | null;
   avatarUrl: string | null;
   status: 'active' | 'suspended' | 'deleted';
+  emailVerifiedAt: Date | null;
+  phoneVerifiedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

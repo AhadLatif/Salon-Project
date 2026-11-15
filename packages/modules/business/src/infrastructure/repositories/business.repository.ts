@@ -1,7 +1,16 @@
-import { businesses, businessMembers, businessRoles, type db } from '@salon/database';
-import { OWNER_ROLE_NAME } from '@salon/shared';
-import { and, eq, getTableColumns, sql } from 'drizzle-orm';
+import {
+  businesses,
+  businessMembers,
+  businessRolePermissions,
+  businessRoles,
+  type db,
+  permissions,
+} from '@salon/database';
+import { DEFAULT_SYSTEM_ROLES, ForbiddenError, OWNER_ROLE_NAME } from '@salon/shared';
+import { and, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
 import type {
+  BusinessMemberAccessRecord,
+  BusinessMemberStatus,
   CreateBusinessWithOwnerData,
   IBusinessRepository,
   UpdateBusinessData,
@@ -31,17 +40,8 @@ function toSocialLinks(value: unknown): Record<string, string> | null {
 }
 
 /**
- * THE row → entity mapper for this module.
- *
- * WHY A FUNCTION INSTEAD OF `as BusinessProps`: the previous code spread a database row and cast
- * the result, five times. A cast is an unchecked promise to the compiler — when the schema and the
- * props interface drifted, it still compiled and the mismatch shipped silently (that is exactly how
- * `ownerUserId` survived). Here every field is named, so the next schema change is a COMPILE ERROR,
- * which is the entire point of having a domain type.
- *
- * NOTE: the entity is now a plain shape, so this function's job is only to NARROW `social_links`
- * (jsonb surfaces as `unknown`). It no longer constructs a class, which removes the second
- * row → props copy that used to precede serialization.
+ * Maps a database row into a BusinessEntity.
+ * Explicitly copies columns and narrows `social_links` jsonb without unsafe type casting.
  */
 function toBusinessEntity(row: BusinessRow): BusinessEntity {
   return {
@@ -79,6 +79,7 @@ export class BusinessRepository implements IBusinessRepository {
       .where(
         and(
           eq(businessMembers.businessId, businessId),
+          eq(businessMembers.status, 'active'),
           eq(businessRoles.isSystem, true),
           eq(businessRoles.name, OWNER_ROLE_NAME),
         ),
@@ -86,6 +87,30 @@ export class BusinessRepository implements IBusinessRepository {
       .limit(1);
 
     return owner?.userId ?? null;
+  }
+
+  async findOwnerBusinessMember(
+    businessId: string,
+  ): Promise<{ memberId: string; userId: string } | null> {
+    const [owner] = await this.database
+      .select({
+        memberId: businessMembers.id,
+        userId: businessMembers.userId,
+      })
+      .from(businessMembers)
+      .innerJoin(businessRoles, eq(businessMembers.roleId, businessRoles.id))
+      .where(
+        and(
+          eq(businessMembers.businessId, businessId),
+          eq(businessMembers.status, 'active'),
+          eq(businessRoles.isSystem, true),
+          eq(businessRoles.name, OWNER_ROLE_NAME),
+        ),
+      )
+      .limit(1);
+
+    if (!owner?.userId) return null;
+    return { memberId: owner.memberId, userId: owner.userId };
   }
 
   async findById(id: string): Promise<BusinessEntity | null> {
@@ -109,16 +134,9 @@ export class BusinessRepository implements IBusinessRepository {
   }
 
   /**
-   * Cheap existence probe used by cross-module validators.
-   *
-   * WHY NOT `findById(...) !== null`: `findById` selects the whole row, runs the owner join and
-   * constructs a domain entity. Callers such as `add-favorite` only need a yes/no, so this asks the
-   * database the actual question (`SELECT id ... LIMIT 1`) and stops there.
-   *
-   * SEMANTICS — deliberately "does this tenant exist", NOT "is this tenant usable". A business with
-   * status `suspended` or `archived` still returns `true`; blocking those is a product rule that
-   * must be decided and applied deliberately (see the active-only checks in
-   * `CustomerQueryService.isCustomerInBusiness` and `BranchQueryService`), not smuggled in here.
+   * Fast existence check for cross-module validators.
+   * Runs a lightweight `SELECT id LIMIT 1` instead of loading the full business
+   * record to keep tenant validation fast.
    */
   async exists(id: string): Promise<boolean> {
     const [row] = await this.database
@@ -141,7 +159,13 @@ export class BusinessRepository implements IBusinessRepository {
       })
       .from(businessMembers)
       .where(
-        sql`${businessMembers.userId} = ${userId} AND ${businessMembers.businessId} = ${businessId}`,
+        and(
+          eq(businessMembers.userId, userId),
+          eq(businessMembers.businessId, businessId),
+          // SECURITY: Only active members may pass tenantMiddleware. Pending ('invited') and
+          // calendar-only ('schedule_only') memberships have zero workspace API access.
+          eq(businessMembers.status, 'active'),
+        ),
       )
       .limit(1);
 
@@ -154,20 +178,14 @@ export class BusinessRepository implements IBusinessRepository {
   }
 
   /**
-   * Every business the given user is a member of.
-   *
-   * Selects ALL `businesses` columns (`getTableColumns`) so the one mapper applies and the result
-   * carries exactly the same field set as `findById`. Previously this method hand-picked a subset
-   * and silently omitted `verifiedAt` — so "a business" had two different shapes depending on which
-   * method produced it — and it reported the CALLER's user id as `ownerUserId`, mislabelling every
-   * business as owned by whoever happened to be asking.
+   * Every business the given user is an ACTIVE member of.
    */
   async getUserBusinesses(userId: string): Promise<BusinessEntity[]> {
     const rows = await this.database
       .select(getTableColumns(businesses))
       .from(businessMembers)
       .innerJoin(businesses, eq(businessMembers.businessId, businesses.id))
-      .where(eq(businessMembers.userId, userId));
+      .where(and(eq(businessMembers.userId, userId), eq(businessMembers.status, 'active')));
 
     return rows.map((row) => toBusinessEntity(row));
   }
@@ -274,5 +292,317 @@ export class BusinessRepository implements IBusinessRepository {
     });
 
     return Boolean(member);
+  }
+
+  async createBusinessMember(businessId: string, userId: string, roleId: string): Promise<void> {
+    await this.database.insert(businessMembers).values({
+      businessId,
+      userId,
+      roleId,
+    });
+  }
+
+  async isSoleOwner(businessId: string, businessMemberId: string): Promise<boolean> {
+    const [member] = await this.database
+      .select({ roleName: businessRoles.name, isSystem: businessRoles.isSystem })
+      .from(businessMembers)
+      .innerJoin(businessRoles, eq(businessMembers.roleId, businessRoles.id))
+      .where(
+        and(eq(businessMembers.businessId, businessId), eq(businessMembers.id, businessMemberId)),
+      )
+      .limit(1);
+
+    if (!member?.isSystem || member.roleName !== OWNER_ROLE_NAME) return false;
+
+    const owners = await this.database
+      .select({ id: businessMembers.id })
+      .from(businessMembers)
+      .innerJoin(businessRoles, eq(businessMembers.roleId, businessRoles.id))
+      .where(
+        and(
+          eq(businessMembers.businessId, businessId),
+          eq(businessMembers.status, 'active'),
+          eq(businessRoles.name, OWNER_ROLE_NAME),
+        ),
+      );
+
+    return owners.length <= 1;
+  }
+
+  async resolveOrCreateStaffRole(
+    businessId: string,
+    requestedRoleId?: string | null,
+  ): Promise<{ roleId: string; roleName: string }> {
+    if (requestedRoleId) {
+      const [roleRow] = await this.database
+        .select({ id: businessRoles.id, name: businessRoles.name })
+        .from(businessRoles)
+        .where(and(eq(businessRoles.id, requestedRoleId), eq(businessRoles.businessId, businessId)))
+        .limit(1);
+
+      if (!roleRow) {
+        throw new ForbiddenError('Invalid role ID or role does not belong to this business.');
+      }
+
+      if (roleRow.name.toLowerCase() === OWNER_ROLE_NAME.toLowerCase()) {
+        throw new ForbiddenError(
+          'The Owner role cannot be directly assigned. Use the Transfer Ownership process to transfer salon ownership.',
+        );
+      }
+
+      return { roleId: roleRow.id, roleName: roleRow.name };
+    }
+
+    const existingRoles = await this.database
+      .select({
+        id: businessRoles.id,
+        name: businessRoles.name,
+        isSystem: businessRoles.isSystem,
+      })
+      .from(businessRoles)
+      .where(eq(businessRoles.businessId, businessId));
+
+    const preferredRole =
+      existingRoles.find((r) => r.name.toLowerCase() === 'basic') ??
+      existingRoles.find((r) => r.name.toLowerCase() === 'staff') ??
+      existingRoles.find(
+        (r) =>
+          r.name.toLowerCase() !== OWNER_ROLE_NAME.toLowerCase() &&
+          r.name.toLowerCase() !== 'no access',
+      );
+
+    if (preferredRole) {
+      await this.seedSystemRolePermissionsIfEmpty(preferredRole.id, preferredRole.name);
+      return { roleId: preferredRole.id, roleName: preferredRole.name };
+    }
+
+    const [createdRole] = await this.database
+      .insert(businessRoles)
+      .values({
+        businessId,
+        name: 'Basic',
+        description: 'Access to view own calendar, book appointments, and view client directory.',
+        isSystem: true,
+        displayOrder: 5,
+      })
+      .onConflictDoNothing({ target: [businessRoles.businessId, businessRoles.name] })
+      .returning({ id: businessRoles.id, name: businessRoles.name });
+
+    if (createdRole) {
+      await this.seedSystemRolePermissionsIfEmpty(createdRole.id, createdRole.name);
+      return { roleId: createdRole.id, roleName: createdRole.name };
+    }
+
+    const [fallbackRole] = await this.database
+      .select({ id: businessRoles.id, name: businessRoles.name })
+      .from(businessRoles)
+      .where(and(eq(businessRoles.businessId, businessId), eq(businessRoles.name, 'Basic')))
+      .limit(1);
+
+    if (!fallbackRole) {
+      throw new Error('Failed to resolve or provision default staff role.');
+    }
+
+    await this.seedSystemRolePermissionsIfEmpty(fallbackRole.id, fallbackRole.name);
+    return { roleId: fallbackRole.id, roleName: fallbackRole.name };
+  }
+
+  private async seedSystemRolePermissionsIfEmpty(roleId: string, roleName: string): Promise<void> {
+    const preset = DEFAULT_SYSTEM_ROLES.find(
+      (r) => r.name.toLowerCase() === roleName.toLowerCase(),
+    );
+    if (!preset || preset.permissions.length === 0) return;
+
+    const [existingPerm] = await this.database
+      .select({ roleId: businessRolePermissions.roleId })
+      .from(businessRolePermissions)
+      .where(eq(businessRolePermissions.roleId, roleId))
+      .limit(1);
+
+    if (existingPerm) return;
+
+    const matchingPerms = await this.database
+      .select({ id: permissions.id })
+      .from(permissions)
+      .where(inArray(permissions.code, [...preset.permissions]));
+
+    if (matchingPerms.length === 0) return;
+
+    await this.database
+      .insert(businessRolePermissions)
+      .values(matchingPerms.map((p) => ({ roleId, permissionId: p.id })))
+      .onConflictDoNothing();
+  }
+
+  async findBusinessMemberByUserId(
+    businessId: string,
+    userId: string,
+  ): Promise<BusinessMemberAccessRecord | null> {
+    const [row] = await this.database
+      .select({
+        id: businessMembers.id,
+        userId: businessMembers.userId,
+        invitedEmail: businessMembers.invitedEmail,
+        roleId: businessMembers.roleId,
+        roleName: businessRoles.name,
+        status: businessMembers.status,
+      })
+      .from(businessMembers)
+      .innerJoin(businessRoles, eq(businessMembers.roleId, businessRoles.id))
+      .where(and(eq(businessMembers.businessId, businessId), eq(businessMembers.userId, userId)))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  async findBusinessMemberByInvitedEmail(
+    businessId: string,
+    email: string,
+  ): Promise<BusinessMemberAccessRecord | null> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const [row] = await this.database
+      .select({
+        id: businessMembers.id,
+        userId: businessMembers.userId,
+        invitedEmail: businessMembers.invitedEmail,
+        roleId: businessMembers.roleId,
+        roleName: businessRoles.name,
+        status: businessMembers.status,
+      })
+      .from(businessMembers)
+      .innerJoin(businessRoles, eq(businessMembers.roleId, businessRoles.id))
+      .where(
+        and(
+          eq(businessMembers.businessId, businessId),
+          sql`lower(${businessMembers.invitedEmail}) = ${normalizedEmail}`,
+        ),
+      )
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  async findBusinessMemberById(
+    businessId: string,
+    memberId: string,
+  ): Promise<BusinessMemberAccessRecord | null> {
+    const [row] = await this.database
+      .select({
+        id: businessMembers.id,
+        userId: businessMembers.userId,
+        invitedEmail: businessMembers.invitedEmail,
+        roleId: businessMembers.roleId,
+        roleName: businessRoles.name,
+        status: businessMembers.status,
+      })
+      .from(businessMembers)
+      .innerJoin(businessRoles, eq(businessMembers.roleId, businessRoles.id))
+      .where(and(eq(businessMembers.businessId, businessId), eq(businessMembers.id, memberId)))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  async findBusinessMembersByIds(
+    businessId: string,
+    memberIds: string[],
+  ): Promise<BusinessMemberAccessRecord[]> {
+    if (memberIds.length === 0) return [];
+    const uniqueIds = Array.from(new Set(memberIds));
+
+    return await this.database
+      .select({
+        id: businessMembers.id,
+        userId: businessMembers.userId,
+        invitedEmail: businessMembers.invitedEmail,
+        roleId: businessMembers.roleId,
+        roleName: businessRoles.name,
+        status: businessMembers.status,
+      })
+      .from(businessMembers)
+      .innerJoin(businessRoles, eq(businessMembers.roleId, businessRoles.id))
+      .where(
+        and(eq(businessMembers.businessId, businessId), inArray(businessMembers.id, uniqueIds)),
+      );
+  }
+
+  async createBusinessMemberWithStatus(data: {
+    businessId: string;
+    userId: string | null;
+    invitedEmail?: string | null | undefined;
+    roleId: string;
+    status: BusinessMemberStatus;
+  }): Promise<{
+    id: string;
+    userId: string | null;
+    invitedEmail: string | null;
+    roleId: string;
+    status: BusinessMemberStatus;
+  }> {
+    const [created] = await this.database
+      .insert(businessMembers)
+      .values({
+        businessId: data.businessId,
+        userId: data.userId,
+        invitedEmail: data.invitedEmail ?? null,
+        roleId: data.roleId,
+        status: data.status,
+      })
+      .returning({
+        id: businessMembers.id,
+        userId: businessMembers.userId,
+        invitedEmail: businessMembers.invitedEmail,
+        roleId: businessMembers.roleId,
+        status: businessMembers.status,
+      });
+
+    if (!created) {
+      throw new Error('Failed to create business member.');
+    }
+
+    return created;
+  }
+
+  async updateBusinessMemberOnboarding(data: {
+    businessId: string;
+    memberId: string;
+    userId?: string | null | undefined;
+    invitedEmail?: string | null | undefined;
+    roleId?: string | undefined;
+    status?: BusinessMemberStatus | undefined;
+    joinedAt?: Date | undefined;
+  }): Promise<boolean> {
+    const updateSet: {
+      userId?: string | null;
+      invitedEmail?: string | null;
+      roleId?: string;
+      status?: BusinessMemberStatus;
+      joinedAt?: Date;
+      updatedAt: Date;
+    } = {
+      updatedAt: new Date(),
+    };
+
+    if (data.userId !== undefined) updateSet.userId = data.userId;
+    if (data.invitedEmail !== undefined) updateSet.invitedEmail = data.invitedEmail;
+    if (data.roleId !== undefined) updateSet.roleId = data.roleId;
+    if (data.status !== undefined) updateSet.status = data.status;
+    if (data.joinedAt !== undefined) updateSet.joinedAt = data.joinedAt;
+
+    const [updated] = await this.database
+      .update(businessMembers)
+      .set(updateSet)
+      .where(
+        and(eq(businessMembers.id, data.memberId), eq(businessMembers.businessId, data.businessId)),
+      )
+      .returning({ id: businessMembers.id });
+
+    return Boolean(updated);
+  }
+
+  async deleteBusinessMemberById(businessId: string, memberId: string): Promise<void> {
+    await this.database
+      .delete(businessMembers)
+      .where(and(eq(businessMembers.id, memberId), eq(businessMembers.businessId, businessId)));
   }
 }

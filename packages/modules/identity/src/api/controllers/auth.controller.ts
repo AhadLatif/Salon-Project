@@ -1,13 +1,27 @@
-import { respondOk, UnauthorizedError, validateBody } from '@salon/shared';
+import { respondOk, UnauthorizedError, validateBody, validateQuery } from '@salon/shared';
 import type { CookieOptions, NextFunction, Request, Response } from 'express';
+import type { ITokenService } from '../../application/ports/token-service.port.js';
 import { toAuthUserResponse } from '../../application/presenters/auth.presenter.js';
+import type { AcceptStaffInvitationUseCase } from '../../application/use-cases/accept-staff-invitation.use-case.js';
+import type { ChangePasswordUseCase } from '../../application/use-cases/change-password.use-case.js';
+import type { CheckEmailUseCase } from '../../application/use-cases/check-email.use-case.js';
+import type { GetCurrentUserUseCase } from '../../application/use-cases/get-current-user.use-case.js';
+import type { InspectStaffInvitationUseCase } from '../../application/use-cases/inspect-staff-invitation.use-case.js';
 import type { LoginUseCase } from '../../application/use-cases/login.use-case.js';
 import type { LogoutUseCase } from '../../application/use-cases/logout.use-case.js';
 import type { RefreshTokenUseCase } from '../../application/use-cases/refresh-token.use-case.js';
 import type { RegisterUserUseCase } from '../../application/use-cases/register-user.use-case.js';
+import type { SendVerificationOtpUseCase } from '../../application/use-cases/send-verification-otp.use-case.js';
+import type { UpdateProfileUseCase } from '../../application/use-cases/update-profile.use-case.js';
+import type { VerifyEmailOtpUseCase } from '../../application/use-cases/verify-email-otp.use-case.js';
 import { REFRESH_COOKIE_NAME } from '../cookies/refresh-cookie.js';
 import { loginSchema, refreshTokenSchema } from '../dtos/auth.schema.js';
+import { changePasswordSchema } from '../dtos/change-password.schema.js';
+import { acceptInvitationSchema, inspectInvitationQuerySchema } from '../dtos/invitation.schema.js';
+import { checkEmailSchema, requestOtpSchema, verifyOtpSchema } from '../dtos/otp.schema.js';
 import { registerUserSchema } from '../dtos/register-user.schema.js';
+import { updateProfileSchema } from '../dtos/update-profile.schema.js';
+import { tryResolveAuthenticatedUser } from './bearer-token.extractor.js';
 
 /**
  * Cookie attributes are injected rather than read from `process.env` here, for two reasons:
@@ -21,6 +35,15 @@ export interface AuthControllerDependencies {
   loginUseCase: LoginUseCase;
   refreshTokenUseCase: RefreshTokenUseCase;
   logoutUseCase: LogoutUseCase;
+  getCurrentUserUseCase: GetCurrentUserUseCase;
+  checkEmailUseCase: CheckEmailUseCase;
+  sendVerificationOtpUseCase: SendVerificationOtpUseCase;
+  verifyEmailOtpUseCase: VerifyEmailOtpUseCase;
+  inspectStaffInvitationUseCase: InspectStaffInvitationUseCase;
+  acceptStaffInvitationUseCase: AcceptStaffInvitationUseCase;
+  updateProfileUseCase: UpdateProfileUseCase;
+  changePasswordUseCase: ChangePasswordUseCase;
+  tokenService: ITokenService;
   /** Attributes used when ISSUING the refresh cookie. */
   refreshCookieOptions: CookieOptions;
   /** Attributes used when CLEARING it (must match, minus `maxAge`). */
@@ -28,33 +51,18 @@ export interface AuthControllerDependencies {
 }
 
 /**
- * AUTH CONTROLLER — the HTTP edge of the hybrid session model.
- *
- * Contract (locked with the frontend, see `docs/30-frontend/10-design/05-security-and-auth.md`):
- * - The ACCESS token is returned in the JSON body and kept in memory by the client; it is
- *   sent back as `Authorization: Bearer <token>`. Short-lived and never persisted.
- * - The REFRESH token is delivered ONLY as an HttpOnly cookie. It is never serialised into a
- *   response body, which is what makes it unreachable from JavaScript and therefore from XSS.
- *
- * Every response below must keep that split: an endpoint that leaks the refresh token into a
- * body silently downgrades the whole model back to "the browser holds a long-lived token in JS".
+ * Auth Controller handles HTTP endpoints for the hybrid session model:
+ * - Access token: returned in JSON body for short-lived, in-memory client usage.
+ * - Refresh token: delivered exclusively in an HttpOnly cookie to mitigate XSS risk.
  */
 export class AuthController {
   constructor(private readonly deps: AuthControllerDependencies) {}
 
   /**
-   * Resolves the refresh token presented by the caller: cookie first, then request body.
+   * Resolves the refresh token presented by the caller: prefers HttpOnly cookie, falls back to body.
    *
-   * The cookie is the primary channel for browsers. The body fallback exists for non-browser
-   * clients (native apps) that keep the token in platform secure storage, which is how the
-   * authentication strategy describes mobile clients.
-   *
-   * The fallback is safe precisely BECAUSE no response body ever contains the token: since
-   * JavaScript never receives it, accepting it from a body grants an XSS attacker nothing.
-   *
-   * The body is parsed through Zod rather than trusted directly, and a missing/invalid token
-   * is reported as `null` (the caller turns it into a 401) instead of a 400: a cookie-less
-   * client that sends nothing is failing authentication, not malforming the request.
+   * Non-browser native clients deliver tokens via body payload from secure device storage.
+   * Returns null if missing or invalid so the caller can trigger 401 Unauthorized.
    */
   private readRefreshToken(req: Request): string | null {
     const fromCookie = req.cookies?.[REFRESH_COOKIE_NAME];
@@ -268,7 +276,7 @@ export class AuthController {
   };
 
   /**
-   * Returns authenticated user profile claims from the verified JWT access token.
+   * Returns the authenticated user's profile.
    *
    * @http GET /api/v1/auth/me
    * @headers
@@ -277,14 +285,314 @@ export class AuthController {
    * @flow
    *   Client -> authMiddleware (verifies JWT & attaches req.user)
    *          -> AuthController.me
+   *          -> GetCurrentUserUseCase.execute -> UserRepository.findById
    *
-   * @returns 200 OK { success: true, data: { user: { sub, email, ... } }, error: null, meta: {} }
-   * @throws 401 Unauthorized (Missing or expired Bearer token)
+   * @returns 200 OK { success: true, data: { user: { id, email, fullName } }, error: null, meta: {} }
+   *          — the SAME presenter shape as register/login, so a client that restores its session
+   *          via `/auth/refresh` holds an identical `user` object to one that just logged in.
+   * @throws 401 Unauthorized (Missing/expired Bearer token, or the account no longer exists)
    */
   me = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // authMiddleware guarantees req.user on this route; the guard keeps the type honest
+      // instead of asserting it away with `!`.
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+
+      const user = await this.deps.getCurrentUserUseCase.execute({ userId: req.user.userId });
+
       respondOk(res, 200, {
-        user: req.user,
+        user: toAuthUserResponse(user),
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Updates the authenticated user's personal profile (first name, last name, phone).
+   *
+   * @http PATCH /api/v1/auth/me
+   * @headers
+   *   - Authorization: Bearer <accessToken>
+   * @body
+   *   - firstName?: string (1-100 chars)
+   *   - lastName?: string (1-100 chars)
+   *   - phone?: string | null
+   *
+   * @flow
+   *   Client -> authMiddleware -> AuthController.updateProfile
+   *          -> updateProfileSchema.parse
+   *          -> UpdateProfileUseCase.execute
+   *          -> UserRepository.updateProfile
+   *
+   * @returns 200 OK { success: true, data: { user: AuthUserResponse }, error: null, meta: {} }
+   * @throws 400 Bad Request (Validation failed)
+   * @throws 401 Unauthorized (Missing or invalid access token)
+   * @throws 404 Not Found (User record not found)
+   */
+  updateProfile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+
+      const input = updateProfileSchema.parse(req.body);
+      const updatedUser = await this.deps.updateProfileUseCase.execute({
+        userId: req.user.userId,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        phone: input.phone,
+      });
+
+      respondOk(res, 200, {
+        user: toAuthUserResponse(updatedUser),
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Changes the authenticated user's account password.
+   *
+   * @http POST /api/v1/auth/change-password
+   * @headers
+   *   - Authorization: Bearer <accessToken>
+   * @body
+   *   - currentPassword: string
+   *   - newPassword: string
+   *
+   * @flow
+   *   Client -> authMiddleware -> AuthController.changePassword
+   *          -> changePasswordSchema.parse
+   *          -> ChangePasswordUseCase.execute
+   *          -> PasswordService.compare(currentPassword, hash)
+   *          -> PasswordService.hash(newPassword)
+   *          -> UserRepository.updatePassword
+   *
+   * @returns 200 OK { success: true, data: { message: string }, error: null, meta: {} }
+   * @throws 400 Bad Request (Validation failed)
+   * @throws 401 Unauthorized (Invalid current password or unauthenticated caller)
+   */
+  changePassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+
+      const input = changePasswordSchema.parse(req.body);
+      await this.deps.changePasswordUseCase.execute({
+        userId: req.user.userId,
+        currentPassword: input.currentPassword,
+        newPassword: input.newPassword,
+      });
+
+      respondOk(res, 200, {
+        message: 'Password updated successfully',
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Checks if an email is already associated with an existing platform user.
+   *
+   * @http POST /api/v1/auth/check-email
+   * @body
+   *   - email: string
+   *
+   * @flow
+   *   Client -> AuthController.checkEmail
+   *          -> validateBody(checkEmailSchema)
+   *          -> CheckEmailUseCase.execute
+   *          -> UserRepository.findByEmail
+   *
+   * @returns 200 OK { success: true, data: { exists: boolean }, error: null, meta: {} }
+   * @throws 400 Bad Request (Invalid email format)
+   */
+  checkEmail = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { email } = validateBody(checkEmailSchema, req.body, 'Invalid email payload');
+      const result = await this.deps.checkEmailUseCase.execute({ email });
+      respondOk(res, 200, result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Generates and dispatches a 6-digit email verification OTP.
+   *
+   * @http POST /api/v1/auth/request-otp
+   * @body
+   *   - email: string
+   *
+   * @flow
+   *   Client -> AuthController.requestVerificationOtp
+   *          -> validateBody(requestOtpSchema)
+   *          -> SendVerificationOtpUseCase.execute
+   *          -> OtpRepository.create / TokenService.signSignupToken
+   *          -> EmailService.sendVerificationOtp
+   *
+   * @returns 200 OK { success: true, data: { message: string, signupToken?: string }, error: null, meta: {} }
+   * @throws 400 Bad Request (Invalid email address)
+   */
+  requestVerificationOtp = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const { email } = validateBody(requestOtpSchema, req.body, 'Invalid email payload');
+      const result = await this.deps.sendVerificationOtpUseCase.execute({ email });
+      const responseData: { message: string; signupToken?: string } = {
+        message: result.message,
+      };
+      if (result.signupToken) {
+        responseData.signupToken = result.signupToken;
+      }
+      respondOk(res, 200, responseData);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Verifies a 6-digit OTP code and confirms email ownership.
+   *
+   * @http POST /api/v1/auth/verify-otp
+   * @body
+   *   - email: string
+   *   - code: string (6 digits)
+   *   - signupToken?: string
+   *
+   * @flow
+   *   Client -> AuthController.verifyEmail
+   *          -> validateBody(verifyOtpSchema)
+   *          -> VerifyEmailOtpUseCase.execute
+   *          -> OtpRepository.findActiveByHash / TokenService.verifySignupToken
+   *          -> UserRepository.markEmailVerified
+   *
+   * @returns 200 OK { success: true, data: { user?: AuthUserResponse, emailVerified: true }, error: null, meta: {} }
+   * @throws 400 Bad Request (Invalid or expired OTP)
+   */
+  verifyEmail = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { email, code, signupToken } = validateBody(
+        verifyOtpSchema,
+        req.body,
+        'Invalid verification code payload',
+      );
+      const command = {
+        email,
+        code,
+        ...(signupToken ? { signupToken } : {}),
+      };
+      const result = await this.deps.verifyEmailOtpUseCase.execute(command);
+      const responseData: { user?: ReturnType<typeof toAuthUserResponse>; emailVerified: boolean } =
+        {
+          emailVerified: result.emailVerified,
+        };
+      if (result.user) {
+        responseData.user = toAuthUserResponse(result.user);
+      }
+      respondOk(res, 200, responseData);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Validates an unconsumed team invitation token and retrieves invitation preview details.
+   *
+   * @http GET /api/v1/auth/invitations/inspect
+   * @query
+   *   - token: string (hex/uuid token)
+   *
+   * @flow
+   *   Client -> AuthController.inspectInvitation
+   *          -> validateQuery(inspectInvitationQuerySchema)
+   *          -> InspectStaffInvitationUseCase.execute
+   *          -> InvitationTokenRepository.findActiveByHash
+   *
+   * @returns 200 OK { success: true, data: { invitation: StaffInvitationPreview }, error: null, meta: {} }
+   * @throws 400 Bad Request (Invalid or expired invitation token)
+   */
+  inspectInvitation = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { token } = validateQuery(
+        inspectInvitationQuerySchema,
+        req.query,
+        'Invalid invitation query',
+      );
+      const invitation = await this.deps.inspectStaffInvitationUseCase.execute({ token });
+      respondOk(res, 200, { invitation });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Accepts a team invitation token, establishes credentials, activates workspace membership,
+   * and issues an authenticated session pair.
+   *
+   * @http POST /api/v1/auth/invitations/accept
+   * @body
+   *   - token: string
+   *   - password?: string (required for new/passwordless users)
+   *   - firstName?: string
+   *   - lastName?: string
+   *   - deviceName?: string
+   *   - deviceType: 'desktop' | 'mobile' | 'tablet' | 'unknown'
+   *
+   * @flow
+   *   Client -> AuthController.acceptInvitation
+   *          -> validateBody(acceptInvitationSchema)
+   *          -> tryResolveAuthenticatedUser (optional Bearer context)
+   *          -> AcceptStaffInvitationUseCase.execute
+   *          -> InvitationTokenRepository.consumeByIdAtomic
+   *          -> InvitationMembershipActivator.activateInvitedMember
+   *          -> SessionRepository.createSession
+   *
+   * @returns 200 OK { success: true, data: { user: AuthUserResponse, businessId: string, tokens: { accessToken } }, error: null, meta: {} }
+   *          plus `Set-Cookie: salon_refresh_token=...` (HttpOnly).
+   * @throws 400 Bad Request (Validation failure or missing password for new user)
+   * @throws 409 Conflict (Invitation already consumed)
+   */
+  acceptInvitation = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { token, password, firstName, lastName, deviceName, deviceType } = validateBody(
+        acceptInvitationSchema,
+        req.body,
+        'Invalid invitation acceptance data',
+      );
+
+      const authenticatedCaller = tryResolveAuthenticatedUser(req, this.deps.tokenService);
+
+      const result = await this.deps.acceptStaffInvitationUseCase.execute({
+        token,
+        passwordPlainText: password,
+        firstName,
+        lastName,
+        authenticatedUserId: authenticatedCaller?.userId,
+        deviceName,
+        deviceType,
+        userAgent: req.get('user-agent'),
+        ip: req.ip,
+      });
+
+      // Deliver refresh token strictly via HttpOnly cookie — never in the JSON body.
+      res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, this.deps.refreshCookieOptions);
+
+      respondOk(res, 200, {
+        user: toAuthUserResponse(result.user),
+        businessId: result.businessId,
+        tokens: {
+          accessToken: result.accessToken,
+        },
       });
     } catch (error) {
       next(error);

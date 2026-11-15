@@ -6,15 +6,17 @@ import type {
   ICustomerRepository,
 } from '../ports/customer-repository.port.js';
 
+/**
+ * Saves an internal staff note on a customer profile.
+ * Stamped with the author's member ID so the salon team has an audit trail
+ * of client preferences, formulas, or past service feedback.
+ */
 export class AddCustomerNoteUseCase {
   constructor(
     private readonly customerRepository: ICustomerRepository,
     private readonly customerNoteRepository: ICustomerNoteRepository,
   ) {}
 
-  /**
-   * Appends an internal CRM note stamped with author membership context.
-   */
   async execute(data: CreateCustomerNoteData): Promise<CustomerNoteEntity> {
     if (!data.note || data.note.trim().length === 0) {
       throw new ValidationError('Customer note text cannot be empty');

@@ -5,13 +5,13 @@ import type {
   ICustomerTagRepository,
 } from '../ports/customer-repository.port.js';
 
+/**
+ * Creates a business tag definition (name, color, description) for customer segmentation.
+ * Enforces tag name uniqueness within the salon business to prevent confusing duplicates.
+ */
 export class CreateCustomerTagUseCase {
   constructor(private readonly customerTagRepository: ICustomerTagRepository) {}
 
-  /**
-   * Creates a business tag definition for customer segmentation.
-   * Ensures tag name uniqueness per salon business.
-   */
   async execute(data: CreateCustomerTagData): Promise<CustomerTagEntity> {
     const existing = await this.customerTagRepository.findByName(data.businessId, data.name);
     if (existing) {

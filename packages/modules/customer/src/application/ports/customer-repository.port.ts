@@ -31,6 +31,7 @@ export interface UpdateCustomerData {
   // Used by GetOrCreateCustomerForUserUseCase to claim an existing profile
   // (e.g. a walk-in matched by email) for a B2C user account.
   userId?: string | null | undefined;
+  status?: CustomerStatus | undefined;
 }
 
 export interface GetCustomersFilter {

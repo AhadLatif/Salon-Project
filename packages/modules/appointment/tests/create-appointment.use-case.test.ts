@@ -13,7 +13,12 @@
  */
 
 import { db } from '@salon/database';
-import { ConflictError, ForbiddenError, ResourceNotFoundError } from '@salon/shared';
+import {
+  ConflictError,
+  ForbiddenError,
+  ResourceNotFoundError,
+  ValidationError,
+} from '@salon/shared';
 import {
   createTestBranch,
   createTestBusiness,
@@ -272,6 +277,26 @@ describe('CreateAppointmentUseCase — Phase 1 reservation foundation', () => {
     const result = await useCase.execute(buildBookingData(p, { bookingChannel: 'walk_in' }));
 
     expect(result.status).toBe('confirmed');
+  });
+
+  it('creates a confirmed anonymous walk_in appointment when businessCustomerId is null', async () => {
+    const p = await setupPrerequisites();
+    const result = await useCase.execute(
+      buildBookingData(p, { bookingChannel: 'walk_in', businessCustomerId: null }),
+    );
+
+    expect(result.status).toBe('confirmed');
+    expect(result.bookingChannel).toBe('walk_in');
+    expect(result.businessCustomerId).toBeNull();
+  });
+
+  it('throws ValidationError when businessCustomerId is null for non-walk_in channel', async () => {
+    const p = await setupPrerequisites();
+    await expect(
+      useCase.execute(
+        buildBookingData(p, { bookingChannel: 'business_dashboard', businessCustomerId: null }),
+      ),
+    ).rejects.toThrow(ValidationError);
   });
 
   it('computes sequential segment times for multi-service bookings', async () => {

@@ -31,21 +31,13 @@ export interface SessionTokenLookup {
 }
 
 /**
- * WHY a rotation attempt succeeded or failed.
+ * Result outcomes for an atomic session token rotation attempt:
  *
- * The previous return type was a plain `boolean`, which collapsed four completely different
- * situations into `false`. The caller had no way to tell them apart, so it treated all of them
- * as proof of theft and revoked every session the user owned. That meant a plain logout or an
- * expired session on one device could sign the user out everywhere and label the account
- * `'compromised'` in the audit trail — a false alarm raised by the type system itself.
- *
- * - `rotated`      — success; the token was exchanged atomically.
- * - `hash-changed` — the stored hash no longer matches what was presented, i.e. this exact token
- *                    was already exchanged by someone else. The ONLY genuinely suspicious outcome.
- * - `revoked`      — the session was revoked (logout / admin / earlier compromise) in the window
- *                    between the caller's read and this write. Ordinary and expected.
- * - `expired`      — the session's lifetime ended in that same window. Ordinary and expected.
- * - `not-found`    — the session row no longer exists (e.g. the user was deleted, cascade).
+ * - `rotated`: token was successfully exchanged atomically.
+ * - `hash-changed`: the stored hash differs from expected, indicating concurrent token reuse.
+ * - `revoked`: session was revoked prior to rotation completion.
+ * - `expired`: session exceeded its TTL window.
+ * - `not-found`: session record no longer exists.
  */
 export type SessionRotationOutcome =
   | 'rotated'
@@ -65,9 +57,8 @@ export interface ISessionRepository {
   /**
    * Atomic compare-and-swap rotation.
    *
-   * Reports WHY it failed instead of a bare `false`, because only one of the failure reasons
-   * indicates credential reuse; the others are ordinary session deaths that must not be
-   * escalated into "revoke everything". See `SessionRotationOutcome`.
+   * Returns a typed SessionRotationOutcome distinguishing normal expirations and revocations
+   * from concurrent token reuse attempts.
    */
   rotateRefreshToken(
     sessionId: string,

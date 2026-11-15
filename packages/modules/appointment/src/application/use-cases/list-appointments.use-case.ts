@@ -4,6 +4,11 @@ import type {
   IAppointmentRepository,
 } from '../ports/appointment-repository.port.js';
 
+/**
+ * Queries appointments for calendar views and dashboard booking lists.
+ * Supports filtering by branch, staff member, date range, and status
+ * to power the team calendar and client history views.
+ */
 export class ListAppointmentsUseCase {
   constructor(private readonly appointmentRepository: IAppointmentRepository) {}
 

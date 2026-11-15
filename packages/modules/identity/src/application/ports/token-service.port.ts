@@ -3,6 +3,11 @@ export interface TokenPayload {
   email: string;
 }
 
+export interface SignupTokenPayload {
+  email: string;
+  tokenHash: string;
+}
+
 /**
  * The narrowest capability an *authenticator* needs: check a token, learn who it belongs to.
  *
@@ -21,4 +26,6 @@ export interface ITokenService extends ITokenVerifier {
   generateAccessToken(payload: TokenPayload): string; // NEW: opaque random string
   generateRefreshToken(): string;
   hashRefreshToken(token: string): string; // NEW: SHA-256
+  generateSignupToken(payload: SignupTokenPayload): string;
+  verifySignupToken(token: string): SignupTokenPayload;
 }

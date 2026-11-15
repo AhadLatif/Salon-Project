@@ -3,6 +3,7 @@ import type { IBusinessRepository } from '../ports/business-repository.port.js';
 export interface IBusinessQueryService {
   isBusinessMemberInBusiness(businessId: string, businessMemberId: string): Promise<boolean>;
   businessExists(businessId: string): Promise<boolean>;
+  isSoleOwner(businessId: string, businessMemberId: string): Promise<boolean>;
 }
 
 /**
@@ -32,5 +33,12 @@ export class BusinessQueryService implements IBusinessQueryService {
    */
   async businessExists(businessId: string): Promise<boolean> {
     return await this.businessRepository.exists(businessId);
+  }
+
+  /**
+   * Checks if the given business member is the sole active owner of the business.
+   */
+  async isSoleOwner(businessId: string, businessMemberId: string): Promise<boolean> {
+    return await this.businessRepository.isSoleOwner(businessId, businessMemberId);
   }
 }

@@ -1,6 +1,7 @@
 import type { db } from '@salon/database';
 import { type RequestHandler, Router } from 'express';
 import { BranchController } from './api/controllers/branch.controller.js';
+import type { IBranchAccessFilterPort } from './application/ports/branch-access-filter.port.js';
 import {
   BranchQueryService,
   type IBranchQueryService,
@@ -18,6 +19,7 @@ export * from './api/docs/branch.openapi.js';
 export * from './api/dtos/create-branch.schema.js';
 export * from './api/dtos/update-branch.schema.js';
 export * from './api/dtos/update-branch-hours.schema.js';
+export * from './application/ports/branch-access-filter.port.js';
 export * from './application/ports/branch-repository.port.js';
 export * from './application/services/branch-query.service.js';
 export * from './application/use-cases/create-branch.use-case.js';
@@ -34,6 +36,7 @@ export interface BranchModuleDependencies {
   authMiddleware: RequestHandler;
   tenantMiddleware: RequestHandler;
   requirePermission: (permissionCode: string) => RequestHandler;
+  branchAccessFilter?: IBranchAccessFilterPort;
 }
 
 export interface BranchModule {
@@ -56,8 +59,11 @@ export function createBranchModule(deps: BranchModuleDependencies): BranchModule
   const createBranchUseCase = new CreateBranchUseCase(branchRepository);
   const updateBranchUseCase = new UpdateBranchUseCase(branchRepository);
   const replaceBranchOpeningHoursUseCase = new ReplaceBranchOpeningHoursUseCase(branchRepository);
-  const getBranchByIdUseCase = new GetBranchByIdUseCase(branchRepository);
-  const getBusinessBranchesUseCase = new GetBusinessBranchesUseCase(branchRepository);
+  const getBranchByIdUseCase = new GetBranchByIdUseCase(branchRepository, deps.branchAccessFilter);
+  const getBusinessBranchesUseCase = new GetBusinessBranchesUseCase(
+    branchRepository,
+    deps.branchAccessFilter,
+  );
   const deleteBranchUseCase = new DeleteBranchUseCase(branchRepository);
 
   const branchController = new BranchController(
@@ -71,17 +77,13 @@ export function createBranchModule(deps: BranchModuleDependencies): BranchModule
 
   const branchRouter = Router({ mergeParams: true });
 
-  // Middleware applied to all branch routes
+  // Middleware applied to all branch routes: authenticated business members
+  // can read the salon's branches to discover locations and populate workspace selectors.
   branchRouter.use(deps.authMiddleware);
   branchRouter.use(deps.tenantMiddleware);
 
-  branchRouter.get('/', deps.requirePermission('branch.read'), branchController.getBranches);
-
-  branchRouter.get(
-    '/:branchId',
-    deps.requirePermission('branch.read'),
-    branchController.getBranchById,
-  );
+  branchRouter.get('/', branchController.getBranches);
+  branchRouter.get('/:branchId', branchController.getBranchById);
 
   branchRouter.post('/', deps.requirePermission('branch.create'), branchController.createBranch);
 

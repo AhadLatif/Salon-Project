@@ -1,0 +1,79 @@
+{
+  "$schema": "design-constitution/v1",
+  "version": 1,
+  "principle": "Inspiration references are for LAYOUT, FLOW, and COMPOSITION only. NEVER adopt the inspiration's colors, radii, spacing, typography, shadows, or motion — those come from @salon/design-tokens and this contract. This contract is the authority; inspiration is input, not authority.",
+  "tokens": {
+    "color": {
+      "primary": "#0d0d0d (Bunker Black) — primary actions, key text",
+      "surface": "#ffffff — page and card surfaces",
+      "surfaceFaded": "#f2f2f2 — hover surfaces, subtle fills",
+      "textMuted": "#767676 — secondary text (AA on white)",
+      "dangerSubtle": "#fef2f2 — error surface",
+      "gray": "11-step neutral scale #f9f9f9 … #0d0d0d (gray-50 … gray-950) — neutral fills and text steps",
+      "white": "#ffffff — use on dark/overlay surfaces only"
+    },
+    "radius": {
+      "btn": "9999px — ALL buttons are pills (rounded-btn)",
+      "input": "12px — inputs and small form containers (rounded-input)",
+      "card": "16px — cards, panels, icon tiles, brand marks (rounded-card)",
+      "modal": "24px — dialogs and sheets (rounded-modal)",
+      "pill": "9999px — chips, badges, nav items (rounded-pill)",
+      "full": "9999px — avatars (rounded-full)"
+    },
+    "shadow": ["sm", "md", "lg"],
+    "focus": "ONE system: the double-ring defined on :focus-visible in globals.css. Never add per-component ring utilities.",
+    "motion": "150–300ms, ease-out curves, transform/opacity only. Press feedback = active:scale-[0.97]. prefers-reduced-motion is handled globally."
+  },
+  "invariants": [
+    "Buttons are ALWAYS pills (rounded-btn). rounded-none and rounded-lg/xl/2xl are banned on buttons.",
+    "Inputs always use rounded-input. Cards always use rounded-card plus a shadow token.",
+    "All colors reference @salon/design-tokens: primary, surface, surface-faded, muted-foreground, danger-subtle, gray-50..950, white. Raw hex and Tailwind's default palette (neutral-*, zinc-*, slate-*, red-*, …) are banned in components.",
+    "Elevation uses shadow-sm/md/lg tokens only — never arbitrary shadow-[...] values.",
+    "One focus system: the global double-ring. Components must not add focus-visible ring utilities.",
+    "Interactive controls keep native semantics: button/input/label with htmlFor, aria-invalid, role=alert on errors; never div-as-button.",
+    "Do not ship interactive-looking controls without handlers — flag them for backend wiring instead.",
+    "Every feature ships all states: loading, empty, error, success, permission-denied."
+  ],
+  "inspirationHandling": {
+    "allowed": [
+      "Layout structure",
+      "Information hierarchy",
+      "Flow ordering",
+      "Component composition",
+      "Empty/error state patterns",
+      "Responsive strategy"
+    ],
+    "forbidden": [
+      "Copying the inspiration's color palette",
+      "Copying radius/shape language",
+      "Copying typography choices",
+      "Copying shadow style",
+      "Copying motion feel"
+    ],
+    "rule": "When an agent is given an inspiration, it MUST map every visual decision through this contract. If the inspiration conflicts with this contract, THIS CONTRACT WINS. Run `pnpm design:guard` before finishing any UI work."
+  },
+  "bannedPatterns": [
+    {
+      "regex": "#[0-9a-fA-F]{3,8}\\b",
+      "why": "raw hex — colors must come from @salon/design-tokens"
+    },
+    {
+      "regex": "\\b(?:bg|text|border|ring|from|via|to|fill|stroke|divide|placeholder|decoration|outline)-(?:neutral|zinc|slate|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black)-\\d{2,3}\\b",
+      "why": "Tailwind default palette — bypasses the tokenized gray scale"
+    },
+    {
+      "regex": "rounded-(?:none|\\[|lg|xl|2xl|3xl|4xl)",
+      "why": "non-token radius step — use rounded-xs/sm/md/input/card/modal/btn/pill/full"
+    },
+    {
+      "regex": "shadow-(?:\\[|xs|2xs)",
+      "why": "arbitrary or non-token shadow — use shadow-sm/md/lg"
+    },
+    {
+      "regex": "style=\\{\\{",
+      "why": "inline styles bypass the token system"
+    }
+  ],
+  "scanPaths": ["apps/web/src", "packages/ui/src"],
+  "scanExtensions": [".ts", ".tsx"]
+}

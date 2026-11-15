@@ -12,6 +12,11 @@ import type {
 } from '../ports/appointment-validators.port.js';
 import { AppointmentAvailabilityGuard } from '../services/appointment-availability.guard.js';
 
+/**
+ * Moves an appointment to a new date and time.
+ * Re-validates branch opening hours and staff shifts for the new slot,
+ * recomputes multi-service segment timings, and updates calendar blocks atomically.
+ */
 export class RescheduleAppointmentUseCase {
   private readonly availabilityGuard: AppointmentAvailabilityGuard;
 
@@ -72,6 +77,13 @@ export class RescheduleAppointmentUseCase {
     });
     const scheduledEndAt =
       timedSegments[timedSegments.length - 1]?.endsAt ?? data.newScheduledStartAt;
+
+    // Invariant: Cannot reschedule an appointment to a time in the past (Fresha standard)
+    if (data.newScheduledStartAt.getTime() < Date.now() - 5 * 60 * 1000) {
+      throw new ConflictError(
+        'Cannot reschedule appointment: the selected time has already passed.',
+      );
+    }
 
     // 4. Validate branch hours, staff shifts, time-off, and branch bookability via guard
     await this.availabilityGuard.assertBookable({

@@ -2,23 +2,9 @@ import { ValidationError } from '@salon/shared';
 import type { BranchValidationInput } from '../entities/branch.entity.js';
 
 /**
- * Domain invariants for a branch and its opening hours.
- *
- * WHY A POLICY RATHER THAN A CONSTRUCTOR: these rules used to live in `BranchEntity.validate()` /
- * `validateOpeningHours()`, which meant applying them required an entity instance. Because an entity
- * is only supposed to exist once a row exists, `BranchRepository.create` had to fabricate one — with
- * a placeholder UUID and synthetic hour ids — merely to ask "is this a valid branch?". A pure
- * function over `BranchValidationInput` answers that question directly, for a persisted row and for a
- * prospective create payload alike.
- *
- * ⚠️ THE RULES BELOW ARE MOVED VERBATIM from the former entity. Error type (`ValidationError`),
- * messages and field maps are unchanged on purpose: the API surfaces them, and the write-path test
- * `create-branch.use-case.test.ts` asserts `ValidationError` for invalid opening hours.
- *
- * NOTE: several of these rules are STRICTER than the database. The `branches` table enforces only
- * `chk_branches_name` (non-empty name) — there is no constraint for country/currency format, hours
- * presence, time ordering or shift overlap. They are domain rules, not schema rules; do not weaken
- * them to match the DB, and be aware that direct SQL writes can create rows this policy rejects.
+ * Checks branch business rules before saving to the database.
+ * Ensures the branch is tied to a business tenant, has valid ISO country/currency
+ * codes, and includes a valid operating schedule so appointments can be booked accurately.
  */
 export function assertValidBranch(branch: BranchValidationInput): void {
   if (!branch.businessId) {
@@ -49,8 +35,9 @@ export function assertValidBranch(branch: BranchValidationInput): void {
 }
 
 /**
- * Validates the business logic of opening hours: valid weekdays, closed/open consistency, time
- * format, chronological ordering, and no overlapping shifts within the same day.
+ * Validates opening hours logic to prevent scheduling bugs.
+ * Verifies that times are chronologically ordered (opens before closes) and
+ * that multiple shifts on the same day don't overlap, which would corrupt booking slots.
  */
 export function assertValidOpeningHours(openingHours: BranchValidationInput['openingHours']): void {
   const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;

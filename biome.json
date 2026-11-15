@@ -7,7 +7,15 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/*.svg", "!**/*.dot", "!**/*.html", "!**/next-env.d.ts"]
+    "includes": [
+      "**",
+      "!**/*.svg",
+      "!**/*.dot",
+      "!**/*.html",
+      "!**/*.css",
+      "!**/.next",
+      "!**/next-env.d.ts"
+    ]
   },
   "formatter": {
     "enabled": true,

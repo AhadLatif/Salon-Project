@@ -23,8 +23,9 @@ export class BranchRepository implements IBranchRepository {
   constructor(private readonly database: typeof db) {}
 
   /**
-   * Assembles a BranchEntity from the branches table row and opening_hours rows.
-   * Strips the internal spatial `location` column and validates domain invariants.
+   * Combines database branch and opening hours rows into a domain entity.
+   * Strips the internal spatial `location` column and runs policy validation to guarantee
+   * only valid branch data with non-conflicting shifts enters the application layer.
    */
   private toDomainEntity(
     branchRow: typeof branches.$inferSelect,
@@ -46,7 +47,7 @@ export class BranchRepository implements IBranchRepository {
 
   async create(data: CreateBranchData): Promise<BranchEntity> {
     return await this.database.transaction(async (tx) => {
-      // Validate business rules before persisting
+      // Validate business rules against prospective payload before touching the database
       assertValidBranch({
         businessId: data.businessId,
         name: data.name,

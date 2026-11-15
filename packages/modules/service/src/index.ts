@@ -125,6 +125,7 @@ export function createServiceModule(deps: ServiceModuleDependencies): ServiceMod
     assignServiceToBranchUseCase,
     unassignServiceFromBranchUseCase,
     getServiceBranchAssignmentsUseCase,
+    getCategoriesUseCase,
   );
 
   // 5. Routers

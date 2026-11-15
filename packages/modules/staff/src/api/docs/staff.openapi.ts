@@ -41,6 +41,10 @@ const staffResponseSchema = z
     businessId: z.uuid(),
     businessMemberId: z.uuid(),
     displayName: z.string(),
+    email: z.email().nullable(),
+    invitationStatus: z.enum(['active', 'invited', 'schedule_only']),
+    roleId: z.uuid().nullable(),
+    roleName: z.string().nullable(),
     jobTitle: z.string().nullable(),
     biography: z.string().nullable(),
     avatarMediaId: z.string().nullable(),
@@ -49,7 +53,9 @@ const staffResponseSchema = z
     excludeFromAutoAssignment: z.boolean(),
     languages: z.array(z.string()).nullable(),
     socialLinks: z.record(z.string(), z.string()).nullable(),
-    status: z.enum(['active', 'terminated']),
+    branchIds: z.array(z.string().uuid()).optional(),
+    serviceIds: z.array(z.string().uuid()).optional(),
+    status: z.enum(['active', 'inactive', 'terminated']),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
   })
@@ -114,6 +120,10 @@ staffOpenApiRegistry.registerPath({
   request: {
     params: z.object({
       businessId: z.uuid().openapi({ example: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d' }),
+    }),
+    query: z.object({
+      status: z.enum(['active', 'inactive', 'all']).optional(),
+      branchId: z.uuid().optional(),
     }),
   },
   security: [{ bearerAuth: [] }],
@@ -238,6 +248,85 @@ staffOpenApiRegistry.registerPath({
           schema: successEnvelopeSchema(z.null()),
         },
       },
+    },
+  },
+});
+
+// POST /api/v1/businesses/{businessId}/staff/{staffMemberId}/resend-invite
+staffOpenApiRegistry.registerPath({
+  method: 'post',
+  path: '/api/v1/businesses/{businessId}/staff/{staffMemberId}/resend-invite',
+  summary: 'Resend workspace invitation email to a pending staff member',
+  description:
+    'Invalidates prior unconsumed invitation links for this member and sends a fresh 7-day invitation email.',
+  tags: ['Staff'],
+  request: {
+    params: z.object({ businessId: z.uuid(), staffMemberId: z.uuid() }),
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Invitation re-sent successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(
+            z.object({
+              invitation: z.object({
+                email: z.email(),
+                expiresAt: z.string().datetime(),
+              }),
+            }),
+          ),
+        },
+      },
+    },
+    400: {
+      description: 'Schedule-only staff member lacks an email address',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    404: {
+      description: 'Staff member not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    409: {
+      description: 'Staff member has already accepted their invitation',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+// POST /api/v1/businesses/{businessId}/staff/{staffMemberId}/cancel-invite
+staffOpenApiRegistry.registerPath({
+  method: 'post',
+  path: '/api/v1/businesses/{businessId}/staff/{staffMemberId}/cancel-invite',
+  summary: 'Cancel an unaccepted workspace invitation for a staff member',
+  description:
+    'Invalidates all pending invitation tokens for this member and reverts them to schedule-only status.',
+  tags: ['Staff'],
+  request: {
+    params: z.object({ businessId: z.uuid(), staffMemberId: z.uuid() }),
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Invitation cancelled successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(
+            z.object({
+              message: z.string(),
+            }),
+          ),
+        },
+      },
+    },
+    404: {
+      description: 'Staff member not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    409: {
+      description: 'Staff member has already accepted their invitation',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
     },
   },
 });

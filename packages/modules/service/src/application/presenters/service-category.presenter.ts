@@ -1,13 +1,8 @@
 import type { ServiceCategoryEntity } from '../../domain/entities/service-category.entity.js';
 
 /**
- * Shapes a service category for an HTTP response.
- *
- * WHY THIS EXISTS: replaces `ServiceCategoryEntity.toPrimitives()`, the only place that previously
- * decided what a category endpoint exposed. It is now an explicit allow-list.
- *
- * ⚠️ TIMESTAMPS STAY `Date` OBJECTS, exactly as the former `toPrimitives()` returned them — changing
- * that would silently change the JSON contract for every category endpoint.
+ * Public response format for service categories.
+ * Maps category records to the API shape, preserving sort order and catalog visibility.
  */
 export interface ServiceCategoryResponse {
   id: string;

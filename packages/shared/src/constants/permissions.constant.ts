@@ -180,3 +180,109 @@ export const PERMISSION_CATALOG = [
 ] as const satisfies readonly PermissionDefinition[];
 
 export type PermissionCode = (typeof PERMISSION_CATALOG)[number]['code'];
+
+export interface DefaultRolePreset {
+  name: string;
+  description: string;
+  displayOrder: number;
+  permissions: readonly PermissionCode[];
+}
+
+export const DEFAULT_SYSTEM_ROLES: readonly DefaultRolePreset[] = [
+  {
+    name: 'Owner',
+    description:
+      'Primary business owner with complete superadmin authority across all salon operations.',
+    displayOrder: 1,
+    permissions: [],
+  },
+  {
+    name: 'High',
+    description:
+      'Full management access to all operational areas, reports, catalog, and team configurations.',
+    displayOrder: 2,
+    permissions: [
+      'business.read',
+      'branch.read',
+      'branch.create',
+      'branch.update',
+      'branch.delete',
+      'service.read',
+      'service.create',
+      'service.update',
+      'service.delete',
+      'staff.read',
+      'staff.invite',
+      'staff.update',
+      'staff.delete',
+      'appointment.read',
+      'appointment.create',
+      'appointment.update',
+      'appointment.cancel',
+      'customer.read',
+      'customer.create',
+      'customer.update',
+      'customer.delete',
+      'payment.read',
+      'payment.capture',
+      'payment.refund',
+    ],
+  },
+  {
+    name: 'Medium',
+    description:
+      'Standard access to Calendar, Clients, Catalog, Sales checkout, and Staff rosters.',
+    displayOrder: 3,
+    permissions: [
+      'branch.read',
+      'service.read',
+      'service.create',
+      'service.update',
+      'staff.read',
+      'appointment.read',
+      'appointment.create',
+      'appointment.update',
+      'appointment.cancel',
+      'customer.read',
+      'customer.create',
+      'customer.update',
+      'payment.read',
+      'payment.capture',
+      'payment.refund',
+    ],
+  },
+  {
+    name: 'Low',
+    description: 'Access to appointments, calendar, clients, services, and checkout sales.',
+    displayOrder: 4,
+    permissions: [
+      'service.read',
+      'appointment.read',
+      'appointment.create',
+      'appointment.update',
+      'appointment.cancel',
+      'customer.read',
+      'customer.create',
+      'payment.read',
+      'payment.capture',
+    ],
+  },
+  {
+    name: 'Basic',
+    description: 'Access to view own calendar, book appointments, and view client directory.',
+    displayOrder: 5,
+    permissions: [
+      'service.read',
+      'appointment.read',
+      'appointment.create',
+      'appointment.update',
+      'customer.read',
+    ],
+  },
+  {
+    name: 'No access',
+    description: 'No access to salon workspace features or calendar.',
+    displayOrder: 6,
+    permissions: [],
+  },
+] as const;

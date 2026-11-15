@@ -25,7 +25,7 @@ export interface PaymentTransactionEntity {
   id: string;
   businessId: string;
   appointmentId: string;
-  businessCustomerId: string;
+  businessCustomerId: string | null;
   paymentId: string;
   method: PaymentMethod;
   status: TransactionStatus;

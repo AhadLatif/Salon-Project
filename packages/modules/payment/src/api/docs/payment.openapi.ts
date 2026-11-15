@@ -75,7 +75,7 @@ const transactionResponseSchema = z
     id: z.uuid(),
     businessId: z.uuid(),
     appointmentId: z.uuid(),
-    businessCustomerId: z.uuid(),
+    businessCustomerId: z.uuid().nullable(),
     paymentId: z.uuid(),
     method: z.enum(['cash', 'card', 'online', 'bank_transfer', 'gift_card']),
     status: z.enum(['pending', 'authorized', 'captured', 'failed', 'cancelled']),

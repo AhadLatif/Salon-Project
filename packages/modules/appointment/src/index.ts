@@ -42,7 +42,8 @@ export interface AppointmentModuleDependencies {
   authMiddleware: RequestHandler;
   tenantMiddleware: RequestHandler;
   requirePermission: (permissionCode: string) => RequestHandler;
-  requireBranchContext: RequestHandler;
+  requireBranchContext: RequestHandler &
+    ((options?: { optionalForOwner?: boolean }) => RequestHandler);
   branchValidator: IBranchValidator;
   businessMemberValidator: IBusinessMemberValidator;
   customerValidator: ICustomerValidator;
@@ -113,6 +114,7 @@ export function createAppointmentModule(deps: AppointmentModuleDependencies): Ap
     transitionAppointmentStatusUseCase,
     rescheduleAppointmentUseCase,
     getAvailabilityUseCase,
+    deps.customerValidator,
   );
 
   // 4. Routers (mounted at /api/v1/businesses/:businessId/appointments)
@@ -129,11 +131,13 @@ export function createAppointmentModule(deps: AppointmentModuleDependencies): Ap
   appointmentRouter.get(
     '/',
     deps.requirePermission('appointment.read'),
+    deps.requireBranchContext({ optionalForOwner: true }),
     appointmentController.findAll.bind(appointmentController),
   );
   appointmentRouter.get(
     '/availability',
     deps.requirePermission('appointment.read'),
+    deps.requireBranchContext,
     appointmentController.getAvailability.bind(appointmentController),
   );
   // BRANCH-SCOPED routes: `requireBranchContext` is deliberately applied to every
@@ -165,6 +169,12 @@ export function createAppointmentModule(deps: AppointmentModuleDependencies): Ap
     appointmentController.cancel.bind(appointmentController),
   );
   appointmentRouter.post(
+    '/:appointmentId/status',
+    deps.requirePermission('appointment.update'),
+    deps.requireBranchContext,
+    appointmentController.transitionStatus.bind(appointmentController),
+  );
+  appointmentRouter.patch(
     '/:appointmentId/status',
     deps.requirePermission('appointment.update'),
     deps.requireBranchContext,

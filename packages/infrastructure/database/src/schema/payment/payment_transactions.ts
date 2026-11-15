@@ -48,7 +48,8 @@ export const paymentTransactions = pgTable(
       .references(() => businesses.id, { onDelete: 'cascade' }),
 
     appointmentId: uuid('appointment_id').notNull(),
-    businessCustomerId: uuid('business_customer_id').notNull(),
+    // Nullable when capturing cash payment for an anonymous walk-in appointment
+    businessCustomerId: uuid('business_customer_id'),
     paymentId: uuid('payment_id').notNull(),
 
     method: paymentMethodEnum('method').notNull(),

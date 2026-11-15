@@ -28,11 +28,10 @@ export const userTokens = pgTable(
       .primaryKey()
       .$defaultFn(() => generateId()),
 
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, {
-        onDelete: 'cascade',
-      }),
+    // Nullable for pending staff invitations where the invitee has not registered a platform account yet
+    userId: uuid('user_id').references(() => users.id, {
+      onDelete: 'cascade',
+    }),
 
     tokenType: userTokenTypeEnum('token_type').notNull(),
 

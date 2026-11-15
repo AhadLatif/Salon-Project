@@ -1,13 +1,9 @@
 import type { BranchEntity } from '../../domain/entities/branch.entity.js';
 
 /**
- * Shapes a branch (with its opening hours) for an HTTP response.
- *
- * WHY THIS EXISTS: replaces `BranchEntity.toJSON()`. Besides being the single allow-list for what a
- * branch endpoint exposes, it preserves a subtle behaviour of the old serializer that is easy to lose
- * in a refactor — `openingHours` was deliberately narrowed to four fields, dropping the internal
- * `id`, `businessId` and `branchId` of each hours row. Returning the raw rows here would silently
- * start publishing internal row ids and the tenant/branch foreign keys.
+ * Public response format for branch opening hours.
+ * Strips database-internal tracking fields (branchId, timestamps) because the
+ * frontend only needs the day-of-week and open/close times to render the schedule.
  */
 export interface BranchOpeningHourResponse {
   dayOfWeek: number;
@@ -40,6 +36,11 @@ export interface BranchResponse {
   updatedAt: Date;
 }
 
+/**
+ * Maps a branch entity into an API response object.
+ * Acts as the module's single exit boundary so internal database changes don't
+ * accidentally leak out to HTTP clients.
+ */
 export function toBranchResponse(branch: BranchEntity): BranchResponse {
   return {
     id: branch.id,

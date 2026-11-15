@@ -8,4 +8,8 @@ export interface IStaffBranchAccessValidator {
     businessMemberId: string,
     branchId: string,
   ): Promise<boolean>;
+  getAccessibleBranchIdsForMember(
+    businessId: string,
+    businessMemberId: string,
+  ): Promise<'ALL' | string[]>;
 }

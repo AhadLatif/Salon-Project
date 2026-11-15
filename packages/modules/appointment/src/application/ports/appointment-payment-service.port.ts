@@ -21,7 +21,7 @@ export interface AppointmentPaymentSnapshotSegment {
 export interface AppointmentPaymentSnapshot {
   appointmentId: string;
   businessId: string;
-  businessCustomerId: string;
+  businessCustomerId: string | null;
   branchId: string;
   status: AppointmentStatus;
   segments: AppointmentPaymentSnapshotSegment[];

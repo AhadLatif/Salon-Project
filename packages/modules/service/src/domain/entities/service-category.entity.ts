@@ -1,15 +1,6 @@
 /**
- * A grouping for service offerings (e.g. "Haircuts", "Coloring").
- *
- * CONTRACT — maps 1:1 onto the columns of the `service_categories` table
- * (`packages/infrastructure/database/src/schema/service/service_categories.ts`).
- *
- * WHY AN INTERFACE RATHER THAN A CLASS: same reasoning as `ServiceEntity` — the class carried no
- * behaviour beyond a constructor-time `validate()` and a `toPrimitives()` serializer, and its
- * runtime shape (`{ props: {...} }`) made a forgotten `toPrimitives()` produce a silently wrong
- * HTTP payload.
- *
- * INVARIANTS live in `domain/policies/service-category.policy.ts`.
+ * Represents a menu category for salon services (e.g., "Hair", "Nails", "Color").
+ * Maps 1:1 to `service_categories`, grouping services on the booking menu by displayOrder.
  */
 export interface ServiceCategoryEntity {
   id: string;

@@ -10,6 +10,7 @@ export interface BranchOpeningHoursSnapshot {
 
 export interface IBranchQueryService {
   isBranchInBusiness(businessId: string, branchId: string): Promise<boolean>;
+  getActiveBranchIds(businessId: string): Promise<string[]>;
   getBranchOpeningHoursForDay(
     businessId: string,
     branchId: string,
@@ -29,6 +30,11 @@ export class BranchQueryService implements IBranchQueryService {
    */
   async isBranchInBusiness(businessId: string, branchId: string): Promise<boolean> {
     return await this.branchRepository.isBranchInBusiness(businessId, branchId);
+  }
+
+  async getActiveBranchIds(businessId: string): Promise<string[]> {
+    const branches = await this.branchRepository.findAllByBusinessId(businessId);
+    return branches.filter((b) => b.status === 'active').map((b) => b.id);
   }
 
   /**

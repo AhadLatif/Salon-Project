@@ -1,4 +1,4 @@
-import { db, staffScheduleShifts, staffWorkSchedules } from '@salon/database';
+import { businessMembers, db, staffScheduleShifts, staffWorkSchedules } from '@salon/database';
 import { truncateAllTables } from '@salon/testing';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -176,6 +176,26 @@ describe('Appointment API Routes Integration Tests', () => {
       expect(response.body.data.appointment.segments).toHaveLength(1);
       expect(response.body.data.appointment.segments[0].serviceName).toBe('Haircut & Styling');
       expect(response.body.data.appointment.segments[0].staffName).toBe('Sarah Stylist');
+    });
+
+    it('successfully books an anonymous walk_in appointment without businessCustomerId', async () => {
+      const response = await request(app)
+        .post(`/api/v1/businesses/${businessId}/appointments`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId)
+        .set('x-branch-id', branchId)
+        .send({
+          branchId,
+          businessCustomerId: null,
+          scheduledStartAt: '2030-06-15T11:30:00.000Z',
+          bookingChannel: 'walk_in',
+          segments: [{ serviceId, staffMemberId }],
+        });
+
+      expect(response.status).toBe(201);
+      expect(response.body.data.appointment.bookingChannel).toBe('walk_in');
+      expect(response.body.data.appointment.businessCustomerId).toBeNull();
+      expect(response.body.data.appointment.customerName).toBeNull();
     });
 
     it('rejects concurrent double-booking with 409 Conflict', async () => {
@@ -1026,6 +1046,109 @@ describe('Appointment API Routes Integration Tests', () => {
           segments: [{ serviceId, staffMemberId }],
         });
       expect(res3.status).toBe(400);
+    });
+  });
+
+  describe('Caller Branch Access Control on Appointment Queries', () => {
+    it('should reject appointment listing and availability when caller lacks branch assignment with 403 Forbidden', async () => {
+      // 1. Create Branch B
+      const branchBRes = await request(app)
+        .post(`/api/v1/businesses/${businessId}/branches`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId)
+        .send({
+          name: 'Uptown Branch B',
+          timezone: 'UTC',
+          currency: 'USD',
+          addressLine1: '456 Uptown St',
+          city: 'New York',
+          countryCode: 'US',
+          openingHours: [{ dayOfWeek: 1, isClosed: false, opensAt: '08:00', closesAt: '20:00' }],
+        });
+      expect(branchBRes.status).toBe(201);
+      const branchBId = branchBRes.body.data.branch.id;
+
+      // 2. Fetch system roles (Medium has appointment.read)
+      const rolesRes = await request(app)
+        .get(`/api/v1/businesses/${businessId}/roles`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId);
+      const mediumRole = rolesRes.body.data.roles.find(
+        (r: { name: string }) => r.name === 'Medium',
+      );
+      expect(mediumRole).toBeDefined();
+
+      // 3. Register a staff user (Elena) assigned only to Main Branch (branchId), NOT Branch B
+      const elenaRegister = await request(app).post('/api/v1/auth/register').send({
+        firstName: 'Elena',
+        lastName: 'Stylist',
+        email: 'elena.branch.isolation@example.com',
+        password: 'SecurePassword123!',
+      });
+      const elenaToken = elenaRegister.body.data.tokens.accessToken;
+      const elenaUserId = elenaRegister.body.data.user.id;
+
+      const [elenaMember] = await db
+        .insert(businessMembers)
+        .values({
+          businessId,
+          userId: elenaUserId,
+          roleId: mediumRole.id,
+          status: 'active',
+        })
+        .returning();
+
+      const elenaStaffRes = await request(app)
+        .post(`/api/v1/businesses/${businessId}/staff`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId)
+        .send({
+          businessMemberId: elenaMember.id,
+          displayName: 'Elena Stylist',
+        });
+      const elenaStaffId = elenaStaffRes.body.data.staff.id;
+
+      // Elena assigned to Main Branch only
+      await request(app)
+        .post(`/api/v1/businesses/${businessId}/staff/${elenaStaffId}/branches`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-business-id', businessId)
+        .send({ branchId, isPrimary: true });
+
+      // 4. Elena queries appointments for her assigned branch -> 200 OK
+      const allowedListRes = await request(app)
+        .get(`/api/v1/businesses/${businessId}/appointments`)
+        .set('Authorization', `Bearer ${elenaToken}`)
+        .set('x-business-id', businessId)
+        .set('x-branch-id', branchId);
+      expect(allowedListRes.status).toBe(200);
+
+      // 5. Elena attempts to list appointments for Branch B (not assigned) -> 403 Forbidden
+      const deniedListRes = await request(app)
+        .get(`/api/v1/businesses/${businessId}/appointments`)
+        .set('Authorization', `Bearer ${elenaToken}`)
+        .set('x-business-id', businessId)
+        .set('x-branch-id', branchBId);
+      expect(deniedListRes.status).toBe(403);
+      expect(deniedListRes.body.error.message).toContain(
+        'not authorized to perform actions in this branch',
+      );
+
+      // 6. Elena attempts to query availability for Branch B -> 403 Forbidden
+      const deniedAvailabilityRes = await request(app)
+        .get(`/api/v1/businesses/${businessId}/appointments/availability`)
+        .set('Authorization', `Bearer ${elenaToken}`)
+        .set('x-business-id', businessId)
+        .set('x-branch-id', branchBId)
+        .query({
+          branchId: branchBId,
+          serviceId,
+          date: '2030-12-04',
+        });
+      expect(deniedAvailabilityRes.status).toBe(403);
+      expect(deniedAvailabilityRes.body.error.message).toContain(
+        'not authorized to perform actions in this branch',
+      );
     });
   });
 });

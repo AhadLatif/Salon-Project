@@ -1,4 +1,4 @@
-import { ConflictError } from '@salon/shared';
+import { ConflictError, ValidationError } from '@salon/shared';
 import type { BusinessCustomerEntity } from '../../domain/entities/customer.entity.js';
 import type { ICustomerRepository } from '../ports/customer-repository.port.js';
 
@@ -27,6 +27,12 @@ export class GetOrCreateCustomerForUserUseCase {
   async execute(input: GetOrCreateCustomerInput): Promise<BusinessCustomerEntity> {
     const trimmedEmail = input.email ? input.email.trim().toLowerCase() : null;
     const trimmedPhone = input.phoneNumber ? input.phoneNumber.trim() : null;
+
+    if (!input.userId && !trimmedEmail && !trimmedPhone) {
+      throw new ValidationError(
+        'At least one contact method (email or phone number) is required for online booking',
+      );
+    }
 
     // 1. Check if user already has a linked customer profile in this business
     if (input.userId) {

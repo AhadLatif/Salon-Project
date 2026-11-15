@@ -3,7 +3,7 @@ import type { PaymentEntity, PaymentSummaryEntity } from '../../domain/entities/
 /** Cash capture inputs. Totals are derived by the use case from the appointment snapshot. */
 export interface RecordCashCaptureData {
   appointmentId: string;
-  businessCustomerId: string;
+  businessCustomerId: string | null;
   subtotalAmount: string;
   discountAmount: string;
   taxAmount: string;

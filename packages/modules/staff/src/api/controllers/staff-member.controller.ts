@@ -1,12 +1,17 @@
 import {
+  ConflictError,
   ForbiddenError,
   getTenantContext,
   getUuidParam,
+  getUuidQuery,
   respondOk,
   validateBody,
 } from '@salon/shared';
 import type { NextFunction, Request, Response } from 'express';
-import { toStaffMemberResponse } from '../../application/presenters/staff-member.presenter.js';
+import {
+  toStaffMemberDetailsResponse,
+  toStaffMemberResponse,
+} from '../../application/presenters/staff-member.presenter.js';
 import type { AddShiftToScheduleUseCase } from '../../application/use-cases/add-shift-to-schedule.use-case.js';
 import type { AssignServiceToStaffUseCase } from '../../application/use-cases/assign-service-to-staff.use-case.js';
 import type { AssignStaffToBranchUseCase } from '../../application/use-cases/assign-staff-to-branch.use-case.js';
@@ -16,6 +21,12 @@ import type { DeactivateStaffMemberUseCase } from '../../application/use-cases/d
 import type { GetStaffMemberDetailsUseCase } from '../../application/use-cases/get-staff-member-details.use-case.js';
 import type { GetStaffMembersUseCase } from '../../application/use-cases/get-staff-members.use-case.js';
 import type { GetStaffWorkSchedulesUseCase } from '../../application/use-cases/get-staff-work-schedules.use-case.js';
+import type {
+  OnboardStaffMemberInput,
+  OnboardStaffMemberUseCase,
+} from '../../application/use-cases/onboard-staff-member.use-case.js';
+import type { ResendStaffInvitationUseCase } from '../../application/use-cases/resend-staff-invitation.use-case.js';
+import type { RevokeStaffInvitationUseCase } from '../../application/use-cases/revoke-staff-invitation.use-case.js';
 import type { UnassignServiceFromStaffUseCase } from '../../application/use-cases/unassign-service-from-staff.use-case.js';
 import type { UnassignStaffFromBranchUseCase } from '../../application/use-cases/unassign-staff-from-branch.use-case.js';
 import type { UpdateStaffMemberUseCase } from '../../application/use-cases/update-staff-member.use-case.js';
@@ -43,6 +54,7 @@ declare global {
 export class StaffMemberController {
   constructor(
     private readonly createStaffMemberUseCase: CreateStaffMemberUseCase,
+    private readonly onboardStaffMemberUseCase: OnboardStaffMemberUseCase,
     private readonly updateStaffMemberUseCase: UpdateStaffMemberUseCase,
     private readonly deactivateStaffMemberUseCase: DeactivateStaffMemberUseCase,
     private readonly getStaffMemberDetailsUseCase: GetStaffMemberDetailsUseCase,
@@ -54,6 +66,8 @@ export class StaffMemberController {
     private readonly createStaffWorkScheduleUseCase: CreateStaffWorkScheduleUseCase,
     private readonly addShiftToScheduleUseCase: AddShiftToScheduleUseCase,
     private readonly getStaffWorkSchedulesUseCase: GetStaffWorkSchedulesUseCase,
+    private readonly resendStaffInvitationUseCase?: ResendStaffInvitationUseCase,
+    private readonly revokeStaffInvitationUseCase?: RevokeStaffInvitationUseCase,
   ) {}
 
   /**
@@ -98,9 +112,69 @@ export class StaffMemberController {
         'Invalid staff member data',
       );
 
-      const staff = await this.createStaffMemberUseCase.execute(data);
+      // ── Onboarding a brand-new team member ──────────────────────────────────
+      // Fresha "Add team member" → schedule-only: email omitted/null, businessMemberId absent.
+      // Fresha "Add team member" → with login: email entered, businessMemberId absent.
+      if (!data.businessMemberId || data.email) {
+        const nameParts = data.displayName.trim().split(/\s+/);
+        const firstName = data.firstName?.trim() || nameParts[0] || 'Team';
+        const lastName = data.lastName?.trim() || nameParts.slice(1).join(' ') || 'Member';
 
-      respondOk(res, 201, { staff: toStaffMemberResponse(staff) });
+        const onboardInput: OnboardStaffMemberInput = {
+          businessId,
+          displayName: data.displayName.trim(),
+          firstName,
+          lastName,
+          email: data.email?.trim() || null,
+          roleId: data.roleId ?? null,
+          jobTitle: data.jobTitle?.trim() || null,
+          biography: data.biography?.trim() || null,
+          avatarMediaId: data.avatarMediaId ?? null,
+          employmentType: data.employmentType ?? 'full_time',
+          hireDate: data.hireDate || null,
+          excludeFromAutoAssignment: data.excludeFromAutoAssignment ?? false,
+          languages: data.languages ?? null,
+          socialLinks: data.socialLinks ?? null,
+        };
+
+        const result = await this.onboardStaffMemberUseCase.execute(onboardInput);
+
+        respondOk(res, 201, { staff: toStaffMemberResponse(result.staff) });
+        return;
+      }
+
+      // ── Creating a staff profile for an existing business member ────────────
+      try {
+        const staff = await this.createStaffMemberUseCase.execute({
+          ...data,
+          businessMemberId: data.businessMemberId,
+        });
+
+        respondOk(res, 201, { staff: toStaffMemberResponse(staff) });
+      } catch (err) {
+        if (err instanceof ConflictError && this.getStaffMembersUseCase) {
+          const existing = await this.getStaffMembersUseCase.findByBusinessMemberId(
+            businessId,
+            data.businessMemberId,
+          );
+          if (existing) {
+            const updated = await this.updateStaffMemberUseCase.execute(businessId, existing.id, {
+              displayName: data.displayName,
+              jobTitle: data.jobTitle ?? null,
+              biography: data.biography ?? null,
+              avatarMediaId: data.avatarMediaId ?? null,
+              employmentType: data.employmentType ?? 'full_time',
+              hireDate: data.hireDate ?? null,
+              excludeFromAutoAssignment: data.excludeFromAutoAssignment ?? false,
+              languages: data.languages ?? null,
+              socialLinks: data.socialLinks ?? null,
+            });
+            respondOk(res, 201, { staff: toStaffMemberResponse(updated) });
+            return;
+          }
+        }
+        throw err;
+      }
     } catch (error) {
       next(error);
     }
@@ -127,7 +201,17 @@ export class StaffMemberController {
   async findAll(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { businessId } = getTenantContext(req);
-      const staff = await this.getStaffMembersUseCase.execute(businessId);
+      const statusParam = req.query.status as string | undefined;
+      const validStatus =
+        statusParam === 'active' || statusParam === 'inactive' || statusParam === 'all'
+          ? statusParam
+          : undefined;
+      const branchId = req.query.branchId ? getUuidQuery(req, 'branchId') : undefined;
+
+      const staff = await this.getStaffMembersUseCase.execute(businessId, {
+        status: validStatus,
+        branchId,
+      });
       respondOk(res, 200, { staff: staff.map((member) => toStaffMemberResponse(member)) });
     } catch (error) {
       next(error);
@@ -160,7 +244,7 @@ export class StaffMemberController {
       const staffMemberId = getUuidParam(req, 'staffMemberId');
 
       const staff = await this.getStaffMemberDetailsUseCase.execute(businessId, staffMemberId);
-      respondOk(res, 200, { staff: toStaffMemberResponse(staff) });
+      respondOk(res, 200, { staff: toStaffMemberDetailsResponse(staff) });
     } catch (error) {
       next(error);
     }
@@ -230,6 +314,56 @@ export class StaffMemberController {
 
       await this.deactivateStaffMemberUseCase.execute(businessId, staffMemberId);
       respondOk(res, 200, null);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Re-issues and dispatches a fresh 7-day workspace invitation email for a pending team member.
+   *
+   * @http POST /api/v1/businesses/:businessId/staff/:staffMemberId/resend-invite
+   */
+  async resendInvitation(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { businessId } = getTenantContext(req);
+      const staffMemberId = getUuidParam(req, 'staffMemberId');
+
+      if (!this.resendStaffInvitationUseCase) {
+        throw new Error('ResendStaffInvitationUseCase was not initialized.');
+      }
+
+      const result = await this.resendStaffInvitationUseCase.execute(businessId, staffMemberId);
+      respondOk(res, 200, {
+        invitation: {
+          email: result.email,
+          expiresAt: result.expiresAt,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Revokes / cancels an unaccepted workspace invitation, reverting the member
+   * to schedule-only status.
+   *
+   * @http POST /api/v1/businesses/:businessId/staff/:staffMemberId/cancel-invite
+   */
+  async cancelInvitation(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { businessId } = getTenantContext(req);
+      const staffMemberId = getUuidParam(req, 'staffMemberId');
+
+      if (!this.revokeStaffInvitationUseCase) {
+        throw new Error('RevokeStaffInvitationUseCase was not initialized.');
+      }
+
+      await this.revokeStaffInvitationUseCase.execute(businessId, staffMemberId);
+      respondOk(res, 200, {
+        message: 'Invitation cancelled successfully',
+      });
     } catch (error) {
       next(error);
     }

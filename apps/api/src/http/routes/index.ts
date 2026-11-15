@@ -1,10 +1,14 @@
 import { createAppointmentModule } from '@salon/appointment';
 import { createBranchModule, type IBranchQueryService } from '@salon/branch';
-import { createBusinessModule } from '@salon/business';
+import {
+  createBusinessModule,
+  type IBusinessStaffOnboardingService,
+  type IOwnerStaffProvisioner,
+} from '@salon/business';
 import { config } from '@salon/config';
 import { createCustomerModule } from '@salon/customer';
 import { db } from '@salon/database';
-import { createIdentityModule } from '@salon/identity';
+import { createIdentityModule, type IInvitationMembershipActivator } from '@salon/identity';
 import { createMarketplaceModule } from '@salon/marketplace';
 import { createPaymentModule } from '@salon/payment';
 import {
@@ -14,7 +18,7 @@ import {
 } from '@salon/rbac';
 import { createServiceModule } from '@salon/service';
 import { createStaffModule, type IStaffQueryService } from '@salon/staff';
-import type { Express } from 'express';
+import type { Express, RequestHandler } from 'express';
 import { Router } from 'express';
 import { marketplaceRateLimiter } from '../middlewares/marketplace-rate-limiter.js';
 import { createOptionalAuthMiddleware } from '../middlewares/optional-auth.middleware.js';
@@ -46,18 +50,58 @@ import { registerHealthRoutes } from './health.route.js';
 export function initializeModules(app: Express): void {
   registerHealthRoutes(app);
 
+  // Forwarding adapter: allows Identity's AcceptStaffInvitationUseCase to activate
+  // 'invited' workspace memberships in Business without Identity importing Business.
+  let businessStaffOnboardingService: IBusinessStaffOnboardingService;
+  const invitationActivatorForIdentity: IInvitationMembershipActivator = {
+    activateInvitedMember: (businessId, businessMemberId, expectedUserId) =>
+      businessStaffOnboardingService.activateInvitedMember(
+        businessId,
+        businessMemberId,
+        expectedUserId,
+      ),
+  };
+
   // 1. Initialize Identity Module (Auth & Token Service)
   const identityModule = createIdentityModule({
     database: db,
     jwtSecret: config.secret.jwt,
     environment: config.app.environment,
+    frontendUrl: config.app.frontendUrl,
+    invitationMembershipActivator: invitationActivatorForIdentity,
+    brevoConfig: config.brevo,
   });
 
-  // 2. Initialize Business Module (Tenant Verification)
+  // Forwarding adapter: allows Business module routes to enforce RBAC permissions
+  // without circular initialization ordering between Business and RBAC modules.
+  let rbacRequirePermission: (permissionCode: string) => RequestHandler;
+  const requirePermissionForBusiness = (permissionCode: string): RequestHandler => {
+    return (req, res, next) => {
+      if (!rbacRequirePermission) {
+        throw new Error(
+          'requirePermission middleware was invoked before rbacModule was initialized',
+        );
+      }
+      return rbacRequirePermission(permissionCode)(req, res, next);
+    };
+  };
+
+  // 2. Initialize Business Module (Tenant Verification & Staff Onboarding Coordination)
+  let ensureOwnerStaffProfileFn: ((businessId: string) => Promise<void>) | undefined;
+  const ownerStaffProvisionerForBusiness: IOwnerStaffProvisioner = {
+    ensureOwnerStaffProfile: async (businessId: string) => {
+      await ensureOwnerStaffProfileFn?.(businessId);
+    },
+  };
+
   const businessModule = createBusinessModule({
     database: db,
     authMiddleware: identityModule.authMiddleware,
+    requirePermission: requirePermissionForBusiness,
+    identityStaffInvitationPort: identityModule.staffInvitationService,
+    ownerStaffProvisioner: ownerStaffProvisionerForBusiness,
   });
+  businessStaffOnboardingService = businessModule.staffOnboardingService;
 
   // Forwarding adapters: Break circular initialization dependencies across modules
   let branchQueryService: IBranchQueryService;
@@ -70,6 +114,8 @@ export function initializeModules(app: Express): void {
   const staffBranchValidatorForRbac: IStaffBranchAccessValidator = {
     hasStaffBranchAssignment: (businessId, memberId, branchId) =>
       staffQueryService.hasStaffBranchAssignment(businessId, memberId, branchId),
+    getAccessibleBranchIdsForMember: (businessId, memberId) =>
+      staffQueryService.getAccessibleBranchIdsForMember(businessId, memberId),
   };
 
   // 3. Initialize RBAC Module (Permission Verification & Branch Context)
@@ -80,6 +126,7 @@ export function initializeModules(app: Express): void {
     branchValidator: branchValidatorForRbac,
     staffBranchValidator: staffBranchValidatorForRbac,
   });
+  rbacRequirePermission = rbacModule.requirePermission;
 
   // 4. Initialize Branch Module (Branch Lifecycle & Opening Hours)
   const branchModule = createBranchModule({
@@ -87,6 +134,7 @@ export function initializeModules(app: Express): void {
     authMiddleware: identityModule.authMiddleware,
     tenantMiddleware: businessModule.tenantMiddleware,
     requirePermission: rbacModule.requirePermission,
+    branchAccessFilter: rbacModule.branchAccessService,
   });
   //Binding Moment : // We assign the real service to the variable we declared above.
   branchQueryService = branchModule.branchQueryService;
@@ -110,8 +158,11 @@ export function initializeModules(app: Express): void {
     branchValidator: branchModule.branchQueryService,
     serviceValidator: serviceModule.serviceQueryService,
     businessMemberValidator: businessModule.businessQueryService,
+    staffOnboardingService: businessModule.staffOnboardingService,
   });
   staffQueryService = staffModule.staffQueryService;
+  ensureOwnerStaffProfileFn = (businessId: string) =>
+    staffModule.useCases.getStaffMembersUseCase.ensureOwnerStaffProfile(businessId);
 
   // 7. Initialize Customer Module (CRM, Notes, Tags & Favorites)
   // Cross-module validation delegates strictly to the provider modules' own

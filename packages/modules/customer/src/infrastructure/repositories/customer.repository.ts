@@ -294,6 +294,7 @@ export class CustomerRepository implements ICustomerRepository {
     // userId is mutable only via the GetOrCreateCustomerForUserUseCase claiming flow;
     // it is intentionally absent from the public UpdateCustomerDto.
     if (data.userId !== undefined) values.userId = data.userId;
+    if (data.status !== undefined) values.status = data.status;
 
     try {
       const [updated] = await this.db

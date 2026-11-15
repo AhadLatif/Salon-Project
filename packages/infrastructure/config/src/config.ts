@@ -43,6 +43,7 @@ export const config = Object.freeze({
   app: Object.freeze({
     name: parsed.data.APP_NAME,
     environment: parsed.data.NODE_ENV,
+    frontendUrl: parsed.data.FRONTEND_URL,
     // Reverse-proxy hops in front of the API (0 = none). Used by `app.set('trust proxy', …)`
     // so rate limiting keys on the real client IP.
     trustProxyHops: parsed.data.TRUST_PROXY_HOPS,
@@ -64,5 +65,10 @@ export const config = Object.freeze({
       max: parsed.data.MARKETPLACE_RATE_LIMIT_MAX,
       windowMs: parsed.data.MARKETPLACE_RATE_LIMIT_WINDOW_MS,
     }),
+  }),
+  brevo: Object.freeze({
+    apiKey: parsed.data.BREVO_API_KEY,
+    email: parsed.data.BREVO_SENDER_EMAIL,
+    name: parsed.data.BREVO_SENDER_NAME,
   }),
 });
