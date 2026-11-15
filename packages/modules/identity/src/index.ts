@@ -9,6 +9,7 @@ import {
 import { createAuthMiddleware } from './api/middlewares/auth.middleware.js';
 import type { IEmailService } from './application/ports/email-service.port.js';
 import type { IInvitationMembershipActivator } from './application/ports/invitation-membership-activator.port.js';
+import type { ITokenVerifier } from './application/ports/token-service.port.js';
 import type { IUserRepository } from './application/ports/user-repository.port.js';
 import {
   IdentityStaffInvitationService,
@@ -75,6 +76,12 @@ export * from './domain/session-policy.js';
 export * from './infrastructure/repositories/invitation-token.repository.js';
 export * from './infrastructure/repositories/otp.repository.js';
 export * from './infrastructure/repositories/session.repository.js';
+export * from './infrastructure/repositories/user.repository.js';
+
+// NOTE: `JwtService` is deliberately NOT re-exported. Consumers receive it as `ITokenVerifier`
+// (see `IdentityModule.tokenService`), so the concrete implementation and its ability to
+// generate/hash tokens stay inside this module.
+export * from './infrastructure/services/auth/password.services.js';
 
 // --- 2. DEFINE MODULE DEPENDENCIES CONTRACT ---
 export interface IdentityModuleDependencies {
@@ -110,6 +117,12 @@ export interface IdentityModuleDependencies {
 export interface IdentityModule {
   authRouter: Router;
   authMiddleware: ReturnType<typeof createAuthMiddleware>;
+  /**
+   * Exposed as the narrow verifier port, not the concrete `JwtService`. Callers authenticate;
+   * they must not be able to mint or hash tokens. The concrete class is intentionally NOT
+   * re-exported from this barrel — instantiate it here, hand out the port.
+   */
+  tokenService: ITokenVerifier;
   emailService: IEmailService;
   userRepository: IUserRepository;
   staffInvitationService: IIdentityStaffInvitationService;
@@ -256,6 +269,7 @@ export function createIdentityModule(deps: IdentityModuleDependencies): Identity
   return {
     authRouter,
     authMiddleware,
+    tokenService: jwtService,
     emailService,
     userRepository,
     staffInvitationService,

@@ -34,9 +34,9 @@ export interface BranchValidationInput {
 }
 
 /**
- * Domain entity representing a physical salon branch location.
- *
+ * Domain entity representing a physical salon branch location and its operational schedule.
  * Maps 1:1 onto the `branches` table schema alongside associated `openingHours` records.
+ * Database-internal spatial columns (`location`) are excluded from the domain shape.
  */
 export interface BranchEntity {
   id: string;
@@ -44,8 +44,9 @@ export interface BranchEntity {
   name: string;
   phoneNumber: string | null;
   email: string | null;
-  timezone: string;
-  currency: string;
+  timezone: string; // e.g., 'America/New_York'
+  currency: string; // e.g., 'USD'
+  isPublished: boolean;
   addressLine1: string;
   addressLine2: string | null;
   city: string;
