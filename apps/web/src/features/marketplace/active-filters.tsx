@@ -2,6 +2,7 @@ import { Button } from '@salon/ui';
 import { X } from 'lucide-react';
 import type { Filters } from './catalogue';
 import s from './home.module.css';
+import { formatPkr } from './marketplace-locale';
 
 const fields = ['service', 'area', 'budget'] as const;
 
@@ -20,7 +21,7 @@ export function ActiveFilters({
       <ul>
         {fields.map((field) => {
           if (!value[field]) return null;
-          const label = field === 'budget' ? `Up to $${value[field]}` : value[field];
+          const label = field === 'budget' ? `Up to ${formatPkr(Number(value[field]))}` : value[field];
           return (
             <li key={field}>
               <Button

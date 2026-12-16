@@ -1,4 +1,5 @@
 import s from './booking-preview.module.css';
+import { marketplaceTimeLabel } from './marketplace-locale';
 import type { PreviewDay } from './booking-preview-data';
 
 type Props = {
@@ -46,7 +47,7 @@ export function BookingSlotPicker({
 
       <fieldset>
         <legend>Preview times</legend>
-        <p className={s.help}>All times are shown in New York time.</p>
+        <p className={s.help}>All times are shown in {marketplaceTimeLabel}.</p>
         {!day ? (
           <p className={s.empty} role="status">
             Choose a date to see sample times.

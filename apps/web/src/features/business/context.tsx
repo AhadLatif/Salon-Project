@@ -33,6 +33,8 @@ export interface BusinessContextValue {
   branches: Branch[];
   isLoading: boolean;
   isBranchesLoading: boolean;
+  isBranchesError: boolean;
+  isBranchesFetching: boolean;
   isError: boolean;
   error: Error | null;
   setActiveBusiness: (business: BusinessSummary) => void;
@@ -105,6 +107,8 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const {
     data: branches = [],
     isLoading: isBranchesLoading,
+    isError: isBranchesError,
+    isFetching: isBranchesFetching,
     refetch: refetchBranches,
   } = useQuery({
     queryKey: branchKeys.list(activeBusiness?.id),
@@ -151,6 +155,8 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
       branches,
       isLoading,
       isBranchesLoading,
+      isBranchesError,
+      isBranchesFetching,
       isError,
       error,
       setActiveBusiness,
@@ -165,6 +171,8 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
       branches,
       isLoading,
       isBranchesLoading,
+      isBranchesError,
+      isBranchesFetching,
       isError,
       error,
       setActiveBusiness,

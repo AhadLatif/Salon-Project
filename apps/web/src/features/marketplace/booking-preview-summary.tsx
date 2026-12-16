@@ -3,6 +3,7 @@ import { CalendarDays, Clock3 } from 'lucide-react';
 import Image from 'next/image';
 import s from './booking-preview.module.css';
 import type { Studio } from './catalogue';
+import { formatPkr, marketplaceTimeLabel } from './marketplace-locale';
 
 export function BookingPreviewSummary({
   studio,
@@ -10,11 +11,12 @@ export function BookingPreviewSummary({
   date,
   time,
 }: {
-  studio: Pick<Studio, 'name' | 'area' | 'image' | 'startingPrice'>;
+  studio: Pick<Studio, 'name' | 'area' | 'city' | 'image' | 'menu'>;
   service: string;
   date: string | null;
   time: string | null;
 }) {
+  const selectedService = studio.menu.find((item) => item.name === service);
   return (
     <Card className={s.summary}>
       <div className={s.summaryBody}>
@@ -25,7 +27,7 @@ export function BookingPreviewSummary({
           </div>
           <div>
             <strong>{studio.name}</strong>
-            <span>{studio.area}, New York</span>
+            <span>{studio.area}, {studio.city}</span>
           </div>
         </div>
         <dl className={s.summaryDetails}>
@@ -44,13 +46,14 @@ export function BookingPreviewSummary({
               <Clock3 size={15} aria-hidden="true" /> Time
             </dt>
             <dd>{time ?? 'Not selected'}</dd>
-            {time && <dd className={s.summaryTimezone}>New York time</dd>}
+            {time && <dd className={s.summaryTimezone}>{marketplaceTimeLabel}</dd>}
           </div>
         </dl>
-        <p className={s.summaryPrice}>
-          Studio prices start at ${studio.startingPrice}. This preview doesn’t show the exact
-          service price.
-        </p>
+        {selectedService && (
+          <p className={s.summaryPrice}>
+            Sample price: {formatPkr(selectedService.price)} · {selectedService.specialist}
+          </p>
+        )}
       </div>
     </Card>
   );

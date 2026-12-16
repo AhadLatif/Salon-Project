@@ -24,7 +24,7 @@
     transform var(--ahat-fast);
 }
 .ahat [data-ahat-button] {
-  border-radius: 99px;
+  border-radius: var(--radius-btn);
   transition:
     background-color var(--ahat-fast),
     transform var(--ahat-fast),
@@ -32,7 +32,7 @@
 }
 .ahat [data-ahat-button="default"] {
   background: var(--ahat-action);
-  color: white;
+  color: var(--color-primary-foreground);
   border-color: transparent;
   box-shadow: var(--ahat-shadow-sm);
 }
@@ -43,7 +43,7 @@
 .ahat [data-ahat-button="outline"] {
   border-color: var(--line);
   color: var(--ink);
-  background: white;
+  background: var(--color-surface);
 }
 .ahat [data-ahat-button="outline"]:hover,
 .ahat [data-ahat-button="ghost"]:hover {
@@ -52,7 +52,7 @@
 .ahat [data-ahat-button="outline"][aria-pressed="true"] {
   background: var(--ink);
   border-color: var(--ink);
-  color: white;
+  color: var(--color-primary-foreground);
 }
 .ahat [data-ahat-size="icon"] {
   width: 44px;
@@ -72,7 +72,7 @@
   outline-width: 2px;
 }
 .ahat [data-ahat-card] {
-  background: white;
+  background: var(--color-surface);
   border: 1px solid var(--line);
   border-radius: var(--round);
   box-shadow: var(--ahat-shadow-card);
@@ -104,7 +104,7 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgb(24 12 19 / 44%);
+  background: color-mix(in srgb, var(--ahat-ink) 44%, transparent);
   backdrop-filter: blur(3px);
 }
 .ahat-surface {
@@ -114,8 +114,8 @@
   z-index: 61;
   width: min(568px, calc(100vw - 48px));
   height: fit-content;
-  border-radius: 32px;
-  background: white;
+  border-radius: var(--radius-modal);
+  background: var(--color-surface);
 
   overflow: hidden;
   box-shadow: var(--ahat-shadow-float);
@@ -136,13 +136,13 @@
   top: 14px;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
-  background: #fff;
+  border-radius: var(--radius-btn);
+  background: var(--color-surface);
   cursor: pointer;
   z-index: 1;
 }
 .ahat-close:hover {
-  background: #eee;
+  background: var(--ahat-tint);
 }
 .ahat-hidden {
   position: absolute;
@@ -156,7 +156,7 @@
   .ahat-surface[data-wide="true"] {
     top: auto;
     width: 100%;
-    border-radius: 28px 28px 0 0;
+    border-radius: var(--radius-modal) var(--radius-modal) 0 0;
   }
   .ahat-body {
     max-height: calc(100dvh - 14px);

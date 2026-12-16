@@ -1,12 +1,13 @@
 'use client';
 
 import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
-import { formatMoney } from '@/lib/money';
+import { formatAppointmentMoney } from '../../utils/appointment-money';
 import { formatDurationLabel } from './segment-timing';
 import type { DraftSegment } from './types';
 
 interface AppointmentSummarySegmentCardProps {
   segment: DraftSegment;
+  currency?: string;
   onEditSegment: (segment: DraftSegment) => void;
   onRemoveSegment: (segmentId: string) => void;
   formatTime: (date: Date) => string;
@@ -14,6 +15,7 @@ interface AppointmentSummarySegmentCardProps {
 
 export function AppointmentSummarySegmentCard({
   segment,
+  currency,
   onEditSegment,
   onRemoveSegment,
   formatTime,
@@ -47,7 +49,7 @@ export function AppointmentSummarySegmentCard({
               {segment.serviceName}
             </h4>
             <span className="text-xs font-bold text-primary shrink-0">
-              {formatMoney(segment.price)}
+              {formatAppointmentMoney(segment.price, currency)}
             </span>
           </div>
           <div className="flex items-center gap-1.5 mt-0.5 text-3xs text-muted-foreground truncate">

@@ -37,6 +37,7 @@ export function RegisterEmailStepForm({
           aria-describedby={emailFieldError ? 'register-email-error' : undefined}
           className="h-11 rounded-input text-sm"
           value={email}
+          readOnly={isSubmitting}
           onChange={(e) => onEmailChange(e.target.value)}
           autoFocus
         />

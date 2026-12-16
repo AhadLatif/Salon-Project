@@ -48,7 +48,8 @@ describe('Onboarding Location Honesty & Resumable Launch (FE-16 & FE-17)', () =>
     const html = renderToStaticMarkup(
       <StepLocationSimple
         defaultSalonName="Atelier Vance"
-        initialData={{
+        onDraftChange={vi.fn()}
+        data={{
           name: 'Atelier Vance (Main)',
           addressLine1: '',
           city: '',

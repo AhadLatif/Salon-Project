@@ -1,8 +1,8 @@
 'use client';
 
 import { createPortal } from 'react-dom';
-import { formatMoney } from '@/lib/money';
 import type { Appointment } from '../types';
+import { formatAppointmentMoney, toAppointmentMinorUnits } from '../utils/appointment-money';
 
 interface CalendarAppointmentHoverCardProps {
   appointment: Appointment;
@@ -10,21 +10,10 @@ interface CalendarAppointmentHoverCardProps {
   timeRangeLabel: string;
   statusLabel: string;
   showPrice: boolean;
+  currency?: string;
 }
 
 const VIEWPORT_MARGIN_PX = 8;
-
-/** Parses a validated decimal money string ("12.50") into integer minor units. */
-function toMinorUnits(value: string): number {
-  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value.trim());
-  if (!match) return 0;
-  return Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
-}
-
-/** Formats integer minor units back to a decimal string using integer math only. */
-function fromMinorUnits(minor: number): string {
-  return `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
-}
 
 /** Places the floating card beside its anchor, flipping/clamping to stay inside the viewport. */
 function placeBesideAnchor(el: HTMLElement | null, anchor: DOMRect): void {
@@ -51,11 +40,12 @@ export function CalendarAppointmentHoverCard({
   timeRangeLabel,
   statusLabel,
   showPrice,
+  currency,
 }: CalendarAppointmentHoverCardProps) {
   const services = appointment.segments.map((s) => s.serviceName).filter(Boolean);
   const staffNames = Array.from(new Set(appointment.segments.map((s) => s.staffName)));
   const totalMinor = appointment.segments.reduce(
-    (sum, s) => sum + toMinorUnits(s.unitPrice ?? ''),
+    (sum, s) => sum + toAppointmentMinorUnits(s.unitPrice),
     0,
   );
   const totalMinutes = appointment.segments.reduce((sum, s) => sum + (s.durationMinutes || 0), 0);
@@ -97,7 +87,9 @@ export function CalendarAppointmentHoverCard({
         {showPrice && totalMinor > 0 && (
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">Total</dt>
-            <dd className="font-bold text-primary">{formatMoney(fromMinorUnits(totalMinor))}</dd>
+            <dd className="font-bold text-primary">
+              {formatAppointmentMoney(totalMinor, currency)}
+            </dd>
           </div>
         )}
       </dl>

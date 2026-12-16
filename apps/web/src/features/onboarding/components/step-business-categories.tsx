@@ -24,8 +24,9 @@ import { useState } from 'react';
 import { FRESHA_BUSINESS_CATEGORIES, type FreshaCategoryDefinition } from '../types';
 
 interface StepBusinessCategoriesProps {
-  initialPrimary: string;
-  initialAdditionals?: string[];
+  primary: string;
+  additionals?: string[];
+  onDraftChange: (primary: string, additionals: string[]) => void;
   onBack: () => void;
   onNext: (primary: string, additionals: string[]) => void;
 }
@@ -52,28 +53,26 @@ const CATEGORY_ICONS: Record<
 };
 
 export function StepBusinessCategories({
-  initialPrimary,
-  initialAdditionals = [],
+  primary,
+  additionals = [],
+  onDraftChange,
   onBack,
   onNext,
 }: StepBusinessCategoriesProps) {
-  const [primary, setPrimary] = useState<string>(initialPrimary || 'hair_salon');
-  const [additionals, setAdditionals] = useState<string[]>(initialAdditionals);
   const [error, setError] = useState<string | null>(null);
 
   function handleSelect(catId: string) {
     setError(null);
 
     if (!primary) {
-      setPrimary(catId);
+      onDraftChange(catId, additionals);
       return;
     }
 
     if (primary === catId) {
       if (additionals.length > 0) {
         const [first, ...rest] = additionals;
-        setPrimary(first);
-        setAdditionals(rest);
+        onDraftChange(first, rest);
       } else {
         setError('Please keep at least one primary category for your salon.');
       }
@@ -81,12 +80,15 @@ export function StepBusinessCategories({
     }
 
     if (additionals.includes(catId)) {
-      setAdditionals(additionals.filter((id) => id !== catId));
+      onDraftChange(
+        primary,
+        additionals.filter((id) => id !== catId),
+      );
       return;
     }
 
     if (additionals.length < 3) {
-      setAdditionals([...additionals, catId]);
+      onDraftChange(primary, [...additionals, catId]);
     } else {
       setError('You can select 1 primary category and up to 3 related service types.');
     }

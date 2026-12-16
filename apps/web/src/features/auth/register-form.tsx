@@ -50,6 +50,7 @@ export function RegisterForm({
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
   const [resendCooldown, setResendCooldown] = useState(30);
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const verificationAttempt = useRef(0);
 
   const [formError, setFormError] = useState<string | null>(null);
   const [emailFieldError, setEmailFieldError] = useState<string | null>(null);
@@ -93,6 +94,7 @@ export function RegisterForm({
 
   async function handleEmailSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isSubmitting) return;
     setFormError(null);
     setEmailFieldError(null);
     setAccountAlreadyExists(false);
@@ -115,10 +117,7 @@ export function RegisterForm({
 
       const res = await requestOtpRequest(trimmed, portal);
       setEmail(trimmed);
-      setValue('email', trimmed);
-      if (res?.signupToken) {
-        setSignupToken(res.signupToken);
-      }
+      setSignupToken(res.signupToken);
       setStep('otp');
       setResendCooldown(30);
       setOtp(['', '', '', '', '', '']);
@@ -171,6 +170,7 @@ export function RegisterForm({
 
   async function handleOtpSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isSubmitting) return;
     setFormError(null);
     setOtpFieldError(null);
     const code = otp.join('').trim();
@@ -180,13 +180,16 @@ export function RegisterForm({
       return;
     }
 
+    const attempt = ++verificationAttempt.current;
     setIsSubmitting(true);
     try {
       await verifyOtpRequest(email, code, signupToken ?? undefined, portal);
+      if (attempt !== verificationAttempt.current) return;
       setValue('email', email);
       setStep('details');
       setFormError(null);
     } catch (error) {
+      if (attempt !== verificationAttempt.current) return;
       if (error instanceof AuthApiError && error.details?.code) {
         setOtpFieldError(error.details.code);
       }
@@ -196,29 +199,30 @@ export function RegisterForm({
           : 'Invalid or expired verification code. Please try again.',
       );
     } finally {
-      setIsSubmitting(false);
+      if (attempt === verificationAttempt.current) setIsSubmitting(false);
     }
   }
 
   async function handleResendCode() {
     if (resendCooldown > 0 || isSubmitting) return;
+    const attempt = ++verificationAttempt.current;
     setFormError(null);
     setOtpFieldError(null);
     setIsSubmitting(true);
     try {
       const res = await requestOtpRequest(email, portal);
-      if (res?.signupToken) {
-        setSignupToken(res.signupToken);
-      }
+      if (attempt !== verificationAttempt.current) return;
+      setSignupToken(res.signupToken);
       setResendCooldown(30);
       setOtp(['', '', '', '', '', '']);
       otpInputRefs.current[0]?.focus();
     } catch (error) {
+      if (attempt !== verificationAttempt.current) return;
       setFormError(
         error instanceof AuthApiError ? error.message : 'Failed to resend code. Please try again.',
       );
     } finally {
-      setIsSubmitting(false);
+      if (attempt === verificationAttempt.current) setIsSubmitting(false);
     }
   }
 
@@ -229,7 +233,7 @@ export function RegisterForm({
         {
           firstName: values.firstName.trim(),
           lastName: values.lastName.trim(),
-          email,
+          email: values.email,
           password: values.password,
         },
         portal,
@@ -274,6 +278,9 @@ export function RegisterForm({
           <button
             type="button"
             onClick={() => {
+              verificationAttempt.current++;
+              setIsSubmitting(false);
+              setSignupToken(undefined);
               setStep('email');
               setFormError(null);
               setOtpFieldError(null);

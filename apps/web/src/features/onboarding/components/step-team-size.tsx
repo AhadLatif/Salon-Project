@@ -2,10 +2,10 @@
 
 import { Button } from '@salon/ui';
 import { ArrowLeft, ArrowRight, Building2, Check, User, Users } from 'lucide-react';
-import { useState } from 'react';
 
 interface StepTeamSizeProps {
-  initialTeamSize: 'solo' | 'small' | 'medium' | 'large';
+  selected: 'solo' | 'small' | 'medium' | 'large';
+  onSelect: (teamSize: 'solo' | 'small' | 'medium' | 'large') => void;
   onBack: () => void;
   onSkip: () => void;
   onNext: (teamSize: 'solo' | 'small' | 'medium' | 'large') => void;
@@ -32,11 +32,7 @@ const TEAM_OPTIONS = [
   },
 ];
 
-export function StepTeamSize({ initialTeamSize, onBack, onSkip, onNext }: StepTeamSizeProps) {
-  const [selected, setSelected] = useState<'solo' | 'small' | 'medium' | 'large'>(
-    initialTeamSize || 'solo',
-  );
-
+export function StepTeamSize({ selected, onSelect, onBack, onSkip, onNext }: StepTeamSizeProps) {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     onNext(selected);
@@ -67,7 +63,7 @@ export function StepTeamSize({ initialTeamSize, onBack, onSkip, onNext }: StepTe
             <button
               key={opt.id}
               type="button"
-              onClick={() => setSelected(opt.id)}
+              onClick={() => onSelect(opt.id)}
               className={`flex items-start justify-between p-5 rounded-card text-left cursor-pointer transition-[border-color,background-color,box-shadow,transform] duration-150 ease-out hover:border-gray-400 active:scale-[0.98] ${
                 isSelected
                   ? 'border-2 border-primary bg-surface shadow-sm'

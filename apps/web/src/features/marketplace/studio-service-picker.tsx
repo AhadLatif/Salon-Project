@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { Studio } from './catalogue';
 import s from './detail.module.css';
+import { formatPkr } from './marketplace-locale';
 
 type Props = {
-  studio: Pick<Studio, 'slug' | 'services' | 'startingPrice'>;
+  studio: Pick<Studio, 'slug' | 'menu'>;
   initialService?: string | null;
   fromSaved?: boolean;
 };
@@ -15,13 +16,15 @@ type Props = {
 export function StudioServicePicker({ studio, initialService = null, fromSaved = false }: Props) {
   const [selected, setSelected] = useState<string | null>(initialService);
 
+  const selectedService = studio.menu.find((item) => item.name === selected);
+
   return (
     <div className={s.columns}>
       <section aria-labelledby="studio-services-heading">
         <h2 id="studio-services-heading">Services</h2>
         <fieldset className={s.serviceChoices}>
           <legend>Choose one service to preview your selection.</legend>
-          {studio.services.map((service) => (
+          {studio.menu.map(({ name: service, specialist, price }) => (
             <label className={s.serviceChoice} key={service}>
               <input
                 type="radio"
@@ -30,7 +33,11 @@ export function StudioServicePicker({ studio, initialService = null, fromSaved =
                 checked={selected === service}
                 onChange={() => setSelected(service)}
               />
-              <span>{service}</span>
+              <span className={s.serviceInfo}>
+                <strong>{service}</strong>
+                <small>{specialist} · Sample specialist</small>
+              </span>
+              <b className={s.menuPrice}>{formatPkr(price)}</b>
             </label>
           ))}
         </fieldset>
@@ -55,7 +62,7 @@ export function StudioServicePicker({ studio, initialService = null, fromSaved =
               </button>
             </div>
           )}
-          <p>Studio prices start at ${studio.startingPrice}.</p>
+          {selectedService && <p>Sample price: {formatPkr(selectedService.price)}</p>}
           <p>This is a sample studio. Online booking isn’t available yet.</p>
         </Card>
       </aside>

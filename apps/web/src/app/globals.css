@@ -79,15 +79,15 @@
   --z-toast: 70;
 
   /* F-19: Service & Category palette tokens */
-  --color-service-1: #e11d48;
-  --color-service-2: #f97316;
-  --color-service-3: #eab308;
-  --color-service-4: #10b981;
-  --color-service-5: #06b6d4;
-  --color-service-6: #3b82f6;
-  --color-service-7: #8b5cf6;
-  --color-service-8: #ec4899;
-  --color-service-9: #64748b;
+  --color-service-1: var(--service-color-1);
+  --color-service-2: var(--service-color-2);
+  --color-service-3: var(--service-color-3);
+  --color-service-4: var(--service-color-4);
+  --color-service-5: var(--service-color-5);
+  --color-service-6: var(--service-color-6);
+  --color-service-7: var(--service-color-7);
+  --color-service-8: var(--service-color-8);
+  --color-service-9: var(--service-color-9);
 
   /* F-27: Motion duration tokens referenced by Tailwind utilities */
   --duration-fast: 150ms;

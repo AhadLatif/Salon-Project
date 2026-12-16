@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import s from './cards.module.css';
 import type { Studio } from './catalogue';
+import { formatPkr } from './marketplace-locale';
 
 export type CardProps = { studio: Studio; saved: boolean; fromSaved?: boolean; onSave: () => void };
 export function StudioCard({ studio, saved, onSave, fromSaved = false }: CardProps) {
@@ -20,8 +21,8 @@ export function StudioCard({ studio, saved, onSave, fromSaved = false }: CardPro
         </span>
         <strong>{name}</strong>
         <span className={s.meta}>
-          {area} · {studio.category}
-          <b>From ${startingPrice}</b>
+          {area}, {studio.city} · {studio.category}
+          <b>From {formatPkr(startingPrice)}</b>
         </span>
       </Link>
       <button

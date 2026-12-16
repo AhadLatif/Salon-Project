@@ -119,7 +119,11 @@ export class CustomerController {
         'Invalid customer query parameters',
       );
 
-      const result = await this.getCustomersUseCase.execute(businessId, query);
+      const { marketingOptIn, ...filters } = query;
+      const result = await this.getCustomersUseCase.execute(businessId, {
+        ...filters,
+        marketingOptIn: marketingOptIn === undefined ? undefined : marketingOptIn === 'true',
+      });
 
       res.status(200).json({
         success: true,

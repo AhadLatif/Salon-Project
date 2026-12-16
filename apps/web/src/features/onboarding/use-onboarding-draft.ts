@@ -1,127 +1,79 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { LEGACY_ONBOARDING_DRAFT_KEY } from './draft-storage';
 import type { OnboardingFormData } from './types';
-
-const STORAGE_KEY = 'salon_onboarding_draft_v1';
-const SYNC_DEBOUNCE_MS = 350;
 
 interface DraftPayload {
   version: 1;
-  savedAt: number;
   currentStep: number;
   formData: OnboardingFormData;
 }
 
-export function useOnboardingDraft(initialFormData: OnboardingFormData) {
+function parseDraft(raw: string | null): DraftPayload | null {
+  if (!raw) return null;
+  const draft = JSON.parse(raw) as DraftPayload;
+  return draft?.version === 1 && Number.isFinite(draft.currentStep) && draft.formData
+    ? draft
+    : null;
+}
+
+// Owner and flow are part of the key. The wizard remounts when either changes.
+export function useOnboardingDraft(storageKey: string, initialFormData: OnboardingFormData) {
   const [currentStep, setCurrentStep] = useState(1);
-  const [formData, setFormData] = useState<OnboardingFormData>(initialFormData);
+  const [formData, setFormData] = useState(initialFormData);
   const [isHydrated, setIsHydrated] = useState(false);
+  const cleared = useRef(false);
+  const email = initialFormData.business.email;
 
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const latestDraftRef = useRef<{ currentStep: number; formData: OnboardingFormData }>({
-    currentStep,
-    formData,
-  });
-
-  // Keep latest ref up-to-date for immediate flushes and unmount/visibility changes
   useEffect(() => {
-    latestDraftRef.current = { currentStep, formData };
-  }, [currentStep, formData]);
-
-  // Synchronous write helper with error safety
-  const writeToStorage = useCallback((step: number, data: OnboardingFormData) => {
-    if (typeof window === 'undefined') return;
     try {
-      const payload: DraftPayload = {
-        version: 1,
-        savedAt: Date.now(),
-        currentStep: step,
-        formData: data,
-      };
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch (err) {
-      // Silently handle quota exceeded or storage disabled in private browsing
-      console.warn('[OnboardingDraft] Failed to persist draft to localStorage', err);
-    }
-  }, []);
-
-  // Hydrate from localStorage once on client mount
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed: DraftPayload = JSON.parse(raw);
-        if (parsed?.version === 1 && parsed?.formData && typeof parsed.currentStep === 'number') {
-          // Merge with initialFormData to ensure schema changes don't break existing drafts
-          setFormData((prev) => ({
-            ...prev,
-            ...parsed.formData,
-            business: {
-              ...prev.business,
-              ...parsed.formData.business,
-            },
-            branch: {
-              ...prev.branch,
-              ...parsed.formData.branch,
-            },
-          }));
-          setCurrentStep(Math.min(Math.max(parsed.currentStep, 1), 5));
+      let draft = parseDraft(window.sessionStorage.getItem(storageKey));
+      if (!draft && email) {
+        const legacy = parseDraft(window.localStorage.getItem(LEGACY_ONBOARDING_DRAFT_KEY));
+        if (legacy?.formData.business?.email?.toLowerCase() === email.toLowerCase()) {
+          draft = legacy;
+          window.sessionStorage.setItem(storageKey, JSON.stringify(legacy));
+          window.localStorage.removeItem(LEGACY_ONBOARDING_DRAFT_KEY);
         }
       }
-    } catch (err) {
-      console.warn('[OnboardingDraft] Failed to parse existing draft from localStorage', err);
+
+      if (draft) {
+        const saved = draft.formData;
+        setFormData((prev) => ({
+          ...prev,
+          ...saved,
+          business: { ...prev.business, ...saved.business },
+          branch: { ...prev.branch, ...saved.branch },
+        }));
+        setCurrentStep(Math.min(Math.max(Math.trunc(draft.currentStep), 1), 5));
+      }
+    } catch {
+      // An invalid or unavailable draft leaves the initial values usable.
     } finally {
       setIsHydrated(true);
     }
-  }, []);
+  }, [storageKey, email]);
 
-  // Debounced auto-save on any change to currentStep or formData
-  useEffect(() => {
-    if (!isHydrated) return;
-
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-
-    debounceTimerRef.current = setTimeout(() => {
-      writeToStorage(currentStep, formData);
-    }, SYNC_DEBOUNCE_MS);
-
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, [currentStep, formData, isHydrated, writeToStorage]);
-
-  // Flush immediately on step change or explicit request
-  const goToStep = useCallback(
-    (step: number) => {
-      setCurrentStep(step);
-      writeToStorage(step, latestDraftRef.current.formData);
-    },
-    [writeToStorage],
-  );
-
-  // Clear draft upon successful launch
-  const clearDraft = useCallback(() => {
-    if (typeof window === 'undefined') return;
+  // Persist the same committed step and field values before the browser paints.
+  useLayoutEffect(() => {
+    if (!isHydrated || cleared.current) return;
     try {
-      window.localStorage.removeItem(STORAGE_KEY);
+      const payload: DraftPayload = { version: 1, currentStep, formData };
+      window.sessionStorage.setItem(storageKey, JSON.stringify(payload));
     } catch {
-      // Ignore cleanup error
+      // The current wizard can continue when storage is unavailable.
     }
-  }, []);
+  }, [currentStep, formData, isHydrated, storageKey]);
 
-  return {
-    currentStep,
-    setCurrentStep: goToStep,
-    formData,
-    setFormData,
-    isHydrated,
-    clearDraft,
-  };
+  function clearDraft() {
+    cleared.current = true;
+    try {
+      window.sessionStorage.removeItem(storageKey);
+    } catch {
+      // Storage can be unavailable in private browsing.
+    }
+  }
+
+  return { currentStep, setCurrentStep, formData, setFormData, isHydrated, clearDraft };
 }

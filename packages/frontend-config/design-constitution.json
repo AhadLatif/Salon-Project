@@ -7,7 +7,7 @@
       "primary": "#0d0d0d (Bunker Black) — primary actions, key text",
       "surface": "#ffffff — page and card surfaces",
       "surfaceFaded": "#f2f2f2 — hover surfaces, subtle fills",
-      "textMuted": "#767676 — secondary text (AA on white)",
+      "textMuted": "#656565 — secondary text (AA on white and faded surfaces)",
       "dangerSubtle": "#fef2f2 — error surface",
       "gray": "11-step neutral scale #f9f9f9 … #0d0d0d (gray-50 … gray-950) — neutral fills and text steps",
       "white": "#ffffff — use on dark/overlay surfaces only"
@@ -58,6 +58,10 @@
       "why": "raw hex — colors must come from @salon/design-tokens"
     },
     {
+      "regex": "\\brgba?\\(",
+      "why": "raw RGB color — colors must come from @salon/design-tokens"
+    },
+    {
       "regex": "\\b(?:bg|text|border|ring|from|via|to|fill|stroke|divide|placeholder|decoration|outline)-(?:neutral|zinc|slate|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black)-\\d{2,3}\\b",
       "why": "Tailwind default palette — bypasses the tokenized gray scale"
     },
@@ -75,5 +79,5 @@
     }
   ],
   "scanPaths": ["apps/web/src", "packages/ui/src"],
-  "scanExtensions": [".ts", ".tsx"]
+  "scanExtensions": [".ts", ".tsx", ".css"]
 }

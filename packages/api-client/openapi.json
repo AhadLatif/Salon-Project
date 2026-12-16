@@ -11940,7 +11940,9 @@
           },
           {
             "schema": {
-              "type": ["number", "null"]
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
             },
             "required": false,
             "name": "page",
@@ -11948,7 +11950,10 @@
           },
           {
             "schema": {
-              "type": ["number", "null"]
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
             },
             "required": false,
             "name": "limit",
@@ -11978,6 +11983,24 @@
             },
             "required": false,
             "name": "tagId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            },
+            "required": false,
+            "name": "marketingOptIn",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["name_asc", "name_desc", "newest", "oldest"]
+            },
+            "required": false,
+            "name": "sortBy",
             "in": "query"
           }
         ],

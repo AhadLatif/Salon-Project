@@ -6,29 +6,33 @@ import { useState } from 'react';
 import type { OnboardingBusinessData } from '../types';
 
 interface StepBusinessNameProps {
-  initialData: OnboardingBusinessData;
+  data: OnboardingBusinessData;
+  onDraftChange: (data: Partial<OnboardingBusinessData>) => void;
   defaultEmail: string;
   onNext: (data: Partial<OnboardingBusinessData>) => void;
 }
 
-export function StepBusinessName({ initialData, defaultEmail, onNext }: StepBusinessNameProps) {
-  const [name, setName] = useState(initialData.name || '');
-  const [slug, setSlug] = useState(initialData.slug || '');
-  const [phoneNumber, setPhoneNumber] = useState(initialData.phoneNumber || '');
-  const [email] = useState(initialData.email || defaultEmail);
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+export function StepBusinessName({
+  data,
+  onDraftChange,
+  defaultEmail,
+  onNext,
+}: StepBusinessNameProps) {
+  const { name, slug, phoneNumber, email } = data;
   const [isEditingSlug, setIsEditingSlug] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function handleNameChange(val: string) {
-    setName(val);
-    if (!isEditingSlug) {
-      const generated = val
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
-      setSlug(generated);
-    }
+    const shouldGenerateSlug = !isEditingSlug && (!slug || slug === slugify(name));
+    onDraftChange({ name: val, slug: shouldGenerateSlug ? slugify(val) : slug });
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -41,12 +45,7 @@ export function StepBusinessName({ initialData, defaultEmail, onNext }: StepBusi
       return;
     }
 
-    const finalSlug =
-      slug.trim() ||
-      trimmedName
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
+    const finalSlug = slug.trim() || slugify(trimmedName);
 
     onNext({
       name: trimmedName,
@@ -136,7 +135,9 @@ export function StepBusinessName({ initialData, defaultEmail, onNext }: StepBusi
               id="business-slug"
               type="text"
               value={slug}
-              onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+              onChange={(e) =>
+                onDraftChange({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })
+              }
               placeholder="your-unique-handle"
               className="w-full h-10 px-3 rounded-input border border-border bg-surface text-xs font-mono text-primary"
             />
@@ -155,7 +156,7 @@ export function StepBusinessName({ initialData, defaultEmail, onNext }: StepBusi
               id="business-phone"
               type="tel"
               value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
+              onChange={(e) => onDraftChange({ phoneNumber: e.target.value })}
               placeholder="+1 (555) 234-5678"
               className="w-full h-12 pl-12 pr-4 rounded-input border border-border bg-surface text-base text-primary placeholder:text-muted-foreground shadow-sm transition-[border-color,box-shadow] duration-150 ease-out"
             />

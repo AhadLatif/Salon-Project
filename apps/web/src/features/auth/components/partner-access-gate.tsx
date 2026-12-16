@@ -3,6 +3,7 @@
 import { Button } from '@salon/ui';
 import { ArrowLeft, Building2, KeyRound, LogOut, ShieldAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { getPartnerLoginHref } from '@/features/auth/partner-return-path';
 import { useSession } from '@/features/auth/session';
 
 export function PartnerAccessGate() {
@@ -37,7 +38,7 @@ export function PartnerAccessGate() {
           <Button
             className="w-full justify-center gap-2 rounded-btn"
             size="lg"
-            onClick={() => router.push('/partner/login')}
+            onClick={() => router.push(getPartnerLoginHref())}
           >
             <KeyRound className="h-4 w-4" />
             <span>Sign in to Partner Account</span>
@@ -67,9 +68,10 @@ export function PartnerAccessGate() {
         <div className="mt-6 border-t border-border pt-4">
           <button
             type="button"
-            onClick={() => {
-              logout('client');
-              router.push('/partner/login');
+            onClick={async () => {
+              const loginHref = getPartnerLoginHref();
+              await logout('client');
+              router.push(loginHref);
             }}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-primary transition-colors cursor-pointer"
           >

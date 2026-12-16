@@ -1,10 +1,34 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Input } from '@salon/ui';
 import { ArrowLeft, Loader2, UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { CustomerApiError } from '@/features/customers/api';
 import { useCreateCustomer } from '@/features/customers/hooks';
+import { clientCustomerSchema } from '@/features/customers/schema';
 import type { Customer } from '@/features/customers/types';
+
+const fields = [
+  { name: 'firstName', label: 'First name *', placeholder: 'e.g. Jane', type: 'text' },
+  { name: 'lastName', label: 'Last name', placeholder: 'e.g. Doe', type: 'text' },
+  { name: 'phoneNumber', label: 'Mobile number', placeholder: '+1 212 555 0192', type: 'tel' },
+  { name: 'email', label: 'Email address', placeholder: 'jane@example.com', type: 'email' },
+] as const;
+
+const schema = clientCustomerSchema.pick({ firstName: true, lastName: true, email: true }).extend({
+  phoneNumber: z
+    .string()
+    .trim()
+    .refine(
+      (value) => !value || /^\+?[1-9]\d{1,14}$/.test(value.replace(/[\s().-]/g, '')),
+      'Enter a phone number including its country code.',
+    ),
+});
+
+type QuickClientValues = z.infer<typeof schema>;
 
 interface QuickAddClientInlineProps {
   onClientCreated: (client: Customer) => void;
@@ -12,39 +36,50 @@ interface QuickAddClientInlineProps {
 }
 
 export function QuickAddClientInline({ onClientCreated, onCancel }: QuickAddClientInlineProps) {
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
+  const id = useId();
   const [error, setError] = useState<string | null>(null);
-
   const createCustomerMutation = useCreateCustomer();
+  const {
+    register,
+    handleSubmit,
+    setError: setFieldError,
+    formState: { errors },
+  } = useForm<QuickClientValues>({
+    resolver: zodResolver(schema),
+    mode: 'onBlur',
+    defaultValues: { firstName: '', lastName: '', phoneNumber: '', email: '' },
+  });
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submit(values: QuickClientValues) {
     setError(null);
-
-    if (!firstName.trim()) {
-      setError('First name is required.');
-      return;
-    }
-
+    const phone = values.phoneNumber.replace(/[\s().-]/g, '');
     try {
       const created = await createCustomerMutation.mutateAsync({
-        firstName: firstName.trim(),
-        lastName: lastName.trim() || undefined,
-        phoneNumber: phone.trim() || undefined,
-        email: email.trim() || undefined,
+        firstName: values.firstName,
+        lastName: values.lastName || undefined,
+        phoneNumber: phone ? `+${phone.replace(/^\+/, '')}` : undefined,
+        email: values.email || undefined,
         gender: 'prefer_not_to_say',
       });
       onClientCreated(created);
-    } catch (err: unknown) {
-      setError((err as Error).message || 'Failed to create client profile.');
+    } catch (err) {
+      const details = err instanceof CustomerApiError ? err.details : undefined;
+      const invalidFields = fields.filter(({ name }) => Boolean(details?.[name]));
+      for (const [index, { name }] of invalidFields.entries()) {
+        setFieldError(
+          name,
+          { type: 'server', message: details?.[name] },
+          { shouldFocus: index === 0 },
+        );
+      }
+      if (invalidFields.length === 0) {
+        setError(err instanceof Error ? err.message : 'Failed to create client profile.');
+      }
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="p-4 space-y-4 animate-step-enter">
+    <form onSubmit={handleSubmit(submit)} noValidate className="p-4 space-y-4 animate-step-enter">
       <div className="flex items-center gap-2 pb-2 border-b border-border">
         <button
           type="button"
@@ -58,69 +93,42 @@ export function QuickAddClientInline({ onClientCreated, onCancel }: QuickAddClie
       </div>
 
       {error && (
-        <div className="p-2.5 rounded-card border border-danger/20 bg-danger-subtle text-xs text-danger">
+        <div
+          role="alert"
+          className="p-2.5 rounded-card border border-danger/20 bg-danger-subtle text-xs text-danger"
+        >
           {error}
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="space-y-1">
-          <label
-            htmlFor="quick-first-name"
-            className="text-2xs font-semibold text-muted-foreground"
-          >
-            First name *
-          </label>
-          <Input
-            id="quick-first-name"
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-            placeholder="e.g. Jane"
-            className="h-9 text-xs rounded-input bg-surface border-border"
-            autoFocus
-          />
-        </div>
-
-        <div className="space-y-1">
-          <label htmlFor="quick-last-name" className="text-2xs font-semibold text-muted-foreground">
-            Last name
-          </label>
-          <Input
-            id="quick-last-name"
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
-            placeholder="e.g. Doe"
-            className="h-9 text-xs rounded-input bg-surface border-border"
-          />
-        </div>
-      </div>
-
-      <div className="space-y-1">
-        <label htmlFor="quick-phone" className="text-2xs font-semibold text-muted-foreground">
-          Mobile number
-        </label>
-        <Input
-          id="quick-phone"
-          type="tel"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          placeholder="+1 555 0192"
-          className="h-9 text-xs rounded-input bg-surface border-border"
-        />
-      </div>
-
-      <div className="space-y-1">
-        <label htmlFor="quick-email" className="text-2xs font-semibold text-muted-foreground">
-          Email address
-        </label>
-        <Input
-          id="quick-email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="jane@example.com"
-          className="h-9 text-xs rounded-input bg-surface border-border"
-        />
+        {fields.map(({ name, label, placeholder, type }) => {
+          const inputId = `${id}-${name}`;
+          const fieldError = errors[name]?.message;
+          return (
+            <div key={name} className={type === 'text' ? 'space-y-1' : 'col-span-2 space-y-1'}>
+              <label htmlFor={inputId} className="text-2xs font-semibold text-muted-foreground">
+                {label}
+              </label>
+              <Input
+                {...register(name)}
+                id={inputId}
+                type={type}
+                placeholder={placeholder}
+                required={name === 'firstName'}
+                autoFocus={name === 'firstName'}
+                aria-invalid={Boolean(fieldError)}
+                aria-describedby={fieldError ? `${inputId}-error` : undefined}
+                className="h-9 text-xs rounded-input bg-surface border-border"
+              />
+              {fieldError && (
+                <p id={`${inputId}-error`} role="alert" className="text-xs text-danger">
+                  {fieldError}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div className="flex items-center gap-2 pt-2">

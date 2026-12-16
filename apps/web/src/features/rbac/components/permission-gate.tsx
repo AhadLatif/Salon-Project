@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@salon/ui';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
@@ -27,7 +28,7 @@ export function PermissionGate({
 }: PermissionGateProps) {
   const router = useRouter();
   const effectivePolicy = policy ?? requiredPermission;
-  const { allowed, status } = useCapability(effectivePolicy);
+  const { allowed, status, isFetching, refetch } = useCapability(effectivePolicy);
   const redirectedRef = useRef(false);
 
   useEffect(() => {
@@ -56,6 +57,24 @@ export function PermissionGate({
 
   if (allowed) {
     return <>{children}</>;
+  }
+
+  if (status === 'error') {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4 text-center">
+        <p role="alert" className="text-sm font-semibold text-primary">
+          We couldn’t check your workspace permissions.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isFetching}
+          onClick={() => void refetch()}
+        >
+          {isFetching ? 'Checking permissions…' : 'Try again'}
+        </Button>
+      </div>
+    );
   }
 
   if (fallback) {
