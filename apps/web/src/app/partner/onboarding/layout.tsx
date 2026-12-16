@@ -1,12 +1,14 @@
 'use client';
 
 import { Button, Card } from '@salon/ui';
-import { AlertCircle, ArrowLeft, Building2, LogOut, RefreshCw, Scissors } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Building2, LogOut, RefreshCw } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, Suspense, useEffect } from 'react';
+import authStyles from '@/features/auth/auth-surface.module.css';
 import { PartnerAccessGate } from '@/features/auth/components/partner-access-gate';
 import { useSession } from '@/features/auth/session';
 import { shouldRedirectFromOnboarding, useActiveBusiness } from '@/features/business';
+import { Wordmark } from '@/features/marketplace/wordmark';
 
 function OnboardingShell({ children }: { children: ReactNode }) {
   const { partnerSession, logout } = useSession();
@@ -90,20 +92,17 @@ function OnboardingShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-surface">
+    <div className={authStyles.onboardingShell}>
       {/* Top minimal header */}
-      <header className="flex h-16 items-center justify-between bg-surface px-6 md:px-12">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-input bg-primary text-primary-foreground shadow-sm">
-            <Scissors className="h-4 w-4" strokeWidth={2.25} />
-          </span>
-          <span className="text-sm font-semibold tracking-tight text-primary">Salon Platform</span>
-          <span className="hidden sm:inline-block rounded-pill bg-gray-100 px-2 py-0.5 text-2xs font-medium text-muted-foreground uppercase tracking-wider">
-            {businesses.length > 0 ? 'New Business Setup' : 'Partner Setup'}
-          </span>
+      <header className={authStyles.onboardingHeader}>
+        <div>
+          <Wordmark href="/for-business" />
+          <p className={authStyles.eyebrow}>
+            {businesses.length > 0 ? 'New business setup' : 'Partner setup'}
+          </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className={authStyles.onboardingActions}>
           {businesses.length > 0 ? (
             <Button
               variant="ghost"

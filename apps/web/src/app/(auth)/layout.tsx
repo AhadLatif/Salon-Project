@@ -2,6 +2,8 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
+import { AuthHeader } from '@/features/auth/auth-shell';
+import authStyles from '@/features/auth/auth-surface.module.css';
 import { useSession } from '@/features/auth/session';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
@@ -25,10 +27,15 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
   // Exempt auth routes should render immediately without blocking
   if (isChoosePage) {
-    return <main className="min-h-[100dvh] w-full bg-surface">{children}</main>;
+    return <div className="min-h-[100dvh] w-full bg-surface">{children}</div>;
   }
   if (isInvitePage) {
-    return <main className="min-h-[100dvh] w-full bg-surface">{children}</main>;
+    return (
+      <div className={authStyles.shell}>
+        <AuthHeader href="/for-business" label="For business" />
+        <main>{children}</main>
+      </div>
+    );
   }
 
   // Prevent form flashing on /login or /register while session is checking or already authenticated

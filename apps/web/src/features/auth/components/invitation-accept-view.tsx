@@ -11,6 +11,7 @@ import {
   type InspectedInvitation,
   inspectInvitationRequest,
 } from '@/features/auth/api';
+import authStyles from '@/features/auth/auth-surface.module.css';
 import { useSession } from '@/features/auth/session';
 import { ExistingUserAcceptForm, NewUserAcceptForm } from './invitation-accept-forms';
 
@@ -74,8 +75,8 @@ export function InvitationAcceptView({
 
   if (loading) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-surface p-4">
-        <Card className="w-full max-w-md p-8 text-center space-y-4 rounded-card border-border shadow-sm">
+      <div className={authStyles.inviteCenter}>
+        <Card className={authStyles.invitePanel}>
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-faded border border-border animate-pulse">
             <Building2 className="h-6 w-6 text-muted-foreground animate-spin" />
           </div>
@@ -92,13 +93,13 @@ export function InvitationAcceptView({
 
   if (inspectError || !invitation) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-surface p-4">
-        <Card className="w-full max-w-md p-8 text-center space-y-6 rounded-card border-border shadow-sm">
+      <div className={authStyles.inviteCenter}>
+        <Card className={authStyles.invitePanel}>
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-danger-subtle text-danger">
             <AlertCircle className="h-7 w-7" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-primary">Invitation unavailable</h1>
+            <h1 className="mt-4 text-xl font-bold text-primary">Invitation unavailable</h1>
             <p className="text-sm text-muted-foreground">
               {inspectError || 'We were unable to load this invitation.'}
             </p>
@@ -126,23 +127,23 @@ export function InvitationAcceptView({
   );
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-surface p-4 sm:p-6 lg:p-8">
+    <div className={authStyles.inviteCenter}>
       <div className="w-full max-w-lg space-y-6">
         {/* Workspace Brand / Header */}
         <div className="text-center space-y-2">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-card bg-primary text-white shadow-md">
+          <div className={authStyles.inviteIcon}>
             <Building2 className="h-7 w-7" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">
             Join {invitation.businessName}
           </h1>
           <p className="text-sm text-muted-foreground">
-            You have been invited to join the team on Salon Platform.
+            You have been invited to join the team on Salon Ahat.
           </p>
         </div>
 
         {/* Invitation Summary Card */}
-        <Card className="p-5 rounded-card border-border bg-surface-faded/50 space-y-3.5 shadow-sm">
+        <Card className={authStyles.inviteSummary}>
           <div className="flex items-center justify-between text-xs sm:text-sm">
             <span className="text-muted-foreground flex items-center gap-1.5">
               <Mail className="h-4 w-4" />

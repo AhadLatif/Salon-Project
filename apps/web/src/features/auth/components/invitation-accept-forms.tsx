@@ -58,7 +58,7 @@ export function ExistingUserAcceptForm({
       <div className="space-y-1">
         <h2 className="text-base font-bold text-primary">Confirm your account</h2>
         <p className="text-xs text-muted-foreground">
-          Enter your current Salon Platform password to link your account to {businessName}.
+          Enter your current Salon Ahat password to link your account to {businessName}.
         </p>
       </div>
 

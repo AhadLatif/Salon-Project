@@ -21,8 +21,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Salon',
-    template: '%s · Salon',
+    default: 'Salon Ahat',
+    template: '%s — Salon Ahat',
   },
   description:
     'Appointment platform for salons and barbershops — discovery, booking and business operations.',

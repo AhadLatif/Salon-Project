@@ -1,0 +1,56 @@
+.shell {
+  composes: ahat from global;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--wash);
+}
+.header {
+  width: min(100% - 40px, 1280px);
+  margin-inline: auto;
+  padding: 18px 0;
+}
+.center {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 16px 20px 60px;
+}
+.card {
+  width: min(100%, 500px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  padding: clamp(20px, 6vw, 46px);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 15px;
+  border-radius: var(--ahat-field-radius);
+  background: var(--wash);
+  color: var(--plum);
+}
+.card h1 {
+  color: var(--ink);
+  font-size: clamp(25px, 5vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+.card p {
+  margin-top: 10px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.actions > * {
+  min-height: 44px;
+}

@@ -3,8 +3,8 @@ import { Suspense } from 'react';
 import { InvitePageClient } from './invite-client';
 
 export const metadata: Metadata = {
-  title: 'Accept Team Invitation · Salon Platform',
-  description: 'Accept your invitation to join a salon workspace on Salon Platform.',
+  title: 'Accept team invitation',
+  description: 'Accept your invitation to join a salon workspace on Salon Ahat.',
 };
 
 export default function InvitePage() {

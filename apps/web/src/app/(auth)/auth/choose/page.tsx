@@ -50,7 +50,7 @@ function ChooseRoleContent() {
   return (
     <div className={s.shell}>
       <AuthHeader />
-      <section className={s.choose} aria-labelledby="choose-account-title">
+      <main className={s.choose} aria-labelledby="choose-account-title">
         <div className={s.chooseIntro}>
           <SegmentedControl
             value={mode}
@@ -95,7 +95,7 @@ function ChooseRoleContent() {
             onSelect={handleSelectPartner}
           />
         </div>
-      </section>
+      </main>
     </div>
   );
 }

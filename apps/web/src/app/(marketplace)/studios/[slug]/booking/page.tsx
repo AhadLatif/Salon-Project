@@ -3,7 +3,7 @@ import { BookingPreview } from '@/features/marketplace/booking-preview';
 import { createPreviewDays, getPreviewService } from '@/features/marketplace/booking-preview-data';
 import { getStudio } from '@/features/marketplace/catalogue';
 
-export const metadata = { title: 'Booking preview | Salon Ahat' };
+export const metadata = { title: 'Booking preview' };
 
 type Props = {
   params: Promise<{ slug: string }>;

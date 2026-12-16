@@ -3,6 +3,7 @@
 import { Button } from '@salon/ui';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { useEffect } from 'react';
+import { PublicStatus } from '@/features/marketplace/public-status';
 
 export default function ErrorBoundary({
   error,
@@ -12,35 +13,21 @@ export default function ErrorBoundary({
   reset: () => void;
 }) {
   useEffect(() => {
-    // We could log this to an error reporting service
     console.error('App Error:', error);
   }, [error]);
 
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-gray-50 px-4">
-      <div className="flex max-w-md flex-col items-center space-y-8 text-center">
-        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-danger-subtle">
-          <AlertCircle className="h-10 w-10 text-danger" strokeWidth={1.5} />
-        </div>
-        <div className="space-y-3">
-          <h1 className="text-3xl font-semibold tracking-tight text-primary">
-            Something went wrong
-          </h1>
-          <p className="text-base text-muted-foreground">
-            We encountered an unexpected error. Please try again or contact support if the issue
-            persists.
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Button onClick={() => window.location.reload()} variant="outline" className="gap-2">
-            Reload Page
-          </Button>
-          <Button onClick={() => reset()} variant="default" className="gap-2">
-            <RefreshCw className="h-4 w-4" />
-            Try Again
-          </Button>
-        </div>
-      </div>
-    </div>
+    <PublicStatus
+      icon={<AlertCircle size={23} />}
+      title="Something went wrong"
+      message="The page couldn’t finish loading. Try again, or reload the page if the problem continues."
+    >
+      <Button onClick={() => reset()}>
+        <RefreshCw size={17} aria-hidden="true" /> Try again
+      </Button>
+      <Button onClick={() => window.location.reload()} variant="outline">
+        Reload page
+      </Button>
+    </PublicStatus>
   );
 }
