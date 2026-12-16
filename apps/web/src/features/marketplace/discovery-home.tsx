@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@salon/ui';
+import { useRef } from 'react';
+import { ActiveFilters } from './active-filters';
 import {
   emptyFilters,
   type Filters,
@@ -20,6 +22,7 @@ import { TreatmentDiscovery } from './treatment-discovery';
 export function DiscoveryHome() {
   const { section, setSection, filters, setFilters, saved, toggle, onlySaved, setOnlySaved } =
     useDiscovery();
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
   const studios = onlySaved
     ? previewStudios.filter((x) => saved.includes(x.slug))
     : filterStudios(previewStudios, section, filters);
@@ -40,6 +43,14 @@ export function DiscoveryHome() {
     setFilters(emptyFilters);
     setOnlySaved(false);
   }
+  function removeFilter(field: keyof Filters) {
+    setFilters({ ...filters, [field]: '' });
+    resultsHeading.current?.focus({ preventScroll: true });
+  }
+  function clearFilters() {
+    choose('Studios');
+    resultsHeading.current?.focus({ preventScroll: true });
+  }
   const shared = { saved, onSave: toggle };
   return (
     <div className={s.home}>
@@ -54,7 +65,9 @@ export function DiscoveryHome() {
       />
       <main id="studios" className={s.content}>
         <div className={s.heading}>
-          <h2>{title}</h2>
+          <h2 ref={resultsHeading} tabIndex={-1}>
+            {title}
+          </h2>
           {!onlySaved && !filtered && (
             <nav className={s.tabs} aria-label="Studio categories">
               {sections.map(({ name }) => (
@@ -77,12 +90,15 @@ export function DiscoveryHome() {
             : filtered
               ? `${studios.length} matching ${studios.length === 1 ? 'studio' : 'studios'}`
               : 'Sample studios · Booking isn’t available yet'}
-          {(filtered || onlySaved) && (
+          {onlySaved && (
             <button type="button" onClick={() => choose('Studios')}>
               Show all
             </button>
           )}
         </div>
+        {filtered && !onlySaved && (
+          <ActiveFilters value={filters} onRemove={removeFilter} onClear={clearFilters} />
+        )}
         {studios.length ? (
           <StudioGrid studios={studios} {...shared} />
         ) : (

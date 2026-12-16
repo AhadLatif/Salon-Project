@@ -1,9 +1,10 @@
 'use client';
 
-import { Button } from '@salon/ui';
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
-import { useId, useRef } from 'react';
+import { Star } from 'lucide-react';
+import { useId } from 'react';
 import s from './marketplace-content.module.css';
+import { ScrollControls } from './scroll-controls';
+import { useScrollRail } from './use-scroll-rail';
 
 type Testimonial = {
   title: string;
@@ -87,15 +88,7 @@ export function Testimonials({
 }) {
   const headingId = useId();
   const trackId = useId();
-  const track = useRef<HTMLUListElement>(null);
-
-  function scroll(direction: -1 | 1) {
-    const list = track.current;
-    const card = list?.firstElementChild;
-    if (!list || !card) return;
-    const gap = Number.parseFloat(getComputedStyle(list).columnGap) || 0;
-    list.scrollBy({ left: direction * (card.getBoundingClientRect().width + gap) });
-  }
+  const rail = useScrollRail<HTMLUListElement>();
 
   return (
     <section className={s.section} id={id} aria-labelledby={headingId}>
@@ -105,31 +98,23 @@ export function Testimonials({
           <p>{description}</p>
         </div>
         {reviews.length > 1 && (
-          <div className={s.reviewActions}>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              aria-label="Previous testimonials"
-              aria-controls={trackId}
-              onClick={() => scroll(-1)}
-            >
-              <ChevronLeft size={18} aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              aria-label="Next testimonials"
-              aria-controls={trackId}
-              onClick={() => scroll(1)}
-            >
-              <ChevronRight size={18} aria-hidden="true" />
-            </Button>
-          </div>
+          <ScrollControls
+            id={trackId}
+            previousLabel="Previous testimonials"
+            nextLabel="Next testimonials"
+            canGoBack={rail.canGoBack}
+            canGoForward={rail.canGoForward}
+            onMove={rail.move}
+          />
         )}
       </div>
-      <ul className={s.quoteTrack} id={trackId} aria-label={title} ref={track}>
+      <ul
+        className={s.quoteTrack}
+        id={trackId}
+        aria-label={title}
+        ref={rail.ref}
+        onScroll={rail.update}
+      >
         {reviews.map((review) => (
           <li key={review.title}>
             <TestimonialCard {...review} />

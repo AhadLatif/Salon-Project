@@ -22,15 +22,6 @@
   font-size: 14px;
   line-height: 1.5;
 }
-.reviewActions {
-  display: flex;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.reviewActions button {
-  width: 44px;
-  height: 44px;
-}
 .quoteTrack {
   display: grid;
   grid-auto-flow: column;
@@ -139,7 +130,7 @@
 .footerNav a {
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
+  min-height: 44px;
   color: var(--muted);
   font-size: 14px;
 }

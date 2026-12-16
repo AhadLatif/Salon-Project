@@ -155,6 +155,7 @@
   order: 1;
 }
 .note button {
+  min-height: 44px;
   text-decoration: underline;
   font-weight: 600;
 }
@@ -228,4 +229,42 @@
   .brand:hover svg {
     transform: rotate(60deg);
   }
+}
+
+.tabs button {
+  min-height: 44px;
+}
+.activeFilters,
+.activeFilters ul {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.activeFilters {
+  min-inline-size: 0;
+  margin-block: 6px 16px;
+}
+.activeFilters button {
+  min-height: 44px;
+  gap: 6px;
+}
+
+.activeFilters ul,
+.activeFilters li {
+  min-width: 0;
+  max-width: 100%;
+}
+.activeFilters button {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  text-align: start;
+}
+.activeFilters button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.activeFilters button svg {
+  flex-shrink: 0;
 }

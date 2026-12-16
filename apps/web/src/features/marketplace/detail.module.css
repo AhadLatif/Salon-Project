@@ -240,3 +240,18 @@
 .visitActions a {
   min-height: 44px;
 }
+
+.galleryControls {
+  display: none;
+}
+@media (max-width: 743px) {
+  .galleryControls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 8px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+}
