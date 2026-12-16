@@ -203,7 +203,7 @@ export function ServicesListView() {
       {/* 1. Top Header Bar (Mobile < md & Desktop ≥ md) */}
       <ServicesListHeader
         totalServices={allServices.length}
-        onOpenFilters={() => setIsFiltersOpen(true)}
+        isLoading={isLoading}
         onOpenAddCategory={() => setIsCategoryModalOpen(true)}
       />
 
@@ -228,7 +228,15 @@ export function ServicesListView() {
         />
 
         {/* Right Column: Service Offerings List */}
-        <div className="lg:col-span-8 xl:col-span-9 min-w-0 space-y-6">
+        <div className="lg:col-span-8 xl:col-span-9 min-w-0 space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-semibold text-primary">Services</h2>
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {isLoading
+                ? 'Loading services…'
+                : `${filteredServices.length} of ${allServices.length} shown`}
+            </p>
+          </div>
           {isLoading ? (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (

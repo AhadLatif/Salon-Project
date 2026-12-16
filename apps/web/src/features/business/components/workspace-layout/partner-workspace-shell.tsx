@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useMemo } from 'react';
 import { WorkspaceNavigationProvider } from '@/components/layout/workspace-navigation';
+import { useActiveBusiness } from '@/features/business/context';
 import { useMyPermissions } from '@/features/rbac';
 import { PartnerMobileBottomBar } from './partner-mobile-bottom-bar';
 import {
@@ -14,6 +15,8 @@ import {
 } from './partner-navigation.config';
 import { PartnerTopBar } from './partner-top-bar';
 import { Sidebar } from './sidebar';
+import s from './workspace-chrome.module.css';
+import './workspace-theme.css';
 
 interface PartnerWorkspaceShellProps {
   children: ReactNode;
@@ -21,6 +24,7 @@ interface PartnerWorkspaceShellProps {
 
 export function PartnerWorkspaceShell({ children }: PartnerWorkspaceShellProps) {
   const { data: myPermissions } = useMyPermissions();
+  const { activeBranch } = useActiveBusiness();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -39,10 +43,9 @@ export function PartnerWorkspaceShell({ children }: PartnerWorkspaceShellProps) 
 
   return (
     <WorkspaceNavigationProvider>
-      <div className="flex flex-col h-dvh w-full overflow-hidden bg-gray-50">
-        {/* 0. Top Global Bar (Hidden on mobile where mobile header is used) */}
-        <div className="hidden md:block shrink-0">
-          <PartnerTopBar />
+      <div data-partner-workspace className="flex flex-col h-dvh w-full overflow-hidden bg-gray-50">
+        <div className={pathname === '/partner/menu' ? 'hidden md:block shrink-0' : 'shrink-0'}>
+          <PartnerTopBar section={routeNavItem?.label} />
         </div>
 
         <div className="flex flex-1 min-h-0 w-full overflow-hidden">
@@ -55,6 +58,7 @@ export function PartnerWorkspaceShell({ children }: PartnerWorkspaceShellProps) 
             railTop={
               <div
                 className="flex h-10 w-10 items-center justify-center rounded-card border border-border bg-surface-faded text-primary shadow-sm interactive-press-icon"
+                data-partner-brand
                 title="Salon Workspace"
               >
                 <Store className="h-5 w-5 text-primary" />
@@ -80,7 +84,7 @@ export function PartnerWorkspaceShell({ children }: PartnerWorkspaceShellProps) 
           <div className="flex flex-1 flex-col h-full min-w-0 overflow-hidden relative z-0">
             {/* Pinned Viewport Main Content Scrollpane with bottom bar clearance on mobile */}
             {pathname.startsWith('/partner/calendar') ? (
-              <main className="flex-1 h-full overflow-hidden flex flex-col p-0 pb-16 md:pb-0">
+              <main className={`flex flex-1 h-full overflow-hidden flex-col ${s.calendarViewport}`}>
                 <div key={pathname} className="flex-1 h-full w-full flex flex-col min-w-0">
                   {children}
                 </div>
@@ -94,7 +98,7 @@ export function PartnerWorkspaceShell({ children }: PartnerWorkspaceShellProps) 
             )}
 
             {/* 3. Mobile 5-Tab Fixed Bottom Bar (< md:) */}
-            <PartnerMobileBottomBar />
+            <PartnerMobileBottomBar activeBranchId={activeBranch?.id} />
           </div>
         </div>
       </div>

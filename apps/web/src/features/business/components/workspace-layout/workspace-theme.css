@@ -1,0 +1,123 @@
+/* Workspace-specific roles. Do not remap the global primary: it is also used for headings. */
+:is([data-partner-workspace], body:has([data-partner-workspace])) {
+  --workspace-accent: var(--ahat-action);
+  --workspace-accent-hover: var(--ahat-action-hover);
+  --workspace-on-accent: var(--color-primary-foreground);
+  --workspace-tint: var(--ahat-tint);
+  --workspace-line: var(--ahat-border);
+  --workspace-focus: var(--ahat-rose);
+}
+
+[data-partner-workspace] {
+  --workspace-bottom-inset: env(safe-area-inset-bottom, 0px);
+  --workspace-bottom-nav-height: calc(64px + var(--workspace-bottom-inset));
+  background-color: var(--workspace-tint);
+}
+[data-partner-workspace] [data-partner-top-bar] {
+  box-shadow: inset 0 2px 0 var(--workspace-accent);
+  border-color: var(--workspace-line);
+}
+[data-partner-workspace] [data-partner-brand] {
+  background: var(--workspace-tint);
+  border-color: var(--workspace-line);
+  color: var(--workspace-accent);
+}
+[data-partner-workspace] [data-partner-brand] svg {
+  color: inherit;
+}
+[data-partner-workspace] :is(.sb-rail, .sb-panel) {
+  border-color: var(--workspace-line);
+}
+[data-partner-workspace] .sb-rail [data-route-active="true"] {
+  background: var(--workspace-accent);
+  color: var(--workspace-on-accent);
+}
+[data-partner-workspace] .sb-rail [data-panel-open="true"],
+[data-partner-workspace] .sb-panel-nav [aria-current="page"] {
+  background: var(--workspace-tint);
+  color: var(--workspace-accent);
+}
+
+/* The body guard includes Radix portals, without retaining styles on public routes. */
+:is([data-partner-workspace], body:has([data-partner-workspace]))
+  :is([data-ahat-button="default"], [data-partner-primary]) {
+  background-color: var(--workspace-accent);
+  border-color: var(--workspace-accent);
+  color: var(--workspace-on-accent);
+}
+:is([data-partner-workspace], body:has([data-partner-workspace]))
+  :is([data-ahat-button="default"], [data-partner-primary]):not(:disabled):hover {
+  background-color: var(--workspace-accent-hover);
+  border-color: var(--workspace-accent-hover);
+}
+:is([data-partner-workspace], body:has([data-partner-workspace]))
+  :is([data-ahat-button="outline"], [data-ahat-card]) {
+  border-color: var(--workspace-line);
+}
+:is([data-partner-workspace], body:has([data-partner-workspace]))
+  :is([data-ahat-button="outline"], [data-ahat-button="ghost"]):not(:disabled):hover {
+  background-color: var(--workspace-tint);
+}
+:is([data-partner-workspace], body:has([data-partner-workspace]))
+  :is([data-ahat-button],[data-ahat-input], [data-ahat-textarea], [data-partner-primary]):not([aria-invalid="true"]):focus-visible,
+[data-partner-workspace] :is(.sb-rail, .sb-panel-nav, [data-partner-mobile-nav]) :is(a,button):focus-visible {
+  outline: 2px solid var(--workspace-focus);
+  outline-offset: 2px;
+}
+:is([data-partner-workspace], body:has([data-partner-workspace]))
+  :is([data-ahat-input], [data-ahat-textarea]):not([aria-invalid="true"]) {
+  border-color: var(--workspace-line);
+}
+:is([data-partner-workspace], body:has([data-partner-workspace]))
+  :is([data-ahat-input], [data-ahat-textarea]):not([aria-invalid="true"]):focus-visible {
+  border-color: var(--workspace-accent);
+}
+
+[data-partner-service-picker] [data-partner-service-row] {
+  min-height: 54px;
+  padding-block: 8px;
+  border-color: var(--workspace-line);
+}
+[data-partner-service-picker] [data-partner-service-row]:is(:hover,:focus-visible) {
+  background: var(--workspace-tint);
+  border-color: var(--workspace-accent);
+}
+[data-partner-service-picker] [data-partner-service-row]:focus-visible {
+  outline: 2px solid var(--workspace-focus);
+  outline-offset: 2px;
+}
+[data-partner-service-picker] [data-partner-service-accent] {
+  background: var(--workspace-line);
+}
+[data-partner-service-picker] [data-partner-service-row]:is(:hover,:focus-visible)
+  [data-partner-service-accent],
+[data-partner-service-picker] [data-partner-service-price] {
+  color: var(--workspace-accent);
+}
+[data-partner-service-picker] [data-partner-service-row]:is(:hover,:focus-visible)
+  [data-partner-service-accent] {
+  background: var(--workspace-accent);
+}
+@media (max-width: 767px) {
+  [data-partner-service-picker] [data-partner-service-row] {
+    min-height: 58px;
+  }
+}
+
+[data-partner-workspace] .sb-panel-header {
+  background: var(--workspace-tint);
+  border-bottom: 1px solid var(--workspace-line);
+}
+[data-partner-workspace] .sb-panel-nav .sb-item[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--workspace-accent);
+}
+
+body:has([data-partner-workspace]) [data-workspace-section-nav] [aria-current="page"] {
+  background: var(--workspace-accent);
+  color: var(--workspace-on-accent);
+}
+body:has([data-partner-workspace]) [data-workspace-editor-header],
+body:has([data-partner-workspace]) [data-workspace-editor-actions] {
+  border-color: var(--workspace-line);
+  background: var(--workspace-tint);
+}

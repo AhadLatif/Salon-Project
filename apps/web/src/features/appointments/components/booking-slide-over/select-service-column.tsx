@@ -102,7 +102,10 @@ export function SelectServiceColumn({
   };
 
   return (
-    <div className="flex flex-col h-full w-full flex-1 bg-surface min-w-0 select-none">
+    <div
+      data-partner-service-picker
+      className="flex flex-col h-full w-full flex-1 bg-surface min-w-0 select-none"
+    >
       {/* 1. Add Client Section matching Fresha Image 3 */}
       {!isDualColumn && (
         <div className="p-4 border-b border-border bg-surface">
@@ -223,11 +226,15 @@ export function SelectServiceColumn({
                       key={service.id}
                       type="button"
                       onClick={() => onSelectService(service)}
+                      data-partner-service-row
                       className="w-full flex items-center justify-between p-3.5 rounded-card border border-border bg-surface hover:bg-surface-faded transition-colors cursor-pointer text-left shadow-sm group"
                     >
                       <div className="flex items-center min-w-0">
                         {/* Vertical Accent Indicator Bar matching Fresha Image 3 */}
-                        <div className="w-1 h-9 rounded-pill bg-primary mr-3 shrink-0" />
+                        <div
+                          className="w-1 h-9 rounded-pill bg-primary mr-3 shrink-0"
+                          data-partner-service-accent
+                        />
 
                         <div className="min-w-0">
                           <h5 className="truncate text-sm font-bold text-primary">
@@ -240,7 +247,10 @@ export function SelectServiceColumn({
                       </div>
 
                       {/* Price on Right matching Fresha Image 3 */}
-                      <span className="text-sm font-bold text-primary shrink-0 pl-3">
+                      <span
+                        className="text-sm font-bold text-primary shrink-0 pl-3"
+                        data-partner-service-price
+                      >
                         {formatAppointmentMoney(service.price, currency)}
                       </span>
                     </button>

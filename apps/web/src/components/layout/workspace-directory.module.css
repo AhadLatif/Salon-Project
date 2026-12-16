@@ -1,0 +1,62 @@
+.page {
+  display: grid;
+  gap: clamp(16px, 2.5vw, 24px);
+}
+.mobileBack {
+  display: flex;
+}
+.desktopBreadcrumb {
+  display: none;
+}
+.directory {
+  min-width: 0;
+  border: 1px solid var(--workspace-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.toolbar {
+  display: grid;
+  gap: 12px 20px;
+  align-items: center;
+  padding: clamp(12px, 2vw, 20px);
+  border-bottom: 1px solid var(--workspace-line);
+}
+.toolbar h2 {
+  font-size: 18px;
+  font-weight: 660;
+}
+.count {
+  margin-top: 3px;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+}
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.field {
+  flex: 1 1 180px;
+  min-width: 0;
+  position: relative;
+}
+.results {
+  min-width: 0;
+  padding: 10px;
+}
+@media (min-width: 768px) {
+  .mobileBack { display: none; }
+  .desktopBreadcrumb { display: block; }
+  .toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); }
+  .results { padding: 0; }
+  .results :global([data-ahat-card]) {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.toolbar > * { min-width: 0; }
+.results [role="alert"] { margin: 10px; }

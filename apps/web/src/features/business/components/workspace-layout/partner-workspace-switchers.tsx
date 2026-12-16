@@ -36,12 +36,13 @@ export function PartnerWorkspaceSwitchers({ density = 'topbar' }: PartnerWorkspa
   const isMobileDensity = density === 'mobile-header';
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div data-partner-switchers className="flex min-w-0 flex-wrap items-center gap-2">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             aria-label="Switch business workspace"
+            data-partner-switcher="workspace"
             className={cn(
               'inline-flex items-center gap-1.5 font-bold tracking-tight text-primary transition-colors duration-150 cursor-pointer',
               isMobileDensity
@@ -100,6 +101,7 @@ export function PartnerWorkspaceSwitchers({ density = 'topbar' }: PartnerWorkspa
             <button
               type="button"
               aria-label="Switch active branch location"
+              data-partner-switcher="location"
               className={cn(
                 'inline-flex items-center gap-1.5 border border-border text-xs font-semibold text-primary transition-colors duration-150 cursor-pointer',
                 isMobileDensity

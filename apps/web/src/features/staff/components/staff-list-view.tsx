@@ -170,11 +170,7 @@ export function StaffListView() {
 
   return (
     <div className="space-y-5">
-      <StaffListHeader
-        totalCount={filteredStaff.length}
-        canInviteStaff={canInviteStaff}
-        onOpenFilters={() => setIsFiltersOpen(true)}
-      />
+      <StaffListHeader totalCount={filteredStaff.length} canInviteStaff={canInviteStaff} />
 
       <StaffStatusTabs
         activeTab={statusTab}

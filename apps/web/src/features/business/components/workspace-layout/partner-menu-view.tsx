@@ -64,14 +64,14 @@ export function PartnerMenuView({
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5">
       {/* Top Bar matching mobile-05-more-menu-grid rhythm: switchers left, canonical account menu right */}
-      <header className="flex items-center justify-between gap-3">
+      <header className="flex items-center justify-between gap-3 md:hidden">
         <PartnerWorkspaceSwitchers density="mobile-header" />
         <PartnerAccountMenu triggerSize="touch" />
       </header>
 
       <div className="space-y-1 px-0.5">
         <h1 className="text-xl md:text-2xl font-bold tracking-tight text-primary text-balance">
-          Menu
+          Workspace menu
         </h1>
         {activeBusiness ? (
           <p className="text-xs text-muted-foreground text-pretty">

@@ -3,7 +3,7 @@
 import { Button, Input } from '@salon/ui';
 import {
   AlertCircle,
-  ExternalLink,
+  ArrowUpRight,
   Loader2,
   Plus,
   RotateCcw,
@@ -13,7 +13,9 @@ import {
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { WorkspaceBreadcrumbs } from '@/components/layout/workspace-breadcrumbs';
+import directory from '@/components/layout/workspace-directory.module.css';
 import { WorkspaceBackButton } from '@/components/layout/workspace-navigation';
+import { WorkspacePageHeader } from '@/components/layout/workspace-page-header';
 import {
   WORKSPACE_CONTENT_MAIN_CLASS,
   WorkspaceSidebarNav,
@@ -79,36 +81,35 @@ export function RolesListView() {
   }, [filteredRoles]);
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 animate-fade-in">
-      {/* 1. Mobile Top Header (< md:) */}
-      <div className="flex md:hidden items-center justify-between pb-1">
-        <div className="flex items-center gap-2">
-          <WorkspaceBackButton fallbackHref="/partner/menu" ariaLabel="Go back" />
-          <h1 className="text-xl font-bold tracking-tight text-primary">Permission roles</h1>
-        </div>
-
-        <Button
-          asChild
-          size="sm"
-          className="rounded-btn font-semibold text-xs h-8 px-3.5 gap-1 bg-primary text-primary-foreground hover:bg-gray-800 cursor-pointer"
-        >
-          <Link href="/partner/roles/new">
-            <span>Add</span>
-            <Plus className="h-3.5 w-3.5" />
-          </Link>
-        </Button>
-      </div>
-
-      {/* 2. Accessible Breadcrumbs (≥ md:) */}
-      <div className="hidden md:block">
-        <WorkspaceBreadcrumbs
-          items={[
-            { label: 'Dashboard', href: '/partner/dashboard' },
-            { label: 'Team members', href: '/partner/team' },
-            { label: 'Permission roles' },
-          ]}
-        />
-      </div>
+    <div className="space-y-6">
+      <WorkspacePageHeader
+        context="Team access"
+        title="Permission roles"
+        description="Choose what each role can see and do in the workspace."
+        navigation={
+          <>
+            <div className={directory.mobileBack}>
+              <WorkspaceBackButton fallbackHref="/partner/menu" ariaLabel="Go back" />
+            </div>
+            <div className={directory.desktopBreadcrumb}>
+              <WorkspaceBreadcrumbs
+                items={[
+                  { label: 'Dashboard', href: '/partner/dashboard' },
+                  { label: 'Team members', href: '/partner/team' },
+                  { label: 'Permission roles' },
+                ]}
+              />
+            </div>
+          </>
+        }
+        actions={
+          <Button asChild>
+            <Link href="/partner/roles/new">
+              <Plus size={17} aria-hidden="true" /> Add role
+            </Link>
+          </Button>
+        }
+      />
 
       {/* 3. Main 2-Column Split for Desktop (≥ lg:) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -128,17 +129,7 @@ export function RolesListView() {
                   className="flex items-center justify-between gap-2 min-h-[42px] rounded-md px-3.5 py-2.5 text-xs font-medium text-gray-600 hover:bg-surface-faded hover:text-primary transition-colors duration-150"
                 >
                   <span>Team members</span>
-                  <ExternalLink
-                    className="h-3.5 w-3.5 text-muted-foreground shrink-0"
-                    aria-hidden="true"
-                  />
-                </Link>
-                <Link
-                  href="/partner/team"
-                  className="flex items-center justify-between gap-2 min-h-[42px] rounded-md px-3.5 py-2.5 text-xs font-medium text-gray-600 hover:bg-surface-faded hover:text-primary transition-colors duration-150"
-                >
-                  <span>Scheduled shifts</span>
-                  <ExternalLink
+                  <ArrowUpRight
                     className="h-3.5 w-3.5 text-muted-foreground shrink-0"
                     aria-hidden="true"
                   />
@@ -150,54 +141,13 @@ export function RolesListView() {
 
         {/* Right Canvas: Permission Roles Header & Stacked Cards */}
         <div className={`${WORKSPACE_CONTENT_MAIN_CLASS} space-y-6`}>
-          {/* Mobile Subtitle (< md:) */}
-          <p className="text-xs text-muted-foreground md:hidden">
-            Choose what areas are accessible to each permission role.{' '}
-            <a
-              href="https://www.fresha.com/help-center/knowledge-base/team/100687-create-permission-roles"
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-primary underline underline-offset-2 hover:text-gray-700"
-            >
-              Read permission roles guide
-            </a>
-          </p>
-
-          {/* Desktop Title & Action Header (≥ md:) */}
-          <div className="hidden md:flex md:items-center md:justify-between gap-4 pb-2">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-primary">Permission roles</h1>
-              <p className="text-xs text-muted-foreground mt-1">
-                Choose what areas are accessible to each permission role.{' '}
-                <a
-                  href="https://www.fresha.com/help-center/knowledge-base/team/100687-create-permission-roles"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-primary underline underline-offset-2 hover:text-gray-700"
-                >
-                  Read permission roles guide
-                </a>
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                asChild
-                className="rounded-btn text-xs font-semibold h-9 px-4 gap-1.5 bg-primary text-primary-foreground hover:bg-gray-800 cursor-pointer shadow-sm"
-              >
-                <Link href="/partner/roles/new">
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Add</span>
-                </Link>
-              </Button>
-            </div>
-          </div>
-
           {/* Search Bar */}
           <div className="relative max-w-md">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
-              placeholder="Search permission roles…"
+              type="search"
+              aria-label="Search permission roles"
+              placeholder="Search permission roles"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9 h-10 text-xs rounded-input"

@@ -6,7 +6,9 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { type ComponentType, useMemo } from 'react';
 import { WorkspaceBreadcrumbs } from '@/components/layout/workspace-breadcrumbs';
+import directory from '@/components/layout/workspace-directory.module.css';
 import { WorkspaceBackButton } from '@/components/layout/workspace-navigation';
+import { WorkspacePageHeader } from '@/components/layout/workspace-page-header';
 import {
   WORKSPACE_CONTENT_MAIN_CLASS,
   WorkspaceMobileTabRail,
@@ -219,34 +221,26 @@ export function BusinessSettingsView({
   if (activeMode === 'hub') {
     return (
       <div className="mx-auto w-full max-w-4xl space-y-6">
-        {/* Mobile Top Header (< md:) */}
-        <div className="flex md:hidden items-center justify-between gap-2 pb-1">
-          <div className="flex items-center gap-2 min-w-0">
-            <WorkspaceBackButton fallbackHref="/partner/menu" ariaLabel="Go back" />
-            <h1 className="text-xl font-bold tracking-tight text-primary text-balance">
-              Workspace settings
-            </h1>
-          </div>
-        </div>
-
-        {/* Desktop Top Header (≥ md:) */}
-        <div className="hidden md:flex md:items-start md:justify-between gap-4 pb-1">
-          <div className="space-y-1.5">
-            <WorkspaceBreadcrumbs
-              items={[
-                { label: 'Dashboard', href: '/partner/dashboard' },
-                { label: 'Workspace settings' },
-              ]}
-            />
-            <h1 className="text-2xl font-bold tracking-tight text-primary text-balance">
-              Workspace settings
-            </h1>
-            <p className="text-xs text-muted-foreground text-pretty">
-              {activeBusiness?.name ? `${activeBusiness.name} · ` : ''}
-              Configure your business profile, personal details, and account security.
-            </p>
-          </div>
-        </div>
+        <WorkspacePageHeader
+          context={activeBusiness?.name ?? 'Workspace'}
+          title="Workspace settings"
+          description="Manage your business profile, personal details, and account security."
+          navigation={
+            <>
+              <div className={directory.mobileBack}>
+                <WorkspaceBackButton fallbackHref="/partner/menu" ariaLabel="Go back" />
+              </div>
+              <div className={directory.desktopBreadcrumb}>
+                <WorkspaceBreadcrumbs
+                  items={[
+                    { label: 'Dashboard', href: '/partner/dashboard' },
+                    { label: 'Workspace settings' },
+                  ]}
+                />
+              </div>
+            </>
+          }
+        />
 
         {isPermissionsLoading && !myPermissions ? (
           <div
@@ -280,43 +274,37 @@ export function BusinessSettingsView({
 
   return (
     <div className="space-y-6">
-      {/* 1. Mobile Top Header (< md:) */}
-      <div className="flex md:hidden items-center justify-between gap-2 pb-1">
-        <div className="flex items-center gap-2 min-w-0">
-          <Link
-            href="/partner/settings"
-            aria-label="Back to workspace settings"
-            className="inline-flex size-11 -ml-2 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-primary hover:bg-surface-faded transition-colors duration-150"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          </Link>
-          <h1 className="text-xl font-bold tracking-tight text-primary text-balance">
-            {activeTabDef?.label ?? 'Workspace settings'}
-          </h1>
-        </div>
-        {showReadOnlyBadge ? <Badge variant="secondary">Read-only access</Badge> : null}
-      </div>
-
-      {/* 2. Desktop Top Header (≥ md:) */}
-      <div className="hidden md:flex md:items-start md:justify-between gap-4 pb-2">
-        <div className="space-y-1.5">
-          <WorkspaceBreadcrumbs
-            items={[
-              { label: 'Dashboard', href: '/partner/dashboard' },
-              { label: 'Workspace settings', href: '/partner/settings' },
-              { label: activeTabDef?.label ?? 'Settings' },
-            ]}
-          />
-          <h1 className="text-2xl font-bold tracking-tight text-primary text-balance">
-            {activeTabDef?.label ?? 'Workspace settings'}
-          </h1>
-          <p className="text-xs text-muted-foreground text-pretty">
-            {activeTabDef?.description ??
-              'Configure your business profile, personal details, and account security.'}
-          </p>
-        </div>
-        {showReadOnlyBadge ? <Badge variant="secondary">Read-only access</Badge> : null}
-      </div>
+      <WorkspacePageHeader
+        context="Workspace settings"
+        title={activeTabDef?.label ?? 'Workspace settings'}
+        description={
+          activeTabDef?.description ??
+          'Manage your business profile, personal details, and account security.'
+        }
+        actions={
+          showReadOnlyBadge ? <Badge variant="secondary">Read-only access</Badge> : undefined
+        }
+        navigation={
+          <>
+            <div className={directory.mobileBack}>
+              <Button asChild variant="ghost" size="icon">
+                <Link href="/partner/settings" aria-label="Back to workspace settings">
+                  <ArrowLeft size={20} aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+            <div className={directory.desktopBreadcrumb}>
+              <WorkspaceBreadcrumbs
+                items={[
+                  { label: 'Dashboard', href: '/partner/dashboard' },
+                  { label: 'Workspace settings', href: '/partner/settings' },
+                  { label: activeTabDef?.label ?? 'Settings' },
+                ]}
+              />
+            </div>
+          </>
+        }
+      />
 
       {/* 3. Mobile & Tablet (< lg:) Horizontal Pills Rail */}
       <WorkspaceMobileTabRail

@@ -59,6 +59,7 @@ export function WorkspaceSidebarNav({
     <aside className={cn(WORKSPACE_SIDEBAR_ASIDE_CLASS, className)} aria-label={ariaLabel}>
       <nav
         aria-label={ariaLabel}
+        data-workspace-section-nav
         className="rounded-card border border-border bg-surface p-4 shadow-sm"
       >
         {visibleSections.map((section, idx) => (
@@ -171,19 +172,29 @@ export function WorkspaceMobileTabRail({
   className,
   trailingSlot,
 }: WorkspaceMobileTabRailProps) {
+  const railRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Map<string, HTMLAnchorElement | HTMLButtonElement>>(new Map());
   const visibleItems = items.filter((item) => !item.hidden);
 
   useEffect(() => {
     const el = itemRefs.current.get(activeId);
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
+    const rail = railRef.current;
+    if (!rail || !el || typeof rail.scrollTo !== 'function') return;
+    const track = rail.getBoundingClientRect();
+    const item = el.getBoundingClientRect();
+    rail.scrollTo({
+      left: rail.scrollLeft + item.left - track.left - (track.width - item.width) / 2,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
   }, [activeId]);
 
   return (
     <div className={cn('lg:hidden', className)}>
       <nav
+        ref={railRef}
+        data-workspace-section-nav
         aria-label={ariaLabel}
         className="flex items-center gap-2 overflow-x-auto py-1.5 px-1.5 -mx-1.5 scrollbar-none select-none"
       >
@@ -191,7 +202,7 @@ export function WorkspaceMobileTabRail({
           const isActive = item.id === activeId;
           const Icon = item.icon;
           const pillClasses = cn(
-            'inline-flex items-center gap-2 px-3.5 py-2 rounded-pill text-xs whitespace-nowrap shrink-0 select-none transition-colors duration-150',
+            'inline-flex min-h-11 items-center gap-2 px-3.5 py-2 rounded-pill text-xs whitespace-nowrap shrink-0 select-none transition-colors duration-150',
             isActive
               ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
               : 'font-medium bg-surface border border-border text-gray-600 hover:bg-surface-faded hover:text-primary',

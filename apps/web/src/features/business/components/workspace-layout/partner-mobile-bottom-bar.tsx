@@ -1,123 +1,81 @@
 'use client';
 
-import { CalendarDays, LayoutGrid, Plus, Smile, Tag } from 'lucide-react';
+import { CalendarDays, LayoutGrid, Plus, Tag, UsersRound } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCapability } from '@/features/rbac';
 import { isRouteActive } from './partner-navigation.config';
+import s from './workspace-chrome.module.css';
 
 interface PartnerMobileBottomBarProps {
   onNewAction?: () => void;
+  activeBranchId?: string;
 }
 
-export function PartnerMobileBottomBar({ onNewAction }: PartnerMobileBottomBarProps) {
+export function PartnerMobileBottomBar({
+  onNewAction,
+  activeBranchId,
+}: PartnerMobileBottomBarProps) {
   const pathname = usePathname();
   const router = useRouter();
-
   const { allowed: canViewCatalog } = useCapability('service.read');
   const { allowed: canViewClients } = useCapability('customer.read');
   const { allowed: canCreateAppointment } = useCapability('appointment.create');
 
-  const isCalendar = isRouteActive(pathname, '/partner/calendar');
-  const isCatalog = isRouteActive(pathname, '/partner/services');
-  const isClients = isRouteActive(pathname, '/partner/customers');
-  const isMenu = isRouteActive(pathname, '/partner/menu');
+  const left = [
+    { href: '/partner/calendar', label: 'Calendar', icon: CalendarDays },
+    ...(canViewCatalog ? [{ href: '/partner/services', label: 'Catalog', icon: Tag }] : []),
+  ];
+  const right = [
+    ...(canViewClients ? [{ href: '/partner/customers', label: 'Clients', icon: UsersRound }] : []),
+    { href: '/partner/menu', label: 'Menu', ariaLabel: 'More options menu', icon: LayoutGrid },
+  ];
 
   function handleCenterAction() {
     if (!canCreateAppointment) return;
     if (onNewAction) {
       onNewAction();
-    } else {
-      router.push('/partner/calendar?action=new');
+      return;
     }
+    const query = new URLSearchParams({ action: 'new' });
+    if (activeBranchId) query.set('bookingLocation', activeBranchId);
+    router.push(`/partner/calendar?${query}`);
+  }
+
+  function tab({ href, label, ariaLabel, icon: Icon }: (typeof right)[number]) {
+    return (
+      <Link
+        key={href}
+        href={href}
+        aria-label={ariaLabel ?? label}
+        aria-current={isRouteActive(pathname, href) ? 'page' : undefined}
+        className={s.mobileTab}
+      >
+        <span className={s.tabIcon}>
+          <Icon size={19} aria-hidden="true" />
+        </span>
+        <span>{label}</span>
+      </Link>
+    );
   }
 
   return (
-    <nav
-      aria-label="Mobile navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 min-h-16 border-t border-border bg-surface/95 backdrop-blur-md px-3 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom,0px))] flex items-center justify-between shadow-lg"
-    >
-      {/* 1. Calendar */}
-      <Link
-        href="/partner/calendar"
-        aria-label="Calendar"
-        aria-current={isCalendar ? 'page' : undefined}
-        className={`flex min-h-11 flex-1 flex-col items-center justify-center py-1 transition-colors interactive-press-icon ${
-          isCalendar ? 'text-primary' : 'text-muted-foreground hover:text-primary'
-        }`}
-      >
-        <CalendarDays className="h-5 w-5" aria-hidden="true" />
-        <span className={`text-2xs mt-0.5 ${isCalendar ? 'font-bold' : 'font-semibold'}`}>
-          Calendar
-        </span>
-      </Link>
-
-      {/* 2. Catalog */}
-      {canViewCatalog && (
-        <Link
-          href="/partner/services"
-          aria-label="Catalog"
-          aria-current={isCatalog ? 'page' : undefined}
-          className={`flex min-h-11 flex-1 flex-col items-center justify-center py-1 transition-colors interactive-press-icon ${
-            isCatalog ? 'text-primary' : 'text-muted-foreground hover:text-primary'
-          }`}
-        >
-          <Tag className="h-5 w-5" aria-hidden="true" />
-          <span className={`text-2xs mt-0.5 ${isCatalog ? 'font-bold' : 'font-semibold'}`}>
-            Catalog
-          </span>
-        </Link>
-      )}
-
-      {/* 3. Center Elevated Quick-Add Pill Button */}
+    <nav data-partner-mobile-nav aria-label="Mobile navigation" className={s.mobileBar}>
+      {left.map(tab)}
       {canCreateAppointment && (
-        <div className="flex-1 flex items-center justify-center -mt-5">
-          <button
-            type="button"
-            onClick={handleCenterAction}
-            aria-label="Create appointment or action"
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white shadow-md transition-transform duration-150 ease-out active:scale-95 hover:opacity-95 cursor-pointer"
-          >
-            <Plus className="h-6 w-6 stroke-[2.5]" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      {/* 4. Clients / CRM */}
-      {canViewClients && (
-        <Link
-          href="/partner/customers"
-          aria-label="Clients"
-          aria-current={isClients ? 'page' : undefined}
-          className={`flex min-h-11 flex-1 flex-col items-center justify-center py-1 transition-colors interactive-press-icon ${
-            isClients ? 'text-primary' : 'text-muted-foreground hover:text-primary'
-          }`}
+        <button
+          type="button"
+          onClick={handleCenterAction}
+          aria-label="New appointment"
+          className={s.mobileTab}
         >
-          <Smile className="h-5 w-5" aria-hidden="true" />
-          <span className={`text-2xs mt-0.5 ${isClients ? 'font-bold' : 'font-semibold'}`}>
-            Clients
+          <span data-partner-primary className={s.newIcon}>
+            <Plus size={21} aria-hidden="true" />
           </span>
-        </Link>
+          <span>New</span>
+        </button>
       )}
-
-      {/* 5. Menu / More -> /partner/menu */}
-      <Link
-        href="/partner/menu"
-        aria-label="More options menu"
-        aria-current={isMenu ? 'page' : undefined}
-        className={`flex min-h-11 flex-1 flex-col items-center justify-center py-1 transition-colors interactive-press-icon ${
-          isMenu ? 'text-primary' : 'text-muted-foreground hover:text-primary'
-        }`}
-      >
-        <span
-          className={`inline-flex items-center justify-center rounded-pill px-3 py-0.5 transition-colors duration-150 ${
-            isMenu ? 'bg-surface-faded' : ''
-          }`}
-        >
-          <LayoutGrid className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <span className={`text-2xs mt-0.5 ${isMenu ? 'font-bold' : 'font-semibold'}`}>Menu</span>
-      </Link>
+      {right.map(tab)}
     </nav>
   );
 }

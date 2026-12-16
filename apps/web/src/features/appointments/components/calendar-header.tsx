@@ -37,7 +37,6 @@ export function CalendarHeader({
   selectedStaffIds,
   onSelectStaffIds = () => {},
   onOpenViewsSheet = () => {},
-  userFullName = 'App Tester',
   truncatedInfo,
 }: CalendarHeaderProps) {
   const { allowed: canCreateBooking } = useCapability(appointmentAccess.createBooking);
@@ -104,14 +103,6 @@ export function CalendarHeader({
   const dateInputValue = toLocalCivilDateStr(currentDate);
   const isToday = toLocalCivilDateStr(currentDate) === toLocalCivilDateStr(new Date());
 
-  const userInitials = useMemo(() => {
-    const parts = userFullName.trim().split(' ');
-    if (parts.length >= 2) {
-      return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase();
-    }
-    return userFullName.slice(0, 2).toUpperCase();
-  }, [userFullName]);
-
   return (
     <div className="flex flex-col border-b border-border bg-surface shrink-0 select-none">
       {/* ======================================================== */}
@@ -129,14 +120,18 @@ export function CalendarHeader({
             <Menu className="h-5 w-5" />
           </button>
 
-          <button
-            type="button"
-            onClick={() => setIsDatePickerOpen((prev) => !prev)}
-            className="flex min-h-11 min-w-11 items-center gap-1.5 rounded-btn px-1.5 text-base font-bold text-primary hover:text-primary/80 transition-colors cursor-pointer"
-          >
-            <span className="truncate">{mobileDateTitle}</span>
-            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-          </button>
+          <h1 className="min-w-0">
+            <button
+              type="button"
+              aria-expanded={isDatePickerOpen}
+              aria-label={`Choose calendar date, current range: ${mobileDateTitle}`}
+              onClick={() => setIsDatePickerOpen((prev) => !prev)}
+              className="flex min-h-11 min-w-11 max-w-full items-center gap-1.5 rounded-btn px-1.5 text-base font-bold text-primary hover:text-primary/80 transition-colors cursor-pointer"
+            >
+              <span className="truncate">{mobileDateTitle}</span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </button>
+          </h1>
         </div>
 
         {/* Right: Add button and user initials */}
@@ -150,13 +145,9 @@ export function CalendarHeader({
               className="h-11 min-w-11 px-3 rounded-btn bg-primary text-primary-foreground text-xs font-semibold gap-1 shadow-sm hover:bg-gray-800 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>Add</span>
+              <span>Book</span>
             </Button>
           )}
-
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-faded border border-border text-2xs font-bold text-primary">
-            {userInitials}
-          </div>
         </div>
       </div>
 
@@ -182,9 +173,9 @@ export function CalendarHeader({
       {/* ======================================================== */}
       {/* 2. Desktop Header (≥ md:) Matching Fresha Desktop       */}
       {/* ======================================================== */}
-      <div className="hidden md:flex items-center justify-between px-6 py-3">
+      <div className="hidden md:flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 lg:px-6">
         {/* Left: Navigation Controls & Date Range Display */}
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           {/* Jump Controls */}
           <div className="flex items-center gap-1.5">
             <Button
@@ -221,10 +212,10 @@ export function CalendarHeader({
           </div>
 
           {/* Formatted Date Range Title */}
-          <h2 className="text-sm font-bold text-primary min-w-[180px] pl-1">{dateRangeDisplay}</h2>
+          <h1 className="text-sm font-bold text-primary pl-1">{dateRangeDisplay}</h1>
 
           {/* Date Picker Popover */}
-          <div className="w-44">
+          <div className="w-40 shrink-0">
             <DatePicker
               value={dateInputValue}
               onChange={(val) => {
@@ -242,7 +233,7 @@ export function CalendarHeader({
         </div>
 
         {/* Right: Team Selector, View Mode Dropdown & Add Button */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           {/* Team Filter Dropdown */}
           <CalendarTeamSelector
             staffMembers={staffMembers}
@@ -262,7 +253,7 @@ export function CalendarHeader({
               className="rounded-btn bg-primary text-primary-foreground shadow-sm hover:opacity-95 transition-opacity flex items-center gap-1.5 px-4 h-8 text-xs font-semibold cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              <span>Add</span>
+              <span>New appointment</span>
             </Button>
           )}
         </div>

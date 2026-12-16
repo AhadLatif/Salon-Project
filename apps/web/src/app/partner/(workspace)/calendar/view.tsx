@@ -4,7 +4,8 @@ import { Button } from '@salon/ui';
 import { addDays, addMonths } from 'date-fns';
 import { AlertCircle, Loader2, RefreshCw, Store } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { appointmentAccess } from '@/features/appointments/access';
 import { CalendarHeader } from '@/features/appointments/components/calendar-header';
@@ -266,6 +267,14 @@ function BusinessCalendar() {
       tabIndex={-1}
       className="flex flex-col flex-1 w-full h-full bg-surface overflow-hidden relative select-none animate-step-enter"
     >
+      <Suspense fallback={null}>
+        <CalendarQuickAddIntent
+          branchId={activeBranch?.id}
+          failed={Boolean(calendarError || servicesQuery.isError)}
+          ready={canCreateBooking && canOpenBooking}
+          onOpen={() => openBooking(filters.selectedDate)}
+        />
+      </Suspense>
       {/* 1. Unified Responsive Header (Desktop & Mobile) */}
       <CalendarHeader
         filters={effectiveFilters}
@@ -427,6 +436,82 @@ function BusinessCalendar() {
         setSelectedAppointment={setSelectedAppointment}
         activeBranchName={activeBranch?.name}
       />
+    </div>
+  );
+}
+
+function CalendarQuickAddIntent({
+  branchId,
+  failed,
+  ready,
+  onOpen,
+}: {
+  branchId?: string;
+  failed: boolean;
+  ready: boolean;
+  onOpen: () => void;
+}) {
+  const search = useSearchParams();
+  const router = useRouter();
+  const consumed = useRef(false);
+  const waited = useRef(false);
+  const requested = search.get('action') === 'new';
+  const requestedBranch = search.get('bookingLocation');
+  const changedLocation = Boolean(branchId && requestedBranch && requestedBranch !== branchId);
+
+  const dismiss = useCallback(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('action') !== 'new') return false;
+    consumed.current = true;
+    url.searchParams.delete('action');
+    url.searchParams.delete('bookingLocation');
+    router.replace(url.pathname + url.search + url.hash, { scroll: false });
+    return true;
+  }, [router]);
+
+  useEffect(() => {
+    if (!requested) {
+      consumed.current = false;
+      waited.current = false;
+      return;
+    }
+    if (consumed.current) return;
+    if (changedLocation) {
+      dismiss();
+      return;
+    }
+    if (!ready) {
+      waited.current = true;
+      return;
+    }
+    // Once loading has delayed the action, only an explicit Continue can open the drawer.
+    if (!waited.current && dismiss()) onOpen();
+  }, [requested, changedLocation, ready, dismiss, onOpen]);
+
+  if (!requested || changedLocation) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2">
+      <p className="min-w-0 flex-1 text-sm text-muted-foreground" role="status">
+        {ready
+          ? 'Ready to start a new appointment.'
+          : failed
+            ? 'Booking is unavailable. Check the calendar for details.'
+            : 'Loading booking options…'}
+      </p>
+      {ready && (
+        <Button
+          size="sm"
+          onClick={() => {
+            if (dismiss()) onOpen();
+          }}
+        >
+          Continue booking
+        </Button>
+      )}
+      <Button size="sm" variant="ghost" onClick={dismiss}>
+        Cancel
+      </Button>
     </div>
   );
 }

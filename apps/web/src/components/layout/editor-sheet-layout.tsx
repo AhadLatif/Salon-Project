@@ -143,6 +143,7 @@ export function EditorSheetLayout<T extends string = string>({
       <Sheet open={isOpen} onOpenChange={(open) => !open && requestClose('sheet')}>
         <SheetContent
           side="fullscreen"
+          data-workspace-editor
           hideCloseButton
           className="p-0 border-0 bg-surface flex flex-col h-full overflow-hidden"
         >
@@ -152,7 +153,10 @@ export function EditorSheetLayout<T extends string = string>({
           </SheetDescription>
 
           {/* 1. STICKY TOP HEADER BAR */}
-          <header className="bg-surface/95 backdrop-blur-md px-4 sm:px-8 py-3.5 sm:py-4 border-b border-border shrink-0 z-20">
+          <header
+            data-workspace-editor-header
+            className="bg-surface/95 backdrop-blur-md px-4 sm:px-8 py-3.5 sm:py-4 border-b border-border shrink-0 z-20"
+          >
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
                 <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-primary truncate">
@@ -167,10 +171,7 @@ export function EditorSheetLayout<T extends string = string>({
                   </Badge>
                 )}
                 {isReadOnly && (
-                  <Badge
-                    variant="muted"
-                    className="text-xs hidden sm:inline-flex capitalize shrink-0"
-                  >
+                  <Badge variant="muted" className="text-xs inline-flex capitalize shrink-0">
                     View only
                   </Badge>
                 )}
@@ -183,7 +184,7 @@ export function EditorSheetLayout<T extends string = string>({
                   disabled={isSubmitting}
                   onClick={() => requestClose('close-button')}
                   aria-label="Close"
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:text-primary hover:bg-surface-faded transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none interactive-press-icon"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:text-primary hover:bg-surface-faded transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none interactive-press-icon"
                 >
                   <X className="h-6 w-6 stroke-[2]" />
                 </button>
@@ -271,7 +272,10 @@ export function EditorSheetLayout<T extends string = string>({
 
           {/* 4. SHARED MOBILE & TABLET STICKY SAVE FOOTER (< lg:) — FE-07 */}
           {!isReadOnly && (
-            <footer className="lg:hidden shrink-0 border-t border-border bg-surface/95 backdrop-blur-md px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-20">
+            <footer
+              className="lg:hidden shrink-0 border-t border-border bg-surface/95 backdrop-blur-md px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-20"
+              data-workspace-editor-actions
+            >
               <Button
                 type="button"
                 onClick={onSubmit}
