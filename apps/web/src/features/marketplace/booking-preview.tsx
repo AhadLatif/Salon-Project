@@ -5,6 +5,7 @@ import { ArrowLeft, CheckCircle2, Info } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { SampleVisit } from './book-again-data';
+import { marketplaceTimeLabel } from './marketplace-locale';
 import s from './booking-preview.module.css';
 import type { PreviewDay } from './booking-preview-data';
 import { BookingPreviewSummary } from './booking-preview-summary';
@@ -22,7 +23,7 @@ export function BookingPreview({
   fromSaved,
   repeatVisit,
 }: {
-  studio: Pick<Studio, 'slug' | 'name' | 'area' | 'image' | 'startingPrice'>;
+  studio: Pick<Studio, 'slug' | 'name' | 'area' | 'city' | 'image' | 'menu'>;
   service: string;
   days: PreviewDay[];
   fromSaved: boolean;
@@ -103,7 +104,7 @@ export function BookingPreview({
               <>
                 {repeatVisit && (
                   <p className={s.repeatHint}>
-                    Last sample visit: {repeatVisit.dateLabel}, {repeatVisit.time} New York time.
+                    Last sample visit: {repeatVisit.dateLabel}, {repeatVisit.time} {marketplaceTimeLabel}.
                     Your service is already selected.
                   </p>
                 )}

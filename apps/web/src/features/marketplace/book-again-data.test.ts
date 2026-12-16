@@ -15,7 +15,7 @@ describe('sample repeat visits', () => {
     expect(getSampleRepeatVisit('sample-blowout', 'blush-nail-atelier', 'Gel Manicure')).toBeNull();
     expect(getSampleRepeatVisit('sample-blowout', 'luxe-hair-beauty', 'Full Balayage')).toBeNull();
     expect(
-      getSampleRepeatVisit(['sample-blowout'], 'luxe-hair-beauty', 'Signature Blowout'),
+      getSampleRepeatVisit(['sample-blowout'], 'luxe-hair-beauty', 'Haircut & Blow-Dry'),
     ).toBeNull();
   });
 });

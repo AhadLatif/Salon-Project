@@ -11,9 +11,9 @@ export const sampleVisits: readonly SampleVisit[] = [
   {
     id: 'sample-blowout',
     studioSlug: 'luxe-hair-beauty',
-    service: 'Signature Blowout',
+    service: 'Haircut & Blow-Dry',
     date: '2026-11-18',
-    dateLabel: 'November 18, 2026',
+    dateLabel: '18 November 2026',
     time: '11:00 AM',
   },
   {
@@ -21,7 +21,7 @@ export const sampleVisits: readonly SampleVisit[] = [
     studioSlug: 'blush-nail-atelier',
     service: 'Gel Manicure',
     date: '2026-11-04',
-    dateLabel: 'November 4, 2026',
+    dateLabel: '4 November 2026',
     time: '1:30 PM',
   },
 ];

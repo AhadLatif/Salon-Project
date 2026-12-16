@@ -2,6 +2,8 @@ import { Button, Input, ResponsiveSurface } from '@salon/ui';
 import { MapPin, Scissors, Search, Wallet } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { emptyFilters, type Filters, previewStudios } from './catalogue';
+import { formatPkr } from './marketplace-locale';
+import { budgetPresets, discoveryTreatments, supportedMarket } from './marketplace-settings';
 import s from './search.module.css';
 
 const fields = [
@@ -10,27 +12,27 @@ const fields = [
     label: 'Treatment',
     hint: 'All services',
     icon: Scissors,
-    options: ['Hair', 'Massage', 'Barber', 'Makeup', 'Nail', 'Facial', 'Lash'],
+    options: discoveryTreatments,
   },
   {
     key: 'area',
     label: 'Location',
-    hint: 'New York, NY',
+    hint: `${supportedMarket.city}, ${supportedMarket.country}`,
     icon: MapPin,
-    options: [...new Set(previewStudios.map((x) => x.area))],
+    options: [...new Set(previewStudios.map((studio) => studio.area))].sort(),
   },
   {
     key: 'budget',
     label: 'Budget',
-    hint: 'Any starting price',
+    hint: 'Any price',
     icon: Wallet,
-    options: ['35', '50', '65', '80'],
+    options: budgetPresets,
   },
 ] as const;
 type Field = keyof Filters;
 type Props = { value: Filters; onApply: (filters: Filters) => void };
 function format(key: Field, value: string) {
-  return key === 'budget' && value ? `Up to $${value}` : value;
+  return key === 'budget' && value ? `Up to ${formatPkr(Number(value))}` : value;
 }
 
 function SearchForm({ value, onApply, mobile = false }: Props & { mobile?: boolean }) {
@@ -89,9 +91,9 @@ function SearchForm({ value, onApply, mobile = false }: Props & { mobile?: boole
                   <Icon size={20} />
                   {format(key, option) ||
                     (key === 'area'
-                      ? 'All of New York'
+                      ? `All ${supportedMarket.city} areas`
                       : key === 'budget'
-                        ? 'Any starting price'
+                        ? 'Any price'
                         : 'All services')}
                 </button>
               ))}

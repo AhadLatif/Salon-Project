@@ -255,3 +255,37 @@
     font-size: 13px;
   }
 }
+
+.serviceInfo {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.serviceInfo small,
+.products p {
+  color: var(--muted);
+}
+.menuPrice {
+  flex: none;
+  white-space: nowrap;
+}
+.products {
+  margin-bottom: 48px;
+}
+.productList {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+  margin-top: 14px;
+  padding: 0;
+  list-style: none;
+}
+.productRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  padding: 12px 16px;
+}

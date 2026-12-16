@@ -1,3 +1,6 @@
+import { marketplaceTimeZone } from './marketplace-locale';
+import { sampleTimes } from './preview-booking-slots';
+
 export type PreviewDay = {
   key: string;
   weekday: string;
@@ -6,31 +9,20 @@ export type PreviewDay = {
   times: readonly string[];
 };
 
-const studioTimezone = 'America/New_York';
-const studioDate = new Intl.DateTimeFormat('en-US', {
-  timeZone: studioTimezone,
+const studioDate = new Intl.DateTimeFormat('en-PK', {
+  timeZone: marketplaceTimeZone,
   year: 'numeric',
   month: 'numeric',
   day: 'numeric',
 });
-const fullDate = new Intl.DateTimeFormat('en-US', {
+const fullDate = new Intl.DateTimeFormat('en-PK', {
   timeZone: 'UTC',
   weekday: 'long',
   month: 'long',
   day: 'numeric',
 });
-const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' });
-const dayOfMonth = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', day: 'numeric' });
-
-const sampleTimes = [
-  ['9:30 AM', '11:00 AM', '1:30 PM', '3:00 PM'],
-  ['10:00 AM', '12:30 PM', '2:00 PM'],
-  [],
-  ['9:30 AM', '12:00 PM', '4:00 PM'],
-  ['10:30 AM', '1:00 PM', '3:30 PM'],
-  ['11:00 AM', '2:30 PM'],
-  ['9:00 AM', '10:30 AM', '2:00 PM'],
-] as const;
+const weekday = new Intl.DateTimeFormat('en-PK', { timeZone: 'UTC', weekday: 'short' });
+const dayOfMonth = new Intl.DateTimeFormat('en-PK', { timeZone: 'UTC', day: 'numeric' });
 
 export function createPreviewDays(now = new Date()): PreviewDay[] {
   const parts = studioDate.formatToParts(now);
