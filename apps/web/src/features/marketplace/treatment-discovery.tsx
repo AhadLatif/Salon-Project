@@ -4,10 +4,14 @@ import { useId } from 'react';
 import s from './marketplace-content.module.css';
 
 const treatments = [
-  { label: 'Hair & styling', filter: 'Hair', image: '/discovery/styling.webp' },
-  { label: 'Nails', filter: 'Nail', image: '/discovery/nails.webp' },
-  { label: 'Massage & wellness', filter: 'Massage', image: '/discovery/wellness.webp' },
-  { label: 'Brows & lashes', filter: 'Brow', image: '/discovery/brows.webp' },
+  { label: 'Hair & styling', filter: 'Hair', image: '/discovery/lahore/treatment-hair.webp' },
+  { label: 'Nails', filter: 'Nail', image: '/discovery/lahore/treatment-nails.webp' },
+  {
+    label: 'Massage & wellness',
+    filter: 'Massage',
+    image: '/discovery/lahore/treatment-wellness.webp',
+  },
+  { label: 'Brows & lashes', filter: 'Brow', image: '/discovery/lahore/treatment-brows.webp' },
 ] as const;
 
 function TreatmentCard({

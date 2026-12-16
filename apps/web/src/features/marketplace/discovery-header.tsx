@@ -1,9 +1,9 @@
-import { supportedMarket } from './marketplace-settings';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AccountMenu } from './account-menu';
 import type { Filters, Section } from './catalogue';
 import s from './home.module.css';
+import { supportedMarket } from './marketplace-settings';
 import { SavedStudiosLink } from './saved-studios-link';
 import { DiscoverySearch } from './search';
 import { Wordmark } from './wordmark';
@@ -29,7 +29,13 @@ export function DiscoveryHeader({ filters, savedCount, onChoose, onApply }: Prop
         </div>
       </div>
       <div className={s.hero}>
-        <Image src="/salon-beauty.webp" alt="" fill sizes="100vw" priority />
+        <Image
+          src="/discovery/lahore/hero.webp"
+          alt=""
+          fill
+          sizes="(max-width: 743px) calc(100vw - 24px), (max-width: 1644px) 90vw, 1480px"
+          preload
+        />
         <h1>
           Beauty &amp; wellness
           <br />

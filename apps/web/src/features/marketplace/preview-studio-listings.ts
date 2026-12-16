@@ -9,7 +9,7 @@ export const studioListings: Omit<Studio, 'services' | 'startingPrice'>[] = [
     city: supportedMarket.city,
     area: 'Gulberg III',
     category: 'Hair & beauty',
-    image: '/discovery/loft.webp',
+    image: '/discovery/lahore/mehr-hair.webp',
     treatment: '/salon-hair.webp',
     description: 'A studio for everyday cuts, occasion styling, and dimensional colour.',
     menu: [
@@ -28,7 +28,7 @@ export const studioListings: Omit<Studio, 'services' | 'startingPrice'>[] = [
     city: supportedMarket.city,
     area: 'Model Town',
     category: 'Wellness',
-    image: '/salon-facial.webp',
+    image: '/discovery/lahore/seher-skin-lash.webp',
     treatment: '/discovery/brows.webp',
     description: 'A studio offering lash styling, facial care, and massage.',
     menu: [
@@ -46,7 +46,7 @@ export const studioListings: Omit<Studio, 'services' | 'startingPrice'>[] = [
     city: supportedMarket.city,
     area: 'Johar Town',
     category: 'Hair & beauty',
-    image: '/discovery/polish.webp',
+    image: '/discovery/lahore/gul-nails.webp',
     treatment: '/discovery/nails.webp',
     description: 'A nail studio for gel manicures, spa pedicures, and occasion nail art.',
     menu: [
@@ -64,7 +64,7 @@ export const studioListings: Omit<Studio, 'services' | 'startingPrice'>[] = [
     city: supportedMarket.city,
     area: 'Walton',
     category: 'Hair & beauty',
-    image: '/salon-barber.webp',
+    image: '/discovery/lahore/ustad-barber.webp',
     treatment: '/discovery/beard.webp',
     description: 'A barbershop for scissor cuts, fades, and classic beard grooming.',
     menu: [
@@ -82,7 +82,7 @@ export const studioListings: Omit<Studio, 'services' | 'startingPrice'>[] = [
     city: supportedMarket.city,
     area: 'Gulberg II',
     category: 'Wellness',
-    image: '/discovery/spa.webp',
+    image: '/discovery/lahore/sukoon-spa.webp',
     treatment: '/salon-auth-hero.jpg',
     description: 'A spa for massage, gentle body polish, and longer spa sessions.',
     menu: [
@@ -98,7 +98,7 @@ export const studioListings: Omit<Studio, 'services' | 'startingPrice'>[] = [
     city: supportedMarket.city,
     area: 'DHA Phase 5',
     category: 'Hair & beauty',
-    image: '/discovery/bridal.webp',
+    image: '/discovery/lahore/aaina-bridal.webp',
     treatment: '/salon-beauty.webp',
     description: 'A makeup studio for nikah, baraat, walima, and other wedding events.',
     menu: [
@@ -115,7 +115,7 @@ export const studioListings: Omit<Studio, 'services' | 'startingPrice'>[] = [
     city: supportedMarket.city,
     area: 'Wapda Town',
     category: 'Hair & beauty',
-    image: '/discovery/bob.webp',
+    image: '/discovery/lahore/rang-hair.webp',
     treatment: '/discovery/braid.webp',
     description: 'A hair lounge for hair colour, cuts, and event styling.',
     menu: [
@@ -133,7 +133,7 @@ export const studioListings: Omit<Studio, 'services' | 'startingPrice'>[] = [
     city: supportedMarket.city,
     area: 'Garden Town',
     category: 'Wellness',
-    image: '/girl-portrait-4.jpg',
+    image: '/discovery/lahore/roshan-skin.webp',
     treatment: '/girl-portrait-1.jpg',
     description: 'A skin studio for facials, face polish, and brow shaping.',
     menu: [
@@ -149,7 +149,7 @@ export const studioListings: Omit<Studio, 'services' | 'startingPrice'>[] = [
     city: supportedMarket.city,
     area: 'Township',
     category: 'Hair & beauty',
-    image: '/discovery/styling.webp',
+    image: '/discovery/lahore/zeenat-hair.webp',
     treatment: '/discovery/bob.webp',
     description: 'A salon for easy-to-maintain cuts, soft highlights, and quick trims.',
     menu: [
@@ -165,7 +165,7 @@ export const studioListings: Omit<Studio, 'services' | 'startingPrice'>[] = [
     city: supportedMarket.city,
     area: 'Bahria Town',
     category: 'Wellness',
-    image: '/discovery/brows.webp',
+    image: '/discovery/lahore/resham-brows.webp',
     treatment: '/salon-facial.webp',
     description: 'A brow and lash studio specialising in familiar threading and tinting services.',
     menu: [
@@ -181,7 +181,7 @@ export const studioListings: Omit<Studio, 'services' | 'startingPrice'>[] = [
     city: supportedMarket.city,
     area: 'DHA Phase 6',
     category: 'Wellness',
-    image: '/discovery/wellness.webp',
+    image: '/discovery/lahore/aaram-massage.webp',
     treatment: '/discovery/spa.webp',
     description: 'A wellness studio with short shoulder sessions and longer relaxation massages.',
     menu: [
@@ -197,7 +197,7 @@ export const studioListings: Omit<Studio, 'services' | 'startingPrice'>[] = [
     city: supportedMarket.city,
     area: 'Johar Town',
     category: 'Hair & beauty',
-    image: '/discovery/nails.webp',
+    image: '/discovery/lahore/champa-nails.webp',
     treatment: '/discovery/polish.webp',
     description: 'A nail room for express manicures, gel removal, and simple nail art.',
     menu: [
