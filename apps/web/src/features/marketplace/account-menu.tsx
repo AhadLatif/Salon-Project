@@ -1,5 +1,5 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { Menu as Bars, CircleUserRound } from 'lucide-react';
+import { CalendarDays, Menu as Bars, CircleUserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useSession } from '@/features/auth/session';
 import s from './home.module.css';
@@ -32,6 +32,12 @@ export function AccountMenu() {
               </Menu.Item>
             </>
           )}
+          <Menu.Item asChild>
+            <Link href="/my-bookings">
+              <CalendarDays size={18} aria-hidden="true" />
+              My bookings
+            </Link>
+          </Menu.Item>
           <Menu.Item asChild>
             <Link href="/for-business">Salon for Business</Link>
           </Menu.Item>
