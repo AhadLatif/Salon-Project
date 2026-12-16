@@ -35,6 +35,7 @@ export {
   DropdownMenuTrigger,
 } from './components/dropdown-menu';
 export { Input, type InputProps } from './components/input';
+export { ResponsiveSurface, type ResponsiveSurfaceProps } from './components/responsive-surface';
 export {
   SegmentedControl,
   type SegmentedControlOption,

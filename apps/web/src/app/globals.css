@@ -2,6 +2,7 @@
 @source "../../../../packages/ui/src/**/*.{js,ts,jsx,tsx}";
 
 @import "@salon/design-tokens/tokens.css";
+@import "@salon/ui/ahat.css";
 @import "./sidebar.css";
 
 :root {

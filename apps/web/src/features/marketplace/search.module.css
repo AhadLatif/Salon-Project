@@ -1,0 +1,197 @@
+.launch,
+.clear {
+  display: none;
+}
+.form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  border-radius: 22px;
+  background: white;
+  box-shadow: var(--float);
+  border: 1px solid var(--line);
+}
+.segment {
+  flex: 1;
+  min-width: 0;
+}
+.segment + .segment:before {
+  content: "";
+  position: absolute;
+  height: 30px;
+  top: 23px;
+  border-left: 1px solid var(--line);
+}
+.field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: center;
+  align-content: center;
+  text-align: left;
+  height: 60px;
+  width: 100%;
+  border-radius: 15px;
+  padding: 0 clamp(10px, 1.6vw, 24px);
+  font-size: 14px;
+}
+.field svg {
+  grid-row: span 2;
+  color: var(--plum);
+}
+.field strong {
+  font-weight: 600;
+}
+.field span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.field:hover,
+.segment[data-open="true"] .field {
+  background: var(--wash);
+}
+.actions .submit[data-ahat-button] {
+  height: 56px;
+  padding: 0 clamp(16px, 2vw, 32px);
+  font-size: 15px;
+  border-radius: 16px;
+}
+.options {
+  position: absolute;
+  top: 86px;
+  left: 0;
+  width: 400px;
+  max-height: min(450px, 42dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: white;
+  box-shadow: var(--float);
+  border-radius: 28px;
+  padding: 18px;
+  z-index: 4;
+}
+.segment:nth-child(2) .options {
+  left: calc(50% - 200px);
+}
+.segment:nth-child(3) .options {
+  left: auto;
+  right: 0;
+}
+.options button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.options input {
+  margin-bottom: 10px;
+}
+.options button:hover,
+.options button[aria-pressed="true"] {
+  background: #f5f5f5;
+}
+.mobile {
+  padding: 24px 16px 0;
+  background: #f6f6f6;
+}
+.mobile h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 8px 20px;
+}
+.mobile .field svg,
+.mobile .segment:before {
+  display: none;
+}
+.mobile .form {
+  padding: 0;
+  display: block;
+  height: auto;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.mobile .segment {
+  border: 0;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 3px 14px #0001;
+  margin-bottom: 12px;
+}
+.mobile .field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  height: 56px;
+  box-shadow: none;
+}
+.mobile .field strong {
+  font-size: 16px;
+}
+.mobile .options {
+  position: static;
+  max-height: 35dvh;
+  width: 100%;
+  padding: 0 16px 12px;
+  box-shadow: none;
+}
+.mobile .actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px max(16px, 13vw);
+  background: white;
+  margin: 0 -16px;
+}
+.mobile .clear {
+  display: block;
+  text-decoration: underline;
+  font-weight: 600;
+}
+@media (max-width: 743px) {
+  .desktop {
+    display: none;
+  }
+  .launch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 56px;
+    overflow: hidden;
+    white-space: nowrap;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 6px 20px #0002;
+    border: 1px solid #eee;
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+.launch {
+  color: var(--ink);
+}
+.options button:hover {
+  background: var(--wash);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desktop .options {
+    animation: appear 0.18s ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+}

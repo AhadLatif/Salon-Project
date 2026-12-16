@@ -1,0 +1,24 @@
+:root {
+  --ahat-ink: #241c23;
+  --ahat-plum: #50273e;
+  --ahat-rose: #a47891;
+  --ahat-action: var(--ahat-plum);
+  --ahat-action-hover: var(--ahat-ink);
+  --ahat-muted: #71696c;
+  --ahat-border: #e6e1e2;
+  --ahat-tint: #f6f2f3;
+  --ahat-card-radius: 18px;
+  --ahat-field-radius: 14px;
+  --ahat-shadow-sm: 0 2px 6px #2914200a, 0 1px 2px #29142008;
+  --ahat-shadow-card: 0 5px 18px #2914200d, 0 1px 4px #29142008;
+  --ahat-shadow-float: 0 12px 32px #2914201c, 0 2px 6px #2914200a;
+  --ahat-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ahat-fast: 160ms;
+  --ahat-enter: 240ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ahat-fast: 0s;
+    --ahat-enter: 0s;
+  }
+}

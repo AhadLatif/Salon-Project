@@ -1,0 +1,186 @@
+.ahat {
+  --ink: var(--ahat-ink);
+  --plum: var(--ahat-action);
+  --muted: var(--ahat-muted);
+  --line: var(--ahat-border);
+  --wash: var(--ahat-tint);
+  --round: var(--ahat-card-radius);
+  --float: var(--ahat-shadow-float);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), sans-serif;
+}
+.ahat :where(button, a) {
+  cursor: pointer;
+}
+.ahat :focus-visible {
+  outline: 3px solid var(--ahat-rose);
+  outline-offset: 3px;
+}
+.ahat :where(button, a) {
+  transition:
+    background-color var(--ahat-fast),
+    color var(--ahat-fast),
+    box-shadow var(--ahat-fast),
+    transform var(--ahat-fast);
+}
+.ahat [data-ahat-button] {
+  border-radius: 99px;
+  transition:
+    background-color var(--ahat-fast),
+    transform var(--ahat-fast),
+    box-shadow var(--ahat-fast);
+}
+.ahat [data-ahat-button="default"] {
+  background: var(--ahat-action);
+  color: white;
+  border-color: transparent;
+  box-shadow: var(--ahat-shadow-sm);
+}
+.ahat [data-ahat-button="default"]:hover {
+  background: var(--ahat-action-hover);
+  box-shadow: var(--ahat-shadow-card);
+}
+.ahat [data-ahat-button="outline"] {
+  border-color: var(--line);
+  color: var(--ink);
+  background: white;
+}
+.ahat [data-ahat-button="outline"]:hover,
+.ahat [data-ahat-button="ghost"]:hover {
+  background: var(--wash);
+}
+.ahat [data-ahat-button="outline"][aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+}
+.ahat [data-ahat-size="icon"] {
+  width: 44px;
+  height: 44px;
+}
+.ahat [data-ahat-input] {
+  height: 46px;
+  border-radius: var(--ahat-field-radius);
+  font-size: 16px;
+  color: var(--ink);
+}
+.ahat [data-ahat-input]:not([aria-invalid="true"]) {
+  border-color: var(--line);
+}
+.ahat [data-ahat-input]:focus-visible {
+  box-shadow: 0 0 0 4px var(--wash);
+  outline-width: 2px;
+}
+.ahat [data-ahat-card] {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  box-shadow: var(--ahat-shadow-card);
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ahat button:active {
+    transform: scale(0.98);
+  }
+  .ahat-lift {
+    transition:
+      box-shadow var(--ahat-enter),
+      transform var(--ahat-enter) var(--ahat-ease);
+  }
+  .ahat-lift:is(:hover, :focus-within) {
+    transform: translateY(-3px);
+    box-shadow: var(--ahat-shadow-float);
+  }
+  .ahat-fade {
+    animation: ahat-enter var(--ahat-enter) var(--ahat-ease);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ahat [data-ahat-button]:active {
+    transform: none;
+  }
+}
+.ahat-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(24 12 19 / 44%);
+  backdrop-filter: blur(3px);
+}
+.ahat-surface {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 61;
+  width: min(568px, calc(100vw - 48px));
+  height: fit-content;
+  border-radius: 32px;
+  background: white;
+
+  overflow: hidden;
+  box-shadow: var(--ahat-shadow-float);
+}
+.ahat-surface[data-wide="true"] {
+  width: min(940px, calc(100vw - 64px));
+}
+.ahat-body {
+  overflow: auto;
+  max-height: calc(100dvh - 80px);
+  overscroll-behavior: contain;
+}
+.ahat-close {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  z-index: 1;
+}
+.ahat-close:hover {
+  background: #eee;
+}
+.ahat-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 743px) {
+  .ahat-surface,
+  .ahat-surface[data-wide="true"] {
+    top: auto;
+    width: 100%;
+    border-radius: 28px 28px 0 0;
+  }
+  .ahat-body {
+    max-height: calc(100dvh - 14px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ahat-surface {
+    animation: ahat-enter var(--ahat-enter) cubic-bezier(0.2, 0, 0, 1);
+  }
+  @media (max-width: 743px) {
+    .ahat-surface {
+      animation-name: ahat-rise;
+    }
+  }
+  @keyframes ahat-rise {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes ahat-enter {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+}
