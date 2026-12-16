@@ -148,44 +148,102 @@
 .summary {
   overflow: hidden;
 }
+.summaryBody {
+  padding: clamp(16px, 3vw, 24px);
+}
+.summaryBody h2 {
+  font-size: 20px;
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+.summaryStudio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.summaryStudio > div:last-child {
+  min-width: 0;
+}
+.summaryStudio strong,
+.summaryStudio span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.summaryStudio strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+.summaryStudio span,
+.summaryDetails dt,
+.summaryTimezone,
+.summaryPrice {
+  color: var(--muted);
+  font-size: 13px;
+}
 .summaryImage {
   position: relative;
-  aspect-ratio: 16/6;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--ahat-field-radius);
   background: var(--wash);
 }
 .summaryImage img {
   object-fit: cover;
 }
-.summaryBody {
-  padding: clamp(16px, 3vw, 24px);
-}
-.summaryBody h2 {
-  font-size: 22px;
-  font-weight: 650;
-  margin-bottom: 12px;
-}
-.summaryBody dl {
+.summaryDetails {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  margin-top: 12px;
 }
-.summaryBody dl div {
-  display: grid;
-  grid-template-columns: max(58px, 24%) minmax(0, 1fr);
-  gap: 8px;
+.summaryDetails dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 3px;
+}
+.summaryDetails dd {
   font-size: 14px;
-}
-.summaryBody dt,
-.summaryBody p {
-  color: var(--muted);
-  font-size: 13px;
-}
-.summaryBody dd {
+  font-weight: 550;
   overflow-wrap: anywhere;
 }
-.summaryBody p {
-  margin-top: 14px;
+.summaryService {
+  grid-column: 1/-1;
+}
+.summaryWhen {
+  min-width: 0;
+  background: var(--wash);
+  padding: 8px;
+  border-radius: var(--ahat-field-radius);
+}
+.summaryDetails .summaryTimezone {
+  font-size: 11px;
+  font-weight: 400;
+}
+.summaryPrice {
+  margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
+  line-height: 1.5;
+}
+.mobileSelection {
+  display: none;
+}
+@media (max-width: 520px) {
+  .mobileSelection {
+    display: block;
+    color: var(--plum);
+    font-size: 13px;
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+  }
 }
 @media (min-width: 761px) {
   .columns {

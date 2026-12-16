@@ -7,6 +7,7 @@ import { previewStudios, type Studio } from './catalogue';
 import s from './detail.module.css';
 import { useDiscovery } from './discovery-state';
 import home from './home.module.css';
+import { SavedStudiosLink } from './saved-studios-link';
 import { ShareStudio } from './share-studio';
 import { StudioGallery } from './studio-gallery';
 import { StudioGrid } from './studio-grid';
@@ -16,9 +17,11 @@ import { Wordmark } from './wordmark';
 export function StudioDetail({
   studio,
   initialService,
+  fromSaved,
 }: {
   studio: Studio;
   initialService: string | null;
+  fromSaved: boolean;
 }) {
   const { saved, toggle } = useDiscovery();
   const selected = saved.includes(studio.slug);
@@ -32,15 +35,16 @@ export function StudioDetail({
           <Wordmark />
           <div className={home.account}>
             <Link href="/for-business">For Business</Link>
+            <SavedStudiosLink count={saved.length} />
             <AccountMenu />
           </div>
         </div>
       </header>
       <main className={`${s.page} ahat-fade`}>
         <div className={s.intro}>
-          <Link className={s.back} href="/#studios">
-            <ArrowLeft size={16} />
-            Back to studios
+          <Link className={s.back} href={fromSaved ? '/saved' : '/#studios'}>
+            <ArrowLeft size={16} aria-hidden="true" />
+            {fromSaved ? 'Back to saved studios' : 'Back to studios'}
           </Link>
           <div className={s.head}>
             <div>
@@ -75,6 +79,7 @@ export function StudioDetail({
           key={studio.slug + (initialService ?? '')}
           studio={studio}
           initialService={initialService}
+          fromSaved={fromSaved}
         />
         <section>
           <h2>Similar studios</h2>

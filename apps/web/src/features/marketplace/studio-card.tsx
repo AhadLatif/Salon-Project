@@ -4,12 +4,12 @@ import Link from 'next/link';
 import s from './cards.module.css';
 import type { Studio } from './catalogue';
 
-export type CardProps = { studio: Studio; saved: boolean; onSave: () => void };
-export function StudioCard({ studio, saved, onSave }: CardProps) {
+export type CardProps = { studio: Studio; saved: boolean; fromSaved?: boolean; onSave: () => void };
+export function StudioCard({ studio, saved, onSave, fromSaved = false }: CardProps) {
   const { name, area, startingPrice } = studio;
   return (
     <article className={s.card}>
-      <Link href={`/studios/${studio.slug}`} className={s.open}>
+      <Link href={`/studios/${studio.slug}${fromSaved ? '?from=saved' : ''}`} className={s.open}>
         <span className={`${s.photo} ahat-lift`}>
           <Image
             fill
@@ -27,7 +27,7 @@ export function StudioCard({ studio, saved, onSave }: CardProps) {
       <button
         type="button"
         className={s.save}
-        aria-label={`Save ${name}`}
+        aria-label={`${saved ? 'Unsave' : 'Save'} ${name}`}
         aria-pressed={saved}
         onClick={onSave}
       >

@@ -18,10 +18,12 @@ export function BookingPreview({
   studio,
   service,
   days,
+  fromSaved,
 }: {
   studio: Pick<Studio, 'slug' | 'name' | 'area' | 'image' | 'startingPrice'>;
   service: string;
   days: PreviewDay[];
+  fromSaved: boolean;
 }) {
   const [phase, setPhase] = useState<Phase>('schedule');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export function BookingPreview({
   const day = days.find(({ key }) => key === selectedDate);
   const time = selectedTime && day?.times.includes(selectedTime) ? selectedTime : null;
   const ready = day !== undefined && time !== null;
-  const studioHref = `/studios/${studio.slug}?service=${encodeURIComponent(service)}#studio-services-heading`;
+  const studioHref = `/studios/${studio.slug}?service=${encodeURIComponent(service)}${fromSaved ? '&from=saved' : ''}#studio-services-heading`;
 
   function goTo(next: Phase) {
     setPhase(next);
@@ -103,6 +105,11 @@ export function BookingPreview({
                   onTimeChange={setSelectedTime}
                 />
                 <div className={s.actions}>
+                  {day && (
+                    <p className={s.mobileSelection} role="status">
+                      {day.label} · {time ?? 'Choose a time'}
+                    </p>
+                  )}
                   <Button
                     type="button"
                     disabled={!ready}
@@ -148,7 +155,9 @@ export function BookingPreview({
                 </p>
                 <div className={s.actions}>
                   <Button asChild>
-                    <Link href="/#studios">Browse studios</Link>
+                    <Link href={fromSaved ? '/saved' : '/#studios'}>
+                      {fromSaved ? 'Back to saved studios' : 'Browse studios'}
+                    </Link>
                   </Button>
                 </div>
               </>

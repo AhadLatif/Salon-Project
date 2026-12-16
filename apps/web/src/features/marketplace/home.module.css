@@ -269,3 +269,84 @@
 .activeFilters button svg {
   flex-shrink: 0;
 }
+
+.savedNav {
+  position: relative;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--plum);
+}
+.savedNav[aria-current="page"] {
+  background: var(--wash);
+}
+.savedCount {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  min-height: 18px;
+  padding-inline: 3px;
+  border-radius: 999px;
+  background: var(--plum);
+  color: white;
+  font-size: 11px;
+}
+.savedPage {
+  max-width: 1480px;
+  margin-inline: auto;
+  padding-bottom: clamp(42px, 7vw, 84px);
+  display: grid;
+  gap: 14px;
+}
+.savedPage h1 {
+  font-size: clamp(30px, 5vw, 58px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+}
+.savedHelp,
+.savedEmpty p {
+  color: var(--muted);
+}
+.savedBack {
+  min-height: 44px;
+  width: fit-content;
+  gap: 7px;
+}
+.savedEmpty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: clamp(18px, 5vw, 42px);
+  background: var(--wash);
+}
+.savedEmpty h2 {
+  font-size: clamp(21px, 4vw, 29px);
+  font-weight: 650;
+}
+.savedEmpty a {
+  min-height: 44px;
+}
+.savedIcon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  background: white;
+  color: var(--plum);
+  border-radius: var(--ahat-field-radius);
+}
+@media (max-width: 743px) {
+  .account .savedNav {
+    display: flex;
+    padding-inline: 5px;
+  }
+  .savedNavLabel {
+    display: none;
+  }
+  .savedNav .savedCount {
+    position: absolute;
+    top: 1px;
+    inset-inline-end: 0;
+  }
+}

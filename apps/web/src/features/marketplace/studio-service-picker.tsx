@@ -9,9 +9,10 @@ import s from './detail.module.css';
 type Props = {
   studio: Pick<Studio, 'slug' | 'services' | 'startingPrice'>;
   initialService?: string | null;
+  fromSaved?: boolean;
 };
 
-export function StudioServicePicker({ studio, initialService = null }: Props) {
+export function StudioServicePicker({ studio, initialService = null, fromSaved = false }: Props) {
   const [selected, setSelected] = useState<string | null>(initialService);
 
   return (
@@ -44,7 +45,7 @@ export function StudioServicePicker({ studio, initialService = null }: Props) {
             <div className={s.visitActions}>
               <Button asChild>
                 <Link
-                  href={`/studios/${studio.slug}/booking?service=${encodeURIComponent(selected)}`}
+                  href={`/studios/${studio.slug}/booking?service=${encodeURIComponent(selected)}${fromSaved ? '&from=saved' : ''}`}
                 >
                   Choose date and time
                 </Link>

@@ -7,7 +7,7 @@ export const metadata = { title: 'Booking preview' };
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ service?: string | string[] }>;
+  searchParams: Promise<{ service?: string | string[]; from?: string | string[] }>;
 };
 
 export default async function StudioBookingPage({ params, searchParams }: Props) {
@@ -18,5 +18,12 @@ export default async function StudioBookingPage({ params, searchParams }: Props)
   const service = getPreviewService(studio.services, query.service);
   if (!service) redirect(`/studios/${studio.slug}#studio-services-heading`);
 
-  return <BookingPreview studio={studio} service={service} days={createPreviewDays()} />;
+  return (
+    <BookingPreview
+      studio={studio}
+      service={service}
+      days={createPreviewDays()}
+      fromSaved={query.from === 'saved'}
+    />
+  );
 }

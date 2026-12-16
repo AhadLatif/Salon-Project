@@ -4,7 +4,9 @@ import { getStudio } from '@/features/marketplace/catalogue';
 import { StudioDetail } from '@/features/marketplace/studio-detail';
 
 type Params = { params: Promise<{ slug: string }> };
-type Props = Params & { searchParams: Promise<{ service?: string | string[] }> };
+type Props = Params & {
+  searchParams: Promise<{ service?: string | string[]; from?: string | string[] }>;
+};
 export async function generateMetadata({ params }: Params) {
   const studio = getStudio((await params).slug);
   return {
@@ -14,10 +16,12 @@ export async function generateMetadata({ params }: Params) {
 export default async function StudioPage({ params, searchParams }: Props) {
   const studio = getStudio((await params).slug);
   if (!studio) notFound();
+  const query = await searchParams;
   return (
     <StudioDetail
       studio={studio}
-      initialService={getPreviewService(studio.services, (await searchParams).service)}
+      fromSaved={query.from === 'saved'}
+      initialService={getPreviewService(studio.services, query.service)}
     />
   );
 }

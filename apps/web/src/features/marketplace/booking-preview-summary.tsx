@@ -1,4 +1,5 @@
 import { Card } from '@salon/ui';
+import { CalendarDays, Clock3 } from 'lucide-react';
 import Image from 'next/image';
 import s from './booking-preview.module.css';
 import type { Studio } from './catalogue';
@@ -16,34 +17,39 @@ export function BookingPreviewSummary({
 }) {
   return (
     <Card className={s.summary}>
-      <div className={s.summaryImage}>
-        <Image src={studio.image} alt="" fill sizes="(max-width: 760px) 90vw, 350px" />
-      </div>
       <div className={s.summaryBody}>
         <h2>Your visit</h2>
-        <dl>
-          <div>
-            <dt>Studio</dt>
-            <dd>
-              {studio.name}, {studio.area}
-            </dd>
+        <div className={s.summaryStudio}>
+          <div className={s.summaryImage}>
+            <Image src={studio.image} alt="" fill sizes="64px" />
           </div>
           <div>
+            <strong>{studio.name}</strong>
+            <span>{studio.area}, New York</span>
+          </div>
+        </div>
+        <dl className={s.summaryDetails}>
+          <div className={s.summaryService}>
             <dt>Service</dt>
             <dd>{service}</dd>
           </div>
-          <div>
-            <dt>Date</dt>
+          <div className={s.summaryWhen}>
+            <dt>
+              <CalendarDays size={15} aria-hidden="true" /> Date
+            </dt>
             <dd>{date ?? 'Not selected'}</dd>
           </div>
-          <div>
-            <dt>Time</dt>
-            <dd>{time ? `${time} · New York time` : 'Not selected'}</dd>
+          <div className={s.summaryWhen}>
+            <dt>
+              <Clock3 size={15} aria-hidden="true" /> Time
+            </dt>
+            <dd>{time ?? 'Not selected'}</dd>
+            {time && <dd className={s.summaryTimezone}>New York time</dd>}
           </div>
         </dl>
-        <p>
-          Studio prices start at ${studio.startingPrice}. Exact service pricing isn’t available in
-          this preview.
+        <p className={s.summaryPrice}>
+          Studio prices start at ${studio.startingPrice}. This preview doesn’t show the exact
+          service price.
         </p>
       </div>
     </Card>
