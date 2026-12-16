@@ -7,8 +7,10 @@
   --ahat-muted: #71696c;
   --ahat-border: #e6e1e2;
   --ahat-tint: #f6f2f3;
-  --ahat-card-radius: 18px;
-  --ahat-field-radius: 14px;
+  --ahat-marketplace-hero: #51382e;
+  --ahat-marketplace-scrim: #251714;
+  --ahat-card-radius: var(--radius-card);
+  --ahat-field-radius: var(--radius-input);
   --ahat-shadow-sm: 0 2px 6px #2914200a, 0 1px 2px #29142008;
   --ahat-shadow-card: 0 5px 18px #2914200d, 0 1px 4px #29142008;
   --ahat-shadow-float: 0 12px 32px #2914201c, 0 2px 6px #2914200a;

@@ -26,7 +26,7 @@
   /* Typography */
   --color-text-primary: #0d0d0d;
   --color-text-secondary: #404040;
-  --color-text-muted: #767676;
+  --color-text-muted: #656565;
   --color-text-disabled: #a3a3a3;
 
   /* Borders & Dividers */
@@ -44,6 +44,17 @@
   --color-warning: #d97706;
   --color-warning-foreground: #ffffff;
   --color-warning-subtle: #fffbeb;
+
+  /* Service and category palette */
+  --service-color-1: #e11d48;
+  --service-color-2: #f97316;
+  --service-color-3: #eab308;
+  --service-color-4: #10b981;
+  --service-color-5: #06b6d4;
+  --service-color-6: #3b82f6;
+  --service-color-7: #8b5cf6;
+  --service-color-8: #ec4899;
+  --service-color-9: #64748b;
 
   /* Double-Ring Focus (WCAG 2.2 AA compliant on dark and light surfaces) */
   --color-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #0d0d0d;
