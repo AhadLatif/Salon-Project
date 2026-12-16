@@ -12,7 +12,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 const constitution = JSON.parse(
   readFileSync(join(ROOT, 'packages/frontend-config/design-constitution.json'), 'utf8'),
