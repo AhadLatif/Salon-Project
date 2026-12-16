@@ -8,8 +8,8 @@
   align-items: center;
   width: 100%;
   padding: 8px;
-  border-radius: 22px;
-  background: white;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
   box-shadow: var(--float);
   border: 1px solid var(--line);
 }
@@ -36,7 +36,7 @@
   text-align: left;
   height: 60px;
   width: 100%;
-  border-radius: 15px;
+  border-radius: var(--radius-input);
   padding: 0 clamp(10px, 1.6vw, 24px);
   font-size: 14px;
 }
@@ -62,7 +62,7 @@
   min-width: clamp(116px, 13vw, 180px);
   padding: 0 18px;
   font-size: 15px;
-  border-radius: 16px;
+  border-radius: var(--radius-btn);
 }
 .options {
   position: absolute;
@@ -72,9 +72,9 @@
   max-height: min(450px, 42dvh);
   overflow: auto;
   overscroll-behavior: contain;
-  background: white;
+  background: var(--color-surface);
   box-shadow: var(--float);
-  border-radius: 28px;
+  border-radius: var(--radius-modal);
   padding: 18px;
   z-index: 4;
 }
@@ -88,7 +88,7 @@
   gap: 16px;
   width: 100%;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-input);
   font-size: 14px;
 }
 .options input {
@@ -96,11 +96,11 @@
 }
 .options button:hover,
 .options button[aria-pressed="true"] {
-  background: #f5f5f5;
+  background: var(--wash);
 }
 .mobile {
   padding: 24px 16px 0;
-  background: #f6f6f6;
+  background: var(--color-surface-raised);
 }
 .mobile h2 {
   font-size: 20px;
@@ -121,9 +121,9 @@
 }
 .mobile .segment {
   border: 0;
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 3px 14px #0001;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--ahat-shadow-sm);
   margin-bottom: 12px;
 }
 .mobile .field {
@@ -152,7 +152,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  background: white;
+  background: var(--color-surface);
   margin: 0 -16px;
 }
 .mobile .actions .submit[data-ahat-button] {
@@ -178,10 +178,10 @@
     height: 56px;
     overflow: hidden;
     white-space: nowrap;
-    background: white;
-    border-radius: 16px;
-    box-shadow: 0 6px 20px #0002;
-    border: 1px solid #eee;
+    background: var(--color-surface);
+    border-radius: var(--radius-btn);
+    box-shadow: var(--ahat-shadow-card);
+    border: 1px solid var(--line);
     font-size: 14px;
     font-weight: 600;
   }
@@ -197,9 +197,6 @@
 }
 .launch > svg {
   flex-shrink: 0;
-}
-.options button:hover {
-  background: var(--wash);
 }
 @media (prefers-reduced-motion: no-preference) {
   .desktop .options {

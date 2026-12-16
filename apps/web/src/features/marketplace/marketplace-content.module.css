@@ -43,7 +43,7 @@
   padding: clamp(18px, 2.6vw, 30px);
   border: 1px solid var(--line);
   border-radius: var(--round);
-  background: white;
+  background: var(--color-surface);
   box-shadow: var(--ahat-shadow-sm);
 }
 .quote h3 {

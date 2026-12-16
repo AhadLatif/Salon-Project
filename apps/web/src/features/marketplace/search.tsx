@@ -1,6 +1,6 @@
 import { Button, Input, ResponsiveSurface } from '@salon/ui';
 import { MapPin, Scissors, Search, Wallet } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { emptyFilters, type Filters, previewStudios } from './catalogue';
 import { formatPkr } from './marketplace-locale';
 import { budgetPresets, discoveryTreatments, supportedMarket } from './marketplace-settings';
@@ -38,6 +38,7 @@ function format(key: Field, value: string) {
 function SearchForm({ value, onApply, mobile = false }: Props & { mobile?: boolean }) {
   const [draft, setDraft] = useState(value);
   const [active, setActive] = useState<Field | null>(mobile ? 'service' : null);
+  const fieldButtons = useRef<Partial<Record<Field, HTMLButtonElement>>>({});
   function submit(event: FormEvent) {
     event.preventDefault();
     setActive(null);
@@ -55,12 +56,20 @@ function SearchForm({ value, onApply, mobile = false }: Props & { mobile?: boole
         if (!mobile && !event.currentTarget.contains(event.relatedTarget)) setActive(null);
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && !mobile) setActive(null);
+        if (event.key === 'Escape' && !mobile && active) {
+          event.preventDefault();
+          fieldButtons.current[active]?.focus();
+          setActive(null);
+        }
       }}
     >
       {fields.map(({ key, label, hint, icon: Icon, options }) => (
         <div className={s.segment} key={key} data-open={active === key}>
           <button
+            ref={(node) => {
+              if (node) fieldButtons.current[key] = node;
+              else delete fieldButtons.current[key];
+            }}
             className={s.field}
             type="button"
             aria-expanded={active === key}

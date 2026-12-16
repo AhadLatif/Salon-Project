@@ -65,7 +65,7 @@
   position: absolute;
   right: 16px;
   bottom: 16px;
-  background: white;
+  background: var(--color-surface);
   display: grid;
   place-items: center;
   width: 40px;

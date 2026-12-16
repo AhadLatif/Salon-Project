@@ -46,7 +46,7 @@ export function SavedStudiosPage() {
         </h1>
         <p className={s.savedHelp} role="status">
           {studios.length
-            ? `${studios.length} ${studios.length === 1 ? 'studio' : 'studios'} saved for this preview visit.`
+            ? `${studios.length} ${studios.length === 1 ? 'studio' : 'studios'} saved in this browser.`
             : 'Keep the studios you want to come back to in one place.'}
         </p>
         {studios.length ? (
