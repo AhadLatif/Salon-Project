@@ -5,7 +5,7 @@ import {
   type Database,
 } from '@salon/database';
 import { handleUniqueConstraint } from '@salon/shared';
-import { and, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import type {
   CreateCustomerData,
   GetCustomersFilter,
@@ -219,6 +219,10 @@ export class CustomerRepository implements ICustomerRepository {
       conditions.push(eq(businessCustomers.status, filter.status));
     }
 
+    if (filter.marketingOptIn !== undefined) {
+      conditions.push(eq(businessCustomers.marketingOptIn, filter.marketingOptIn));
+    }
+
     if (filter.search && filter.search.trim().length > 0) {
       const term = `%${filter.search.trim()}%`;
       const searchCondition = or(
@@ -255,12 +259,20 @@ export class CustomerRepository implements ICustomerRepository {
       .where(whereClause);
 
     const total = totalResult ? Number(totalResult.count) : 0;
+    const firstName = sql`lower(${businessCustomers.firstName})`;
+    const lastName = sql`lower(coalesce(${businessCustomers.lastName}, ''))`;
+    const order = {
+      name_asc: [asc(firstName), asc(lastName), asc(businessCustomers.id)],
+      name_desc: [desc(firstName), desc(lastName), desc(businessCustomers.id)],
+      newest: [desc(businessCustomers.createdAt), desc(businessCustomers.id)],
+      oldest: [asc(businessCustomers.createdAt), asc(businessCustomers.id)],
+    }[filter.sortBy ?? 'newest'];
 
     const customers = await this.db
       .select()
       .from(businessCustomers)
       .where(whereClause)
-      .orderBy(desc(businessCustomers.createdAt))
+      .orderBy(...order)
       .limit(limit)
       .offset(offset);
 

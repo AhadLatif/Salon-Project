@@ -27,7 +27,7 @@ import { customerAccess } from '@/features/customers/access';
 import { CustomerCard } from '@/features/customers/components/customer-card';
 import { CustomerDetailDrawer } from '@/features/customers/components/customer-detail-drawer';
 import { CustomerEmptyState } from '@/features/customers/components/customer-empty-state';
-import { CustomerTable } from '@/features/customers/components/customer-table';
+import { CustomerPagination, CustomerTable } from '@/features/customers/components/customer-table';
 import {
   type CustomerFilterState,
   CustomersFiltersSheet,
@@ -63,35 +63,14 @@ export function CustomersView() {
     search: searchTerm.trim() || undefined,
     status: filters.status,
     tagId: filters.tagId,
+    marketingOptIn:
+      filters.marketingOptIn === 'all' ? undefined : filters.marketingOptIn === 'opted_in',
+    sortBy: filters.sortBy,
   });
 
-  const rawCustomers = data?.customers ?? [];
+  const customers = data?.customers ?? [];
   const total = data?.meta?.total ?? 0;
   const totalPages = data?.meta?.totalPages ?? 1;
-
-  // Client-side filtering & sorting for marketing consent and sort direction
-  const customers = useMemo(() => {
-    let list = [...rawCustomers];
-
-    if (filters.marketingOptIn === 'opted_in') {
-      list = list.filter((c) => c.marketingOptIn);
-    } else if (filters.marketingOptIn === 'opted_out') {
-      list = list.filter((c) => !c.marketingOptIn);
-    }
-
-    switch (filters.sortBy) {
-      case 'name_asc':
-        return list.sort((a, b) => a.firstName.localeCompare(b.firstName));
-      case 'name_desc':
-        return list.sort((a, b) => b.firstName.localeCompare(a.firstName));
-      case 'newest':
-        return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      case 'oldest':
-        return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-      default:
-        return list;
-    }
-  }, [rawCustomers, filters]);
 
   const isFiltered = Boolean(searchTerm.trim() || activeFiltersCount > 0);
 
@@ -285,13 +264,18 @@ export function CustomersView() {
             <CustomerTable
               customers={customers}
               isLoading={isLoading}
+              onSelectCustomer={(customer: Customer) => setSelectedCustomerId(customer.id)}
+            />
+          </div>
+          {!isLoading && !isError && (
+            <CustomerPagination
+              count={customers.length}
               page={page}
               totalPages={totalPages}
               total={total}
               onPageChange={setPage}
-              onSelectCustomer={(customer: Customer) => setSelectedCustomerId(customer.id)}
             />
-          </div>
+          )}
         </>
       )}
 

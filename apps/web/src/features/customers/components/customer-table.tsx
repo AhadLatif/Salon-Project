@@ -7,22 +7,10 @@ import type { Customer } from '../types';
 interface CustomerTableProps {
   customers: Customer[];
   isLoading: boolean;
-  page: number;
-  totalPages: number;
-  total: number;
-  onPageChange: (newPage: number) => void;
   onSelectCustomer: (customer: Customer) => void;
 }
 
-export function CustomerTable({
-  customers,
-  isLoading,
-  page,
-  totalPages,
-  total,
-  onPageChange,
-  onSelectCustomer,
-}: CustomerTableProps) {
+export function CustomerTable({ customers, isLoading, onSelectCustomer }: CustomerTableProps) {
   if (isLoading) {
     return (
       <Card className="overflow-hidden p-0 border-border">
@@ -172,40 +160,58 @@ export function CustomerTable({
           </table>
         </div>
       </Card>
-
-      {/* Pagination Controls */}
-      <div className="flex items-center justify-between px-2 text-xs text-muted-foreground">
-        <p>
-          Showing <span className="font-semibold text-primary">{customers.length}</span> of{' '}
-          <span className="font-semibold text-primary">{total}</span> clients
-        </p>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1 || isLoading}
-            onClick={() => onPageChange(page - 1)}
-            className="h-8 w-8 p-0 rounded-btn interactive-press-icon"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            <span className="sr-only">Previous page</span>
-          </Button>
-          <span className="px-2 font-medium text-primary">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages || isLoading}
-            onClick={() => onPageChange(page + 1)}
-            className="h-8 w-8 p-0 rounded-btn interactive-press-icon"
-          >
-            <ChevronRight className="h-4 w-4" />
-            <span className="sr-only">Next page</span>
-          </Button>
-        </div>
-      </div>
     </div>
+  );
+}
+
+export function CustomerPagination({
+  count,
+  page,
+  totalPages,
+  total,
+  onPageChange,
+}: {
+  count: number;
+  page: number;
+  totalPages: number;
+  total: number;
+  onPageChange: (newPage: number) => void;
+}) {
+  return (
+    <nav
+      aria-label="Customer pages"
+      className="flex items-center justify-between gap-2 px-2 text-xs text-muted-foreground"
+    >
+      <p>
+        Showing <span className="font-semibold text-primary">{count}</span> of{' '}
+        <span className="font-semibold text-primary">{total}</span> clients
+      </p>
+
+      <div className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={page <= 1}
+          onClick={() => onPageChange(page - 1)}
+          className="h-10 w-10 md:h-8 md:w-8 p-0 rounded-btn interactive-press-icon"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          <span className="sr-only">Previous page</span>
+        </Button>
+        <span className="px-2 font-medium text-primary">
+          {page} / {totalPages}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={page >= totalPages}
+          onClick={() => onPageChange(page + 1)}
+          className="h-10 w-10 md:h-8 md:w-8 p-0 rounded-btn interactive-press-icon"
+        >
+          <ChevronRight className="h-4 w-4" />
+          <span className="sr-only">Next page</span>
+        </Button>
+      </div>
+    </nav>
   );
 }

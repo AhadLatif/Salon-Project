@@ -5958,11 +5958,13 @@ export interface paths {
     get: {
       parameters: {
         query?: {
-          page?: number | null;
-          limit?: number | null;
+          page?: number;
+          limit?: number;
           search?: string;
           status?: 'active' | 'blocked' | 'archived';
           tagId?: string;
+          marketingOptIn?: 'true' | 'false';
+          sortBy?: 'name_asc' | 'name_desc' | 'newest' | 'oldest';
         };
         header?: never;
         path: {
