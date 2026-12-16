@@ -1,14 +1,93 @@
 import { describe, expect, it } from 'vitest';
+import type { Appointment } from '../types';
 import {
   CALENDAR_SLOT_HEIGHT_PX,
   CALENDAR_TOTAL_SLOTS,
   computeSelectedSlotBox,
   formatSlotTimeLabel,
+  layoutAppointmentsByColumn,
+  layoutAppointmentsByDay,
   resolveSlotFromOffsetY,
   setElementVerticalBounds,
 } from '../utils/calendar-grid-math';
 
+function appointment(
+  id: string,
+  start: string,
+  staffMemberId: string,
+  status: Appointment['status'] = 'confirmed',
+): Appointment {
+  const end = new Date(Date.parse(start) + 30 * 60 * 1000).toISOString();
+  return {
+    id,
+    businessId: 'salon',
+    branchId: 'branch',
+    businessCustomerId: null,
+    bookingChannel: 'walk_in',
+    status,
+    scheduledStartAt: start,
+    scheduledEndAt: end,
+    createdAt: start,
+    updatedAt: start,
+    segments: [
+      {
+        id: `${id}-segment`,
+        appointmentId: id,
+        serviceId: 'cut',
+        staffMemberId,
+        serviceName: 'Cut',
+        staffName: staffMemberId,
+        unitPrice: '35.00',
+        durationMinutes: 30,
+        startsAt: start,
+        endsAt: end,
+        sequence: 0,
+      },
+    ],
+  };
+}
+
 describe('calendar-grid-math', () => {
+  it('preserves overlapping lanes within each staff column and omits cancelled appointments', () => {
+    const start = '2026-12-16T14:00:00.000Z';
+    const columns = layoutAppointmentsByColumn(
+      [
+        appointment('one', start, 'Jess'),
+        appointment('two', start, 'Jess'),
+        appointment('three', start, 'Amal'),
+        appointment('cancelled', start, 'Jess', 'cancelled'),
+      ],
+      ({ segments }) => segments[0]?.staffMemberId,
+    );
+
+    expect(
+      columns
+        .get('Jess')
+        ?.map(({ item, columnIndex, totalColumns }) => [item.id, columnIndex, totalColumns]),
+    ).toEqual([
+      ['one', 0, 2],
+      ['two', 1, 2],
+    ]);
+    expect(columns.get('Amal')?.map(({ item, totalColumns }) => [item.id, totalColumns])).toEqual([
+      ['three', 1],
+    ]);
+  });
+
+  it('groups by branch date and applies the staff filter before laying out the day', () => {
+    const columns = layoutAppointmentsByDay(
+      [
+        appointment('late', '2026-12-17T03:30:00.000Z', 'Jess'),
+        appointment('unselected', '2026-12-17T03:30:00.000Z', 'Amal'),
+        appointment('next', '2026-12-17T15:00:00.000Z', 'Jess'),
+      ],
+      'America/New_York',
+      ['Jess'],
+    );
+
+    expect(columns.get('2026-12-16')?.map(({ item }) => item.id)).toEqual(['late']);
+    expect(columns.get('2026-12-17')?.map(({ item }) => item.id)).toEqual(['next']);
+  });
+
   describe('resolveSlotFromOffsetY', () => {
     it('maps offsetY = 0 to 07:00 (slot 0)', () => {
       const slot = resolveSlotFromOffsetY(0);

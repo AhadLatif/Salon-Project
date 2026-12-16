@@ -3,26 +3,57 @@
 import { Button } from '@salon/ui';
 import { addDays, addMonths } from 'date-fns';
 import { AlertCircle, Loader2, RefreshCw, Store } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { appointmentAccess } from '@/features/appointments/access';
+import { CalendarHeader } from '@/features/appointments/components/calendar-header';
+import { CalendarMobileDateRail } from '@/features/appointments/components/calendar-mobile-date-rail';
+import { CalendarOverlays } from '@/features/appointments/components/calendar-overlays';
+import { CalendarDayView } from '@/features/appointments/components/calendar-time-grid';
 import {
-  appointmentAccess,
-  Calendar3DayView,
-  CalendarDayView,
-  CalendarHeader,
-  CalendarMobileDateRail,
-  CalendarMonthView,
-  CalendarOverlays,
-  CalendarWeekView,
   useAppointments,
   useCalendarServices,
   useCalendarStaff,
-} from '@/features/appointments';
+} from '@/features/appointments/hooks';
 import type { Appointment, CalendarFilters, CalendarViewMode } from '@/features/appointments/types';
 import { useSession } from '@/features/auth/session';
 import { useActiveBusiness } from '@/features/business/context';
 import { useCapability } from '@/features/rbac';
 
+const Calendar3DayView = dynamic(
+  () =>
+    import('@/features/appointments/components/calendar-3day-view').then(
+      (module) => module.Calendar3DayView,
+    ),
+  { loading: CalendarLoading },
+);
+const CalendarWeekView = dynamic(
+  () =>
+    import('@/features/appointments/components/calendar-week-view').then(
+      (module) => module.CalendarWeekView,
+    ),
+  { loading: CalendarLoading },
+);
+const CalendarMonthView = dynamic(
+  () =>
+    import('@/features/appointments/components/calendar-month-view').then(
+      (module) => module.CalendarMonthView,
+    ),
+  { loading: CalendarLoading },
+);
+
+const emptyAppointments: Appointment[] = [];
+
 export function CalendarView() {
+  const { activeBusiness } = useActiveBusiness();
+  return <BusinessCalendar key={activeBusiness?.id} />;
+}
+
+function BusinessCalendar() {
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const quickActionsOpener = useRef<HTMLElement | null>(null);
+  const bookingOpener = useRef<HTMLElement | null>(null);
   const [filters, setFilters] = useState<CalendarFilters>({
     selectedDate: new Date(),
   });
@@ -47,10 +78,13 @@ export function CalendarView() {
   });
 
   // Modal / Drawer state
-  const [isNewModalOpen, setIsNewModalOpen] = useState(false);
-  const [initialSlotDate, setInitialSlotDate] = useState<Date | undefined>(undefined);
-  const [initialSlotStaffId, setInitialSlotStaffId] = useState<string | undefined>(undefined);
-  const [selectedSlot, setSelectedSlot] = useState<{
+  const [bookingDraft, setBookingDraft] = useState<{
+    branchId: string;
+    date: Date;
+    staffId?: string;
+    isOpen: boolean;
+  } | null>(null);
+  const [draftSlot, setSelectedSlot] = useState<{
     staffMemberId?: string;
     startTime: Date;
     durationMinutes?: number;
@@ -59,15 +93,26 @@ export function CalendarView() {
 
   // User session & Business context
   const { partnerSession } = useSession();
-  const { activeBranch, branches, isBranchesLoading } = useActiveBusiness();
+  const {
+    activeBranch,
+    branches,
+    isBranchesLoading,
+    isBranchesError,
+    isBranchesFetching,
+    refetchBranches,
+  } = useActiveBusiness();
+  const isDraftInActiveBranch = bookingDraft?.branchId === activeBranch?.id;
+  const selectedSlot = !bookingDraft || isDraftInActiveBranch ? draftSlot : null;
   const userFullName = partnerSession?.user?.fullName || 'Partner';
 
   const { allowed: canViewAllStaff } = useCapability(appointmentAccess.viewAllStaffCalendars);
   const { allowed: canCreateBooking } = useCapability(appointmentAccess.createBooking);
 
   // Queries
-  const { data: staffMembers = [] } = useCalendarStaff();
-  const { data: services = [] } = useCalendarServices();
+  const staffQuery = useCalendarStaff();
+  const servicesQuery = useCalendarServices();
+  const staffMembers = staffQuery.data ?? [];
+  const services = servicesQuery.data ?? [];
 
   // Identify logged in staff member
   const currentUserStaff = useMemo(() => {
@@ -114,11 +159,21 @@ export function CalendarView() {
     data: appointmentsData,
     isLoading: isLoadingAppointments,
     isError,
-    error,
+    isFetching: isFetchingAppointments,
     refetch,
   } = useAppointments(effectiveFilters, viewMode);
 
-  const appointments = appointmentsData?.appointments || [];
+  const appointments = appointmentsData?.appointments ?? emptyAppointments;
+  const calendarError = isBranchesError
+    ? { label: 'locations', isFetching: isBranchesFetching, retry: refetchBranches }
+    : staffQuery.isError
+      ? { label: 'team members', isFetching: staffQuery.isFetching, retry: staffQuery.refetch }
+      : isError
+        ? { label: 'appointments', isFetching: isFetchingAppointments, retry: refetch }
+        : null;
+  const canOpenBooking = Boolean(
+    activeBranch && !calendarError && staffQuery.isSuccess && servicesQuery.isSuccess,
+  );
 
   const handleFilterChange = (updates: Partial<CalendarFilters>) => {
     setFilters((prev) => ({ ...prev, ...updates }));
@@ -143,8 +198,9 @@ export function CalendarView() {
     startTime: Date,
     position?: { x: number; y: number },
   ) => {
-    if (!canCreateBooking) return;
-    setSelectedSlot({ staffMemberId, startTime, durationMinutes: 30 });
+    if (!canCreateBooking || !canOpenBooking) return;
+    quickActionsOpener.current = focusedCalendarControl();
+    if (!bookingDraft) setSelectedSlot({ staffMemberId, startTime, durationMinutes: 30 });
     setQuickActions({
       open: true,
       date: startTime,
@@ -154,6 +210,7 @@ export function CalendarView() {
   };
 
   const handleMonthCellClick = (date: Date, position?: { x: number; y: number }) => {
+    quickActionsOpener.current = focusedCalendarControl();
     setQuickActions({
       open: true,
       date,
@@ -162,14 +219,32 @@ export function CalendarView() {
     });
   };
 
-  // Quick Action: Add appointment
-  const handleAddAppointmentFromQuickAction = (date: Date, staffId?: string) => {
-    if (!canCreateBooking) return;
-    setQuickActions({ open: false, date: null, staffId: undefined, position: null });
-    setInitialSlotDate(date);
-    setInitialSlotStaffId(staffId);
+  const openBooking = (date: Date, staffId?: string, opener = focusedCalendarControl()) => {
+    if (!canCreateBooking || !canOpenBooking || !activeBranch) return;
+    if (bookingDraft) {
+      if (!isDraftInActiveBranch) {
+        toast.info('Switch back to the draft’s location to resume it, or discard the draft.');
+        return;
+      }
+      bookingOpener.current = opener;
+      setBookingDraft({ ...bookingDraft, isOpen: true });
+      return;
+    }
     setSelectedSlot({ staffMemberId: staffId, startTime: date, durationMinutes: 30 });
-    setIsNewModalOpen(true);
+    bookingOpener.current = opener;
+    setBookingDraft({ branchId: activeBranch.id, date, staffId, isOpen: true });
+  };
+
+  const restoreFocus = (opener: HTMLElement | null) => {
+    const target =
+      opener?.isConnected && opener.getClientRects().length ? opener : calendarRef.current;
+    target?.focus({ preventScroll: true });
+  };
+
+  const closeQuickActions = (restore = true) => {
+    setQuickActions({ open: false, date: null });
+    const opener = quickActionsOpener.current;
+    if (restore) requestAnimationFrame(() => restoreFocus(opener));
   };
 
   // Quick Action: Switch view (e.g. Day view from Month view)
@@ -177,29 +252,28 @@ export function CalendarView() {
     setQuickActions({ open: false, date: null, staffId: undefined, position: null });
     setViewMode(mode);
     setFilters((prev) => ({ ...prev, selectedDate: date }));
+    restoreFocus(null);
   };
 
-  const handleAppointmentClick = (appointment: Appointment) => {
-    setSelectedAppointment(appointment);
-  };
-
-  const handleOpenNewAppointment = () => {
-    if (!canCreateBooking) return;
-    setInitialSlotDate(filters.selectedDate);
-    setInitialSlotStaffId(undefined);
-    setSelectedSlot({ startTime: filters.selectedDate, durationMinutes: 30 });
-    setIsNewModalOpen(true);
+  const closeBooking = () => {
+    setBookingDraft(null);
+    setSelectedSlot(null);
   };
 
   return (
-    <div className="flex flex-col flex-1 w-full h-full bg-surface overflow-hidden relative select-none animate-step-enter">
+    <div
+      ref={calendarRef}
+      tabIndex={-1}
+      className="flex flex-col flex-1 w-full h-full bg-surface overflow-hidden relative select-none animate-step-enter"
+    >
       {/* 1. Unified Responsive Header (Desktop & Mobile) */}
       <CalendarHeader
         filters={effectiveFilters}
         viewMode={viewMode}
         onFilterChange={handleFilterChange}
         onViewModeChange={setViewMode}
-        onNewAppointment={handleOpenNewAppointment}
+        onNewAppointment={() => openBooking(filters.selectedDate)}
+        bookingDisabled={!canOpenBooking}
         staffMembers={effectiveStaffMembers}
         selectedStaffIds={selectedStaffIds}
         onSelectStaffIds={setSelectedStaffIds}
@@ -220,7 +294,13 @@ export function CalendarView() {
       />
 
       {/* 3. Main Calendar Content Area */}
-      {!isBranchesLoading && branches.length === 0 ? (
+      {calendarError ? (
+        <CalendarLoadError
+          label={calendarError.label}
+          isFetching={calendarError.isFetching}
+          retry={calendarError.retry}
+        />
+      ) : !isBranchesLoading && branches.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center p-8 text-center bg-surface">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-faded text-muted-foreground mb-3">
             <Store className="h-6 w-6" />
@@ -230,46 +310,37 @@ export function CalendarView() {
             This salon does not have any active branch locations set up yet.
           </p>
         </div>
-      ) : isError ? (
-        <div className="flex flex-1 flex-col items-center justify-center p-8 text-center bg-surface">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-danger-subtle text-danger mb-3">
-            <AlertCircle className="h-6 w-6" />
-          </div>
-          <h3 className="text-sm font-bold text-primary">Failed to load calendar schedule</h3>
-          <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-            {(error as Error)?.message || 'An error occurred while fetching appointments.'}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            className="mt-4 rounded-btn text-xs font-semibold gap-1.5 cursor-pointer"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>Try again</span>
-          </Button>
-        </div>
-      ) : isBranchesLoading || !activeBranch?.id || (isLoadingAppointments && !appointmentsData) ? (
-        <div className="flex flex-1 items-center justify-center p-8 bg-surface">
-          <div className="flex flex-col items-center gap-2.5">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            <span className="text-xs font-semibold text-muted-foreground">
-              Loading calendar schedule...
-            </span>
-          </div>
-        </div>
+      ) : isBranchesLoading ||
+        staffQuery.isLoading ||
+        !activeBranch?.id ||
+        (isLoadingAppointments && !appointmentsData) ? (
+        <CalendarLoading />
       ) : (
         <div className="flex-1 w-full h-full flex flex-row overflow-hidden relative">
           {/* Calendar Views Area */}
           <div className="flex-1 h-full min-w-0 overflow-hidden flex flex-col relative">
+            {servicesQuery.isLoading && canCreateBooking && (
+              <p
+                role="status"
+                className="shrink-0 border-b border-border p-3 text-xs text-muted-foreground"
+              >
+                Loading booking services…
+              </p>
+            )}
+            {servicesQuery.isError && canCreateBooking && (
+              <CalendarLoadError
+                label="booking services"
+                isFetching={servicesQuery.isFetching}
+                retry={servicesQuery.refetch}
+              />
+            )}
             {viewMode === 'day' && (
               <CalendarDayView
                 selectedDate={filters.selectedDate}
                 staffMembers={effectiveStaffMembers}
                 appointments={appointments}
                 selectedStaffIds={selectedStaffIds}
-                onAppointmentClick={handleAppointmentClick}
+                onAppointmentClick={setSelectedAppointment}
                 onSlotClick={handleSlotClick}
                 selectedSlot={selectedSlot}
                 onSwipeLeft={handleNext}
@@ -284,7 +355,7 @@ export function CalendarView() {
                 appointments={appointments}
                 selectedStaffIds={selectedStaffIds}
                 onSelectStaffIds={setSelectedStaffIds}
-                onAppointmentClick={handleAppointmentClick}
+                onAppointmentClick={setSelectedAppointment}
                 onSlotClick={handleSlotClick}
                 selectedSlot={selectedSlot}
                 onSwipeLeft={handleNext}
@@ -299,7 +370,7 @@ export function CalendarView() {
                 appointments={appointments}
                 selectedStaffIds={selectedStaffIds}
                 onSelectStaffIds={setSelectedStaffIds}
-                onAppointmentClick={handleAppointmentClick}
+                onAppointmentClick={setSelectedAppointment}
                 onSlotClick={handleSlotClick}
                 selectedSlot={selectedSlot}
                 onSwipeLeft={handleNext}
@@ -312,7 +383,7 @@ export function CalendarView() {
                 selectedDate={filters.selectedDate}
                 appointments={appointments}
                 onCellClick={handleMonthCellClick}
-                onAppointmentClick={handleAppointmentClick}
+                onAppointmentClick={setSelectedAppointment}
                 onSwipeLeft={handleNext}
                 onSwipeRight={handlePrev}
               />
@@ -323,8 +394,8 @@ export function CalendarView() {
 
       {/* 4. Overlays & Sheets (Fabs, Views sheet, Team sheet, Quick actions, Mobile booking, Details drawer) */}
       <CalendarOverlays
-        onRefresh={() => refetch()}
-        isLoadingAppointments={isLoadingAppointments}
+        onRefresh={() => void (calendarError?.retry ?? refetch)()}
+        isRefreshing={calendarError?.isFetching ?? isFetchingAppointments}
         isViewsSheetOpen={isViewsSheetOpen}
         setIsViewsSheetOpen={setIsViewsSheetOpen}
         isTeamSheetOpen={isTeamSheetOpen}
@@ -335,24 +406,73 @@ export function CalendarView() {
         selectedStaffIds={selectedStaffIds}
         onSelectStaffIds={setSelectedStaffIds}
         quickActions={quickActions}
-        onCloseQuickActions={() =>
-          setQuickActions({ open: false, date: null, staffId: undefined, position: null })
+        onCloseQuickActions={closeQuickActions}
+        onAddAppointmentFromQuickAction={(date, staffId) =>
+          openBooking(date, staffId, quickActionsOpener.current)
         }
-        onAddAppointmentFromQuickAction={handleAddAppointmentFromQuickAction}
         onSwitchViewFromQuickAction={handleSwitchViewFromQuickAction}
-        isNewModalOpen={isNewModalOpen}
-        setIsNewModalOpen={setIsNewModalOpen}
+        bookingDraft={canCreateBooking ? bookingDraft : null}
+        bookingDisabled={!canOpenBooking}
+        onBookingVisibilityChange={(isOpen) => {
+          if (bookingDraft) setBookingDraft({ ...bookingDraft, isOpen });
+        }}
+        onRestoreBookingFocus={() => restoreFocus(bookingOpener.current)}
+        onCloseBooking={closeBooking}
         setSelectedSlot={setSelectedSlot}
         branches={branches}
         services={services}
-        initialSlotDate={initialSlotDate}
-        initialSlotStaffId={initialSlotStaffId}
-        filters={effectiveFilters}
+        activeBranchId={activeBranch?.id}
         appointments={appointments}
         selectedAppointment={selectedAppointment}
         setSelectedAppointment={setSelectedAppointment}
         activeBranchName={activeBranch?.name}
       />
+    </div>
+  );
+}
+
+function CalendarLoading() {
+  return (
+    <div
+      role="status"
+      className="flex flex-1 flex-col items-center justify-center gap-2.5 bg-surface p-8"
+    >
+      <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+      <span className="text-xs font-semibold text-muted-foreground">Loading calendar…</span>
+    </div>
+  );
+}
+
+function focusedCalendarControl() {
+  const active = document.activeElement;
+  return active instanceof HTMLElement && active !== document.body ? active : null;
+}
+
+function CalendarLoadError({
+  label,
+  isFetching,
+  retry,
+}: {
+  label: string;
+  isFetching: boolean;
+  retry: () => Promise<unknown>;
+}) {
+  return (
+    <div className="flex shrink-0 flex-wrap items-center justify-center gap-3 border-b border-border p-4 text-center">
+      <p role="alert" className="flex items-center gap-2 text-sm font-semibold text-danger">
+        <AlertCircle className="h-4 w-4" aria-hidden="true" />
+        Couldn’t load {label}.
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={isFetching}
+        onClick={() => void retry()}
+      >
+        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+        {isFetching ? 'Retrying…' : 'Try again'}
+      </Button>
     </div>
   );
 }

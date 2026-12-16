@@ -2,15 +2,7 @@
 
 import { Button, DatePicker } from '@salon/ui';
 import { addDays, addMonths, endOfWeek, format, startOfWeek } from 'date-fns';
-import {
-  Bell,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Menu,
-  MessageSquare,
-  Plus,
-} from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Menu, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useCapability } from '@/features/rbac';
 import { appointmentAccess } from '../access';
@@ -25,6 +17,7 @@ interface CalendarHeaderProps {
   onFilterChange: (updates: Partial<CalendarFilters>) => void;
   onViewModeChange: (mode: CalendarViewMode) => void;
   onNewAppointment: () => void;
+  bookingDisabled?: boolean;
   staffMembers?: CalendarStaffMember[];
   selectedStaffIds?: string[];
   onSelectStaffIds?: (ids: string[] | undefined) => void;
@@ -39,6 +32,7 @@ export function CalendarHeader({
   onFilterChange,
   onViewModeChange,
   onNewAppointment,
+  bookingDisabled = false,
   staffMembers = [],
   selectedStaffIds,
   onSelectStaffIds = () => {},
@@ -123,13 +117,13 @@ export function CalendarHeader({
       {/* ======================================================== */}
       {/* 1. Mobile Header (< md:) Matching Fresha Image 1        */}
       {/* ======================================================== */}
-      <div className="flex md:hidden items-center justify-between px-3.5 py-2.5">
+      <div className="flex md:hidden items-center justify-between gap-2 px-3.5 py-2">
         {/* Left: Hamburger Icon & Date Range Dropdown Trigger */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-1">
           <button
             type="button"
             onClick={onOpenViewsSheet}
-            className="p-1.5 -ml-1.5 rounded-full text-muted-foreground hover:text-primary hover:bg-surface-faded transition-colors cursor-pointer"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn text-muted-foreground hover:text-primary hover:bg-surface-faded transition-colors cursor-pointer"
             aria-label="Open calendar views"
           >
             <Menu className="h-5 w-5" />
@@ -138,43 +132,27 @@ export function CalendarHeader({
           <button
             type="button"
             onClick={() => setIsDatePickerOpen((prev) => !prev)}
-            className="flex items-center gap-1.5 text-base font-bold text-primary hover:text-primary/80 transition-colors cursor-pointer"
+            className="flex min-h-11 min-w-11 items-center gap-1.5 rounded-btn px-1.5 text-base font-bold text-primary hover:text-primary/80 transition-colors cursor-pointer"
           >
-            <span>{mobileDateTitle}</span>
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            <span className="truncate">{mobileDateTitle}</span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           </button>
         </div>
 
-        {/* Right: Add Button, Chat, Bell Notification & User Initials Avatar */}
-        <div className="flex items-center gap-2">
+        {/* Right: Add button and user initials */}
+        <div className="flex shrink-0 items-center gap-2">
           {canCreateBooking && (
             <Button
               type="button"
               onClick={onNewAppointment}
+              disabled={bookingDisabled}
               size="sm"
-              className="h-8 px-3 rounded-btn bg-primary text-primary-foreground text-xs font-semibold gap-1 shadow-sm hover:bg-gray-800 cursor-pointer"
+              className="h-11 min-w-11 px-3 rounded-btn bg-primary text-primary-foreground text-xs font-semibold gap-1 shadow-sm hover:bg-gray-800 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add</span>
             </Button>
           )}
-
-          <button
-            type="button"
-            className="p-1.5 rounded-full text-muted-foreground hover:text-primary hover:bg-surface-faded transition-colors cursor-pointer"
-            aria-label="Messages"
-          >
-            <MessageSquare className="h-4 w-4" />
-          </button>
-
-          <button
-            type="button"
-            className="relative p-1.5 rounded-full text-muted-foreground hover:text-primary hover:bg-surface-faded transition-colors cursor-pointer"
-            aria-label="Notifications"
-          >
-            <Bell className="h-4 w-4" />
-            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-danger ring-2 ring-surface" />
-          </button>
 
           <div className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-faded border border-border text-2xs font-bold text-primary">
             {userInitials}
@@ -195,7 +173,7 @@ export function CalendarHeader({
               }
             }}
             showClear={false}
-            className="h-8 text-xs bg-surface border-border"
+            className="h-auto min-h-11 py-0 text-xs bg-surface border-border [&>button]:min-h-11"
             ariaLabel="Select calendar date"
           />
         </div>
@@ -280,6 +258,7 @@ export function CalendarHeader({
             <Button
               type="button"
               onClick={onNewAppointment}
+              disabled={bookingDisabled}
               className="rounded-btn bg-primary text-primary-foreground shadow-sm hover:opacity-95 transition-opacity flex items-center gap-1.5 px-4 h-8 text-xs font-semibold cursor-pointer"
             >
               <Plus className="h-4 w-4" />

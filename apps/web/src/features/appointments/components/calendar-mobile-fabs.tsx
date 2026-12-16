@@ -24,6 +24,7 @@ export function CalendarMobileFabs({
         type="button"
         onClick={onRefresh}
         disabled={isRefreshing}
+        aria-busy={isRefreshing}
         aria-label="Refresh calendar"
         className="flex h-11 w-11 items-center justify-center rounded-full bg-surface border border-border shadow-md text-primary hover:bg-surface-faded transition-colors duration-150 cursor-pointer"
       >

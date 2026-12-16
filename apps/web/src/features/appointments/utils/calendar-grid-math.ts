@@ -1,3 +1,4 @@
+import type { Appointment } from '../types';
 import { formatInBranchZone } from './branch-timezone';
 
 export const CALENDAR_START_HOUR = 7; // 7:00 AM
@@ -231,6 +232,38 @@ export function layoutOverlappingAppointments<
   }
 
   return result;
+}
+
+export function layoutAppointmentsByColumn(
+  appointments: readonly Appointment[],
+  getColumn: (appointment: Appointment) => string | undefined,
+): Map<string, PositionedAppointment<Appointment>[]> {
+  const groups = new Map<string, Appointment[]>();
+  for (const appointment of appointments) {
+    if (appointment.status === 'cancelled') continue;
+    const column = getColumn(appointment);
+    if (!column) continue;
+    const group = groups.get(column);
+    if (group) group.push(appointment);
+    else groups.set(column, [appointment]);
+  }
+
+  return new Map(
+    Array.from(groups, ([column, group]) => [column, layoutOverlappingAppointments(group)]),
+  );
+}
+
+export function layoutAppointmentsByDay(
+  appointments: readonly Appointment[],
+  timeZone: string,
+  selectedStaffIds?: readonly string[],
+) {
+  const staff = selectedStaffIds?.length ? new Set(selectedStaffIds) : null;
+  return layoutAppointmentsByColumn(appointments, (appointment) => {
+    const staffId = appointment.segments[0]?.staffMemberId;
+    if (staff && (!staffId || !staff.has(staffId))) return undefined;
+    return formatInBranchZone(appointment.scheduledStartAt, timeZone).dateStr;
+  });
 }
 
 /**

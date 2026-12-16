@@ -6,10 +6,10 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useActiveBusiness } from '@/features/business/context';
 import { useCapability } from '@/features/rbac';
-import { formatMoney } from '@/lib/money';
 import { appointmentAccess } from '../access';
 import { useUpdateAppointmentStatus } from '../hooks';
 import type { Appointment, AppointmentStatus } from '../types';
+import { formatAppointmentMoney, toAppointmentMinorUnits } from '../utils/appointment-money';
 import {
   formatBranchDateDisplay,
   formatBranchTimeDisplay,
@@ -62,7 +62,7 @@ export function AppointmentDetailsDrawer({
   const timeRange = `${formatBranchTimeDisplay(startDate, effectiveTimeZone)} - ${formatBranchTimeDisplay(endDate, effectiveTimeZone)}`;
   const totalDuration = appointment.segments.reduce((acc, s) => acc + (s.durationMinutes || 0), 0);
   const totalPriceCents = appointment.segments.reduce(
-    (acc, s) => acc + Math.round(Number.parseFloat(s.unitPrice || '0') * 100),
+    (acc, s) => acc + toAppointmentMinorUnits(s.unitPrice),
     0,
   );
 
@@ -222,7 +222,7 @@ export function AppointmentDetailsDrawer({
 
                   {canViewFinancials && (
                     <span className="text-xs font-bold text-primary shrink-0">
-                      {formatMoney(seg.unitPrice)}
+                      {formatAppointmentMoney(seg.unitPrice, matchedBranch?.currency)}
                     </span>
                   )}
                 </div>
@@ -234,7 +234,7 @@ export function AppointmentDetailsDrawer({
               <div className="flex items-center justify-between rounded-card bg-surface-faded/40 p-3 border border-border">
                 <span className="text-xs font-bold text-primary">Total Amount</span>
                 <span className="text-sm font-bold text-primary">
-                  {formatMoney(totalPriceCents, { inCents: true })}
+                  {formatAppointmentMoney(totalPriceCents, matchedBranch?.currency)}
                 </span>
               </div>
             )}

@@ -12,11 +12,10 @@ import {
   toLocalCivilDateStr,
 } from '../utils/branch-timezone';
 import {
-  CALENDAR_HOUR_HEIGHT_PX,
   CALENDAR_PIXELS_PER_MINUTE,
   computeSelectedSlotBox,
   formatAxisHourLabel,
-  layoutOverlappingAppointments,
+  layoutAppointmentsByDay,
   type ResolvedCalendarSlot,
   resolveSlotFromOffsetY,
   setElementHeight,
@@ -26,6 +25,7 @@ import { computeCalendarRange, resolveDayHours } from '../utils/calendar-range';
 import { CalendarAppointmentCard } from './calendar-appointment-card';
 import { CalendarColumnShading } from './calendar-column-shading';
 import { CalendarStaffRightRail } from './calendar-staff-right-rail';
+import { useCalendarKeyboardSlot } from './use-calendar-keyboard-slot';
 import { useSwipeGesture } from './use-swipe-gesture';
 
 interface CalendarWeekViewProps {
@@ -75,6 +75,8 @@ export function CalendarWeekView({
     [activeBranch?.openingHours, appointments, effectiveTimeZone],
   );
 
+  const keyboard = useCalendarKeyboardSlot(range, effectiveTimeZone);
+
   // Update current time indicator every minute
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60 * 1000);
@@ -87,6 +89,11 @@ export function CalendarWeekView({
     return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   }, [selectedDate]);
 
+  const appointmentLayouts = useMemo(
+    () => layoutAppointmentsByDay(appointments, effectiveTimeZone, selectedStaffIds),
+    [appointments, effectiveTimeZone, selectedStaffIds],
+  );
+
   const handleColumnMouseMove = (dayStr: string, e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const slot = resolveSlotFromOffsetY(e.clientY - rect.top, range);
@@ -97,10 +104,11 @@ export function CalendarWeekView({
 
   const handleColumnClick = (dayStr: string, e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const fallbackOffsetY =
-      hoveredSlot?.dayStr === dayStr ? hoveredSlot.slot.topPx : 2 * CALENDAR_HOUR_HEIGHT_PX;
-    const offsetY = e.detail === 0 ? fallbackOffsetY : e.clientY - rect.top;
-    const slot = resolveSlotFromOffsetY(offsetY, range);
+    const slot =
+      e.detail === 0
+        ? keyboard.selectedSlot(dayStr, dayStr)
+        : resolveSlotFromOffsetY(e.clientY - rect.top, range);
+    if (!slot) return;
 
     const clickedDate = new Date(branchWallTimeToUtcIso(dayStr, slot.timeStr, effectiveTimeZone));
 
@@ -130,8 +138,12 @@ export function CalendarWeekView({
     <div className="flex flex-1 h-full w-full overflow-hidden flex-row">
       <div
         {...swipeHandlers}
+        data-calendar-scroll
         className="flex flex-1 flex-col h-full bg-surface select-none overflow-x-auto overflow-y-auto scrollbar-thin"
       >
+        <p role="status" className="sr-only">
+          {keyboard.selection ? resolveSlotFromOffsetY(keyboard.selection.offset, range).label : ''}
+        </p>
         {/* Sticky Week Header (7 Day Columns) */}
         <div className="sticky top-0 z-30 flex border-b border-border bg-surface shadow-sm shrink-0 min-w-max">
           <div className="sticky left-0 z-40 w-14 md:w-20 shrink-0 border-r border-border bg-surface p-2 text-center text-3xs font-semibold uppercase text-muted-foreground flex items-center justify-center">
@@ -215,23 +227,19 @@ export function CalendarWeekView({
               const _isDayToday = dayStr === nowParts.dateStr;
               const dayLabel = format(day, 'EEE d');
 
-              // Filter appointments for this civil day in branch timezone & optional staff filter (exclude cancelled per Fresha standard)
-              const dayAppointments = appointments.filter((apt) => {
-                if (apt.status === 'cancelled') return false;
-                const aptParts = formatInBranchZone(apt.scheduledStartAt, effectiveTimeZone);
-                if (aptParts.dateStr !== dayStr) return false;
-                if (!selectedStaffIds || selectedStaffIds.length === 0) return true;
-                const staffId = apt.segments[0]?.staffMemberId;
-                return staffId && selectedStaffIds.includes(staffId);
-              });
-
               const selectedSlotBox = computeSelectedSlotBox(
                 selectedSlot,
                 dayStr,
                 effectiveTimeZone,
                 range,
               );
-              const hoveredForDay = hoveredSlot?.dayStr === dayStr ? hoveredSlot.slot : null;
+              const keyboardSlot = keyboard.selectedSlot(dayStr, dayStr);
+              const hoveredForDay =
+                keyboard.selection?.columnId === dayStr
+                  ? keyboardSlot
+                  : hoveredSlot?.dayStr === dayStr
+                    ? hoveredSlot.slot
+                    : null;
 
               return (
                 <div
@@ -282,13 +290,25 @@ export function CalendarWeekView({
                     onMouseMove={(e) => handleColumnMouseMove(dayStr, e)}
                     onMouseLeave={() => setHoveredSlot(null)}
                     onClick={(e) => handleColumnClick(dayStr, e)}
+                    onFocus={(e) => {
+                      if (e.currentTarget.matches(':focus-visible'))
+                        keyboard.focusColumn(dayStr, dayStr);
+                    }}
+                    onBlur={keyboard.clearSelection}
+                    onKeyDown={(e) => keyboard.onKeyDown(e, dayStr, dayStr)}
+                    aria-description={
+                      keyboardSlot
+                        ? `Selected time ${keyboardSlot.label}. Use Up and Down to choose a time. Press Enter for booking actions.`
+                        : 'No future times in this column.'
+                    }
                     className="absolute inset-0 z-10 h-full w-full cursor-pointer border-0 bg-transparent p-0 text-left focus-visible:outline-none"
                     aria-label={`Schedule on ${dayLabel}`}
                   />
 
                   {/* Render Positioned Appointment Cards in Sub-Columns to Prevent Overlap */}
-                  {layoutOverlappingAppointments(dayAppointments).map(
-                    ({ item: apt, columnIndex, totalColumns }) => {
+                  {appointmentLayouts
+                    .get(dayStr)
+                    ?.map(({ item: apt, columnIndex, totalColumns }) => {
                       const aptStaff = staffMembers.find(
                         (s) => s.id === apt.segments[0]?.staffMemberId,
                       );
@@ -304,8 +324,7 @@ export function CalendarWeekView({
                           staffColor={aptStaff?.calendarColor}
                         />
                       );
-                    },
-                  )}
+                    })}
                 </div>
               );
             })}

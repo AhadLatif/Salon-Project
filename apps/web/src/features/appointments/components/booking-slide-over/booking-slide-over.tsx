@@ -1,8 +1,9 @@
 'use client';
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@salon/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
+import { useIsMobile } from '@/lib/use-media-query';
 import { useCreateAppointment } from '../../hooks';
 import type { CalendarService } from '../../types';
 import { normalizeTimeZone } from '../../utils/branch-timezone';
@@ -22,6 +23,7 @@ import type { BookingSlideOverProps, DraftSegment, SelectedClient, SlideOverMode
 export function BookingSlideOver({
   open,
   onOpenChange,
+  onRestoreFocus,
   branches,
   staffMembers,
   services,
@@ -35,6 +37,7 @@ export function BookingSlideOver({
   onMinimize,
   onViewProfile,
 }: BookingSlideOverProps) {
+  const isMobile = useIsMobile();
   const [mode, setMode] = useState<SlideOverMode>('selecting');
   const [showClientColumn, setShowClientColumn] = useState(false);
   const [selectedClient, setSelectedClient] = useState<SelectedClient | null>(null);
@@ -44,38 +47,17 @@ export function BookingSlideOver({
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const activeBranch = branches.find((b) => b.id === defaultBranchId) || branches[0];
+  const activeBranch = defaultBranchId
+    ? branches.find((branch) => branch.id === defaultBranchId)
+    : branches[0];
   const activeBranchId = activeBranch?.id || defaultBranchId || '';
   const activeBranchTimeZone = normalizeTimeZone(activeBranch?.timezone);
 
   const createAppointmentMutation = useCreateAppointment();
 
-  const prevOpenRef = useRef(open);
-
-  // Sync state on open (preserve draft if resuming)
-  useEffect(() => {
-    if (!prevOpenRef.current && open && segments.length === 0) {
-      setMode('selecting');
-      setShowClientColumn(false);
-      setSelectedClient(null);
-      setSegments([]);
-      setEditingSegmentId(null);
-      setNotes('');
-      setBookingError(null);
-      setIsSaving(false);
-
-      if (onSlotChange && initialDate) {
-        onSlotChange({
-          staffMemberId: initialStaffId,
-          startTime: initialDate,
-          durationMinutes: 30,
-        });
-      }
-    } else if (!open && segments.length === 0) {
-      if (onSlotChange) onSlotChange(null);
-    }
-    prevOpenRef.current = open;
-  }, [open, segments.length, initialDate, initialStaffId, onSlotChange]);
+  const requestClose = () => {
+    if (!isSaving) onOpenChange(false);
+  };
 
   const handleSelectClient = (client: SelectedClient) => {
     setSelectedClient(client);
@@ -181,6 +163,7 @@ export function BookingSlideOver({
   };
 
   const handleSaveAppointment = async () => {
+    if (isSaving) return;
     setBookingError(null);
     if (segments.length === 0) {
       toast.error('Please add at least one service to the booking.');
@@ -237,11 +220,12 @@ export function BookingSlideOver({
       {mode === 'selecting' && (
         <SelectServiceColumn
           services={services}
+          currency={activeBranch?.currency}
           selectedClient={selectedClient}
           onSelectService={handleSelectService}
           onOpenClientColumn={() => setShowClientColumn(true)}
           onBack={segments.length > 0 ? () => setMode('summary') : undefined}
-          onClose={() => onOpenChange(false)}
+          onClose={requestClose}
           isDualColumn={true}
         />
       )}
@@ -250,6 +234,7 @@ export function BookingSlideOver({
         <AppointmentSummaryPanel
           selectedDate={segments[0]?.startTime || initialDate || new Date()}
           branchTimezone={activeBranchTimeZone}
+          currency={activeBranch?.currency}
           bookingError={bookingError}
           selectedClient={selectedClient}
           onChangeClient={() => setShowClientColumn(true)}
@@ -264,9 +249,8 @@ export function BookingSlideOver({
           notes={notes}
           onNotesChange={setNotes}
           onSave={handleSaveAppointment}
-          onCheckout={handleSaveAppointment}
           isSaving={isSaving}
-          onClose={() => onOpenChange(false)}
+          onClose={requestClose}
         />
       )}
 
@@ -275,6 +259,7 @@ export function BookingSlideOver({
           segment={editingSegment}
           segmentIndex={Math.max(0, editingSegmentIndex)}
           branchTimezone={activeBranchTimeZone}
+          currency={activeBranch?.currency}
           services={services}
           staffMembers={staffMembers}
           existingAppointments={existingAppointments}
@@ -284,61 +269,22 @@ export function BookingSlideOver({
             setEditingSegmentId(null);
           }}
           onBack={() => setMode('summary')}
-          onClose={() => onOpenChange(false)}
+          onClose={requestClose}
         />
       )}
     </>
   );
 
-  const panelContent = (
-    <div className="flex flex-1 h-full w-full relative">
-      {/* Desktop 3 Floating Action Buttons matching Fresha Reference Screens */}
-      <DesktopFloatingActions
-        onClose={() => onOpenChange(false)}
-        onMinimize={onMinimize}
-        onToggleExpand={onToggleExpand}
-        isExpanded={isExpanded}
-      />
-
-      {/* Desktop View: Persistent Left Client Sub-Sheet + Right Main Column (desktop-01 to desktop-05) */}
-      <div className="hidden md:flex flex-1 w-full h-full overflow-hidden">
-        {/* Left Sub-Sheet: Collapsed rail (150px) or Expanded Client Selection (320px) — Persistent across summary & edit */}
-        <DesktopClientRail
-          showClientColumn={showClientColumn}
-          selectedClient={selectedClient}
-          onSelectClient={handleSelectClient}
-          onOpenClientColumn={() => setShowClientColumn(true)}
-          onCloseClientColumn={() => setShowClientColumn(false)}
-          onClearClient={() => setSelectedClient(null)}
-          onViewProfile={onViewProfile}
-        />
-
-        {/* Right Main Column: Service Selection, Summary, or Edit Service */}
-        <div className="flex-1 h-full min-w-0 flex flex-col overflow-hidden bg-surface">
-          {mainColumnContent}
-        </div>
-      </div>
-
-      {/* Mobile View: Single-Column Stack (< md:) */}
-      <div className="flex md:hidden flex-1 w-full h-full overflow-hidden">
-        {showClientColumn ? (
-          <SelectClientColumn
-            selectedClient={selectedClient}
-            onSelectClient={handleSelectClient}
-            onClose={() => setShowClientColumn(false)}
-          />
-        ) : (
-          mainColumnContent
-        )}
-      </div>
-    </div>
-  );
-
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={(isOpen) => !isOpen && requestClose()}>
       <SheetContent
         side="right"
         hideCloseButton
+        onCloseAutoFocus={(event) => {
+          if (!onRestoreFocus) return;
+          event.preventDefault();
+          onRestoreFocus();
+        }}
         className={`p-0 flex flex-col bg-surface shadow-xl border-l border-border transition-[max-width] duration-200 ease-out ${
           showClientColumn
             ? 'w-full md:max-w-[880px]'
@@ -351,7 +297,41 @@ export function BookingSlideOver({
         <SheetDescription className="sr-only">
           Select client, service, and allocate staff time slot.
         </SheetDescription>
-        {panelContent}
+        <div className="relative flex h-full w-full flex-1">
+          {!isMobile && (
+            <DesktopFloatingActions
+              onClose={requestClose}
+              onMinimize={isSaving ? undefined : onMinimize}
+              onToggleExpand={onToggleExpand}
+              isExpanded={isExpanded}
+            />
+          )}
+          <div className="flex h-full w-full flex-1 overflow-hidden">
+            {!isMobile && (
+              <DesktopClientRail
+                showClientColumn={showClientColumn}
+                selectedClient={selectedClient}
+                onSelectClient={handleSelectClient}
+                onOpenClientColumn={() => setShowClientColumn(true)}
+                onCloseClientColumn={() => setShowClientColumn(false)}
+                onClearClient={() => setSelectedClient(null)}
+                onViewProfile={onViewProfile}
+              />
+            )}
+            {isMobile && showClientColumn && (
+              <SelectClientColumn
+                selectedClient={selectedClient}
+                onSelectClient={handleSelectClient}
+                onClose={() => setShowClientColumn(false)}
+              />
+            )}
+            <div
+              className={`h-full min-w-0 flex-1 flex-col overflow-hidden bg-surface ${isMobile && showClientColumn ? 'hidden' : 'flex'}`}
+            >
+              {mainColumnContent}
+            </div>
+          </div>
+        </div>
       </SheetContent>
     </Sheet>
   );

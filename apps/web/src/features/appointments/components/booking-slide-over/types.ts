@@ -19,6 +19,7 @@ export type SlideOverMode = 'selecting' | 'summary' | 'edit-service';
 export interface BookingSlideOverProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onRestoreFocus?: () => void;
   branches: CalendarBranch[];
   staffMembers: CalendarStaffMember[];
   services: CalendarService[];

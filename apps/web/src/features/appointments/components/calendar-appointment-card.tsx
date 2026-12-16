@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useActiveBusiness } from '@/features/business/context';
 import { useCapability } from '@/features/rbac';
-import { formatMoney } from '@/lib/money';
 import { appointmentAccess } from '../access';
 import type { Appointment, AppointmentStatus } from '../types';
+import { formatAppointmentMoney } from '../utils/appointment-money';
 import {
   formatBranchTimeDisplay,
   formatInBranchZone,
@@ -64,7 +64,7 @@ const STATUS_LABELS: Record<AppointmentStatus, string> = {
   no_show: 'No show',
 };
 
-export function CalendarAppointmentCard({
+export const CalendarAppointmentCard = memo(function CalendarAppointmentCard({
   appointment,
   onClick,
   pixelsPerMinute = 1.2,
@@ -76,7 +76,11 @@ export function CalendarAppointmentCard({
 }: CalendarAppointmentCardProps) {
   const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
   const { allowed: canViewFinancials } = useCapability(appointmentAccess.viewFinancials);
-  const { activeBranch } = useActiveBusiness();
+  const { activeBranch, branches } = useActiveBusiness();
+  const currency =
+    activeBranch?.id === appointment.branchId
+      ? activeBranch.currency
+      : branches.find((branch) => branch.id === appointment.branchId)?.currency;
   const effectiveTimeZone = normalizeTimeZone(branchTimezone ?? activeBranch?.timezone);
   const startParts = formatInBranchZone(appointment.scheduledStartAt, effectiveTimeZone);
 
@@ -87,7 +91,10 @@ export function CalendarAppointmentCard({
 
   const primarySegment = appointment.segments[0];
   const serviceName = primarySegment?.serviceName || 'Service';
-  const price = primarySegment?.unitPrice ? formatMoney(primarySegment.unitPrice) : '';
+  const price =
+    currency && primarySegment?.unitPrice
+      ? formatAppointmentMoney(primarySegment.unitPrice, currency)
+      : '';
 
   const startFormatted = formatBranchTimeDisplay(appointment.scheduledStartAt, effectiveTimeZone);
   const endFormatted = formatBranchTimeDisplay(appointment.scheduledEndAt, effectiveTimeZone);
@@ -140,8 +147,9 @@ export function CalendarAppointmentCard({
           timeRangeLabel={timeRangeLabel}
           statusLabel={STATUS_LABELS[appointment.status]}
           showPrice={canViewFinancials}
+          currency={currency}
         />
       )}
     </div>
   );
-}
+});
