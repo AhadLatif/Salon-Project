@@ -128,10 +128,12 @@ export function DiscoverySearch({ value, onApply }: Props) {
         trigger={
           <button type="button" className={s.launch}>
             <Search size={18} />
-            {value.service ||
-              value.area ||
-              format('budget', value.budget) ||
-              'Find a salon or treatment'}
+            <span>
+              {value.service ||
+                value.area ||
+                format('budget', value.budget) ||
+                'Find a salon or treatment'}
+            </span>
           </button>
         }
       >

@@ -96,7 +96,8 @@
   isolation: isolate;
   z-index: 1;
   border-radius: 28px;
-  padding: clamp(44px, 5vw, 86px) 5% 0;
+  --hero-inset: clamp(20px, 3vw, 48px);
+  padding: clamp(44px, 5vw, 86px) var(--hero-inset) 0;
   background: #51382e;
   margin-bottom: 38px;
 }
@@ -130,7 +131,7 @@
 .hero search {
   position: relative;
   top: 38px;
-  max-width: 990px;
+  width: 100%;
   margin-top: 18px;
 }
 .content {
