@@ -1,5 +1,5 @@
 'use client';
-import { Button, Card } from '@salon/ui';
+import { Button } from '@salon/ui';
 import { ArrowLeft, Heart, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { AccountMenu } from './account-menu';
@@ -10,6 +10,7 @@ import home from './home.module.css';
 import { ShareStudio } from './share-studio';
 import { StudioGallery } from './studio-gallery';
 import { StudioGrid } from './studio-grid';
+import { StudioServicePicker } from './studio-service-picker';
 import { Wordmark } from './wordmark';
 
 export function StudioDetail({ studio }: { studio: Studio }) {
@@ -60,23 +61,7 @@ export function StudioDetail({ studio }: { studio: Studio }) {
           </div>
         </div>
         <StudioGallery studio={studio} />
-        <div className={s.columns}>
-          <section>
-            <h2>Services</h2>
-            <ul>
-              {studio.services.map((service) => (
-                <li key={service}>{service}</li>
-              ))}
-            </ul>
-          </section>
-          <aside>
-            <Card className={s.summary}>
-              <p>Services from</p>
-              <strong>${studio.startingPrice}</strong>
-              <p>This is a sample studio. Online booking isn’t available yet.</p>
-            </Card>
-          </aside>
-        </div>
+        <StudioServicePicker key={studio.slug} studio={studio} />
         <section>
           <h2>Similar studios</h2>
           <StudioGrid studios={related} saved={saved} onSave={toggle} />
