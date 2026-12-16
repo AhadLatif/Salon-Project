@@ -6,10 +6,12 @@
   padding-inline: var(--margin);
 }
 .header,
-.content,
-.footer {
+.content {
   max-width: 1480px;
   margin: auto;
+}
+.content {
+  padding-bottom: clamp(40px, 7vw, 96px);
 }
 .bar,
 .account,
@@ -17,14 +19,12 @@
 .circle,
 .heading,
 .tabs,
-.footer,
 .note {
   display: flex;
   align-items: center;
 }
 .bar,
-.heading,
-.footer {
+.heading {
   justify-content: space-between;
 }
 .bar {
@@ -146,8 +146,7 @@
   letter-spacing: -1.1px;
 }
 
-.note,
-.footer {
+.note {
   font-size: 13px;
   color: var(--muted);
   gap: 16px;
@@ -158,10 +157,6 @@
 .note button {
   text-decoration: underline;
   font-weight: 600;
-}
-.footer {
-  border-top: 1px solid var(--line);
-  padding: 28px 0 40px;
 }
 .empty {
   padding: 46px 0;
@@ -224,9 +219,6 @@
   }
   .tabs button {
     padding: 0 clamp(8px, 3vw, 16px);
-  }
-  .footer {
-    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

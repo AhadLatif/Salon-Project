@@ -1,0 +1,178 @@
+.section {
+  margin-block-start: clamp(44px, 7vw, 96px);
+  scroll-margin-top: 20px;
+}
+.sectionHeading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block-end: 20px;
+}
+.sectionHeading h2 {
+  font-size: clamp(25px, 3vw, 40px);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+.sectionHeading p,
+.footerBrand p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.reviewActions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.reviewActions button {
+  width: 44px;
+  height: 44px;
+}
+.quoteTrack {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 32px) / 3);
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 2px 0 12px;
+}
+.quoteTrack li {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.quote {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+  padding: clamp(18px, 2.6vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--wash);
+}
+.quote h3 {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 650;
+}
+.quote blockquote {
+  color: var(--ink);
+  line-height: 1.55;
+}
+.quote figcaption {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.treatmentGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.treatmentCard {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  text-align: start;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--wash);
+}
+.treatmentCard:hover {
+  border-color: var(--plum);
+}
+.treatmentCard img {
+  aspect-ratio: 16/9;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+.treatmentCard span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.treatmentCard svg {
+  flex-shrink: 0;
+}
+.footer {
+  composes: ahat from global;
+  padding: 0 clamp(24px, 5vw, 88px);
+  background: var(--wash);
+  border-top: 1px solid var(--line);
+}
+.footerInner {
+  max-width: 1480px;
+  margin: auto;
+}
+.footerTop {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) 2fr;
+  gap: 32px;
+  padding-block: 44px 34px;
+}
+.footerBrand p {
+  max-width: 32ch;
+}
+.footerNav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.footerGroupTitle {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.footerNav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.footerNav a:hover {
+  color: var(--plum);
+  text-decoration: underline;
+}
+.footerBottom {
+  padding-block: 18px 24px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .footerTop {
+    grid-template-columns: 1fr;
+  }
+  .quoteTrack {
+    grid-auto-columns: calc((100% - 16px) / 2);
+  }
+}
+@media (max-width: 650px) {
+  .sectionHeading {
+    align-items: start;
+    flex-wrap: wrap;
+  }
+  .quoteTrack {
+    grid-auto-columns: min(88%, 340px);
+  }
+  .treatmentGrid,
+  .footerNav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .footerTop {
+    padding-block: 30px;
+  }
+}

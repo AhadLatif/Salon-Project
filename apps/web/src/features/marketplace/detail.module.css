@@ -79,6 +79,14 @@
 .zoom img {
   object-fit: contain;
 }
+.about {
+  max-width: 68ch;
+  margin-top: clamp(28px, 5vw, 48px);
+}
+.about p {
+  color: var(--muted);
+  line-height: 1.65;
+}
 .columns {
   display: grid;
   grid-template-columns: 1.55fr 1fr;

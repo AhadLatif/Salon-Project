@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useSession } from '@/features/auth/session';
+import { SiteFooter } from '@/features/marketplace/site-footer';
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   const { partnerSession, setPortal } = useSession();
@@ -99,38 +100,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
       {/* Main Body */}
       <main className="flex-1">{children}</main>
 
-      {/* Footer */}
-      <footer className="border-t border-border bg-surface py-12 text-xs text-muted-foreground">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-input bg-primary text-primary-foreground">
-                <Scissors className="h-3 w-3" />
-              </span>
-              <span className="font-semibold text-primary">Salon Platform for Business</span>
-            </div>
-
-            <div className="flex items-center gap-6">
-              <Link href="/" className="hover:text-primary">
-                Client Booking Marketplace
-              </Link>
-              <Link href="/partner/login" className="hover:text-primary">
-                Partner Login
-              </Link>
-              <Link href="/partner/register" className="hover:text-primary">
-                Create Partner Account
-              </Link>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border pt-6">
-            <p>© {new Date().getFullYear()} Salon Platform, Inc. All rights reserved.</p>
-            <p className="text-muted-foreground">
-              Engineered with precision for modern salons, barbershops, and spas.
-            </p>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

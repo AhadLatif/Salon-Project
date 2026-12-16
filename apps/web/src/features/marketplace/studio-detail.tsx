@@ -61,6 +61,10 @@ export function StudioDetail({ studio }: { studio: Studio }) {
           </div>
         </div>
         <StudioGallery studio={studio} />
+        <section className={s.about} aria-labelledby="about-studio">
+          <h2 id="about-studio">About this studio</h2>
+          <p>{studio.description}</p>
+        </section>
         <StudioServicePicker key={studio.slug} studio={studio} />
         <section>
           <h2>Similar studios</h2>

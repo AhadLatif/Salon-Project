@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from '@salon/ui';
-import Link from 'next/link';
 import {
   emptyFilters,
   type Filters,
@@ -13,7 +12,10 @@ import {
 import { DiscoveryHeader } from './discovery-header';
 import { useDiscovery } from './discovery-state';
 import s from './home.module.css';
+import { previewTestimonials } from './preview-testimonials';
 import { StudioGrid } from './studio-grid';
+import { Testimonials } from './testimonials';
+import { TreatmentDiscovery } from './treatment-discovery';
 
 export function DiscoveryHome() {
   const { section, setSection, filters, setFilters, saved, toggle, onlySaved, setOnlySaved } =
@@ -90,10 +92,14 @@ export function DiscoveryHome() {
               : 'No studios found. Try another service or location.'}
           </p>
         )}
+        <TreatmentDiscovery onChoose={(service) => apply({ ...emptyFilters, service })} />
+        <Testimonials
+          id="testimonials"
+          title="Testimonials"
+          description="Preview content. These sample quotes are not customer reviews."
+          reviews={previewTestimonials}
+        />
       </main>
-      <footer className={s.footer}>
-        © Salon Ahat<Link href="/for-business">Salon for Business</Link>
-      </footer>
     </div>
   );
 }
