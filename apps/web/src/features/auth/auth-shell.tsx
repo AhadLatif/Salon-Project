@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
-import Image from 'next/image';
+import { getImageProps } from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Wordmark } from '@/features/marketplace/wordmark';
@@ -7,6 +7,9 @@ import s from './auth-surface.module.css';
 
 export type AuthPortal = 'partner' | 'client';
 export type AuthMode = 'login' | 'register';
+
+const transparentPixel =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 export function AuthHeader({
   href = '/',
@@ -36,6 +39,15 @@ export function AuthShell({
   children: ReactNode;
 }) {
   const business = portal === 'partner';
+  const dimensions = business ? { width: 896, height: 1200 } : { width: 1774, height: 887 };
+  const {
+    props: { srcSet, sizes },
+  } = getImageProps({
+    ...dimensions,
+    src: business ? '/salon-auth-hero.jpg' : '/salon-beauty.webp',
+    alt: '',
+    sizes: '(min-width: 1240px) 592px, calc(50vw - 28px)',
+  });
 
   return (
     <div className={s.shell}>
@@ -48,13 +60,17 @@ export function AuthShell({
           </div>
         </div>
         <aside className={s.imagePanel} aria-label={business ? 'For businesses' : 'Marketplace'}>
-          <Image
-            src={business ? '/salon-auth-hero.jpg' : '/salon-beauty.webp'}
-            alt=""
-            fill
-            sizes="(min-width: 900px) 48vw, 1px"
-            className={s.image}
-          />
+          <picture>
+            <source media="(min-width: 900px)" srcSet={srcSet} sizes={sizes} />
+            <img
+              {...dimensions}
+              src={transparentPixel}
+              alt=""
+              loading="eager"
+              fetchPriority="high"
+              className={s.image}
+            />
+          </picture>
           <div className={s.imageCaption}>
             <p className={s.eyebrow}>{business ? 'For businesses' : 'Beauty & wellness'}</p>
             <h2>

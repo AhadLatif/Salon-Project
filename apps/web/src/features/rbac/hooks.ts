@@ -70,12 +70,17 @@ export function useMyPermissions() {
  * Evaluates whether the authenticated user possesses the required capability policy
  * in the active business workspace.
  */
-export function useCapability(policy?: CapabilityPolicy | null): EvaluationResult {
-  const { data, isLoading, isError } = useMyPermissions();
-  return evaluateCapability(policy, data ?? (isLoading ? undefined : null), {
-    isLoading,
-    isError,
-  });
+export function useCapability(policy?: CapabilityPolicy | null) {
+  const { data, isLoading, isError, isFetching, refetch } = useMyPermissions();
+  const evaluation: EvaluationResult = evaluateCapability(
+    policy,
+    data ?? (isLoading ? undefined : null),
+    {
+      isLoading,
+      isError,
+    },
+  );
+  return { ...evaluation, isFetching, refetch };
 }
 
 /**

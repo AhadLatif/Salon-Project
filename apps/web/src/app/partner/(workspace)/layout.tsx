@@ -5,6 +5,7 @@ import { AlertCircle, LogOut, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { PartnerAccessGate } from '@/features/auth/components/partner-access-gate';
+import { getPartnerLoginHref } from '@/features/auth/partner-return-path';
 import { useSession } from '@/features/auth/session';
 import { PartnerWorkspaceHub } from '@/features/business/components/partner-workspace-hub';
 import { PartnerWorkspaceShell } from '@/features/business/components/workspace-layout';
@@ -89,7 +90,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (partnerSession.status === 'unauthenticated' && clientSession.status === 'unauthenticated') {
-      router.replace('/partner/login');
+      router.replace(getPartnerLoginHref());
     }
   }, [partnerSession.status, clientSession.status, router]);
 

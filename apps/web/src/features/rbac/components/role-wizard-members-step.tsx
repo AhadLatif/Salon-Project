@@ -10,12 +10,14 @@ import type { Role } from '../types';
 interface RoleWizardMembersStepProps {
   roles: Role[];
   selectedMemberIds: string[];
+  isSelectionLocked: boolean;
   onToggleMember: (memberId: string) => void;
 }
 
 export function RoleWizardMembersStep({
   roles,
   selectedMemberIds,
+  isSelectionLocked,
   onToggleMember,
 }: RoleWizardMembersStepProps) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -125,6 +127,7 @@ export function RoleWizardMembersStep({
                     <Checkbox
                       id={`member-${member.id}`}
                       checked={isSelected}
+                      disabled={isSelectionLocked}
                       onCheckedChange={() => onToggleMember(member.businessMemberId)}
                       aria-label={`Select ${member.displayName}`}
                     />

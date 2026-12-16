@@ -35,7 +35,7 @@
   display: grid;
   align-items: center;
   min-width: 0;
-  background: white;
+  background: var(--color-surface);
   border: 1px solid var(--line);
   border-radius: var(--round);
   padding: clamp(20px, 5vw, 60px);
@@ -68,14 +68,22 @@
 .imagePanel {
   display: none;
 }
+.imagePanel picture {
+  position: absolute;
+  inset: 0;
+}
 .image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 .imagePanel::after {
   position: absolute;
   inset: 0;
   content: '';
-  background: linear-gradient(0deg, #241c23d9, #241c2300 75%);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--ink) 85%, transparent), transparent 75%);
 }
 .imageCaption {
   position: relative;
@@ -84,11 +92,11 @@
   align-content: end;
   gap: 8px;
   padding: clamp(25px, 4vw, 62px);
-  color: white;
+  color: var(--color-primary-foreground);
 }
 .imageCaption .eyebrow {
   margin: 0;
-  color: white;
+  color: var(--color-primary-foreground);
 }
 .imageCaption h2 {
   font-size: clamp(26px, 4vw, 50px);
@@ -130,7 +138,7 @@
   padding: clamp(20px, 4vw, 32px);
   border: 1px solid var(--line);
   border-radius: var(--round);
-  background: white;
+  background: var(--color-surface);
   text-align: start;
 }
 .roleCard:hover {
@@ -186,7 +194,7 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   background: var(--wash);
 }
 .steps [aria-current="step"] {
@@ -195,7 +203,7 @@
 }
 .steps [aria-current="step"] span {
   background: var(--plum);
-  color: white;
+  color: var(--color-primary-foreground);
 }
 .steps [data-complete="true"] {
   color: var(--ink);
@@ -261,7 +269,7 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: white;
+  background: var(--color-surface);
 }
 .onboardingHeader {
   display: flex;

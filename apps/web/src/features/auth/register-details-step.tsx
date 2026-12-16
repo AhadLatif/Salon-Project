@@ -103,7 +103,7 @@ export function RegisterDetailsStepForm({
           <label htmlFor="password" className="text-xs font-medium text-gray-700">
             Password
           </label>
-          <span className="text-xs text-gray-400">8+ chars</span>
+          <span className="text-xs text-muted-foreground">8+ chars</span>
         </div>
         <Input
           id="password"

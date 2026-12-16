@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useSession } from '@/features/auth/session';
 import { StepBusinessCategories } from './components/step-business-categories';
 import { StepBusinessName } from './components/step-business-name';
@@ -7,6 +8,7 @@ import { StepLaunchSummary } from './components/step-launch-summary';
 import { StepLocationSimple } from './components/step-location-simple';
 import { StepTeamSize } from './components/step-team-size';
 import { type StepItem, StepperHeader } from './components/stepper-header';
+import { ONBOARDING_DRAFT_PREFIX } from './draft-storage';
 import {
   DEFAULT_OPENING_HOURS,
   FRESHA_BUSINESS_CATEGORIES,
@@ -46,10 +48,26 @@ const STEPS: StepItem[] = [
 ];
 
 export function OnboardingWizard() {
-  const { user, partnerSession, clientSession } = useSession();
-  const effectiveEmail =
-    partnerSession.user?.email || clientSession.user?.email || user?.email || '';
+  const { partnerSession } = useSession();
+  const flow = useSearchParams().get('mode') === 'new' ? 'additional' : 'first';
+  if (!partnerSession.user) return null;
+  const storageKey = `${ONBOARDING_DRAFT_PREFIX}${partnerSession.user.id}:${flow}`;
+  return (
+    <OnboardingSteps
+      key={storageKey}
+      storageKey={storageKey}
+      effectiveEmail={partnerSession.user.email}
+    />
+  );
+}
 
+function OnboardingSteps({
+  storageKey,
+  effectiveEmail,
+}: {
+  storageKey: string;
+  effectiveEmail: string;
+}) {
   const initialFormData: OnboardingFormData = {
     business: {
       name: '',
@@ -79,7 +97,15 @@ export function OnboardingWizard() {
   };
 
   const { currentStep, setCurrentStep, formData, setFormData, isHydrated, clearDraft } =
-    useOnboardingDraft(initialFormData);
+    useOnboardingDraft(storageKey, initialFormData);
+
+  function updateBusiness(patch: Partial<OnboardingBusinessData>) {
+    setFormData((prev) => ({ ...prev, business: { ...prev.business, ...patch } }));
+  }
+
+  function updateBranch(patch: Partial<OnboardingBranchData>) {
+    setFormData((prev) => ({ ...prev, branch: { ...prev.branch, ...patch } }));
+  }
 
   function handleUpdateCheckpoint(checkpoint: OnboardingLaunchCheckpoint) {
     setFormData((prev) => ({
@@ -184,7 +210,8 @@ export function OnboardingWizard() {
         <div key={currentStep} className="animate-step-enter">
           {currentStep === 1 && (
             <StepBusinessName
-              initialData={formData.business}
+              data={formData.business}
+              onDraftChange={updateBusiness}
               defaultEmail={effectiveEmail}
               onNext={handleBusinessName}
             />
@@ -192,8 +219,11 @@ export function OnboardingWizard() {
 
           {currentStep === 2 && (
             <StepBusinessCategories
-              initialPrimary={formData.business.category}
-              initialAdditionals={formData.business.additionalCategories}
+              primary={formData.business.category}
+              additionals={formData.business.additionalCategories}
+              onDraftChange={(category, additionalCategories) =>
+                updateBusiness({ category, additionalCategories })
+              }
               onBack={() => setCurrentStep(1)}
               onNext={handleCategories}
             />
@@ -201,7 +231,8 @@ export function OnboardingWizard() {
 
           {currentStep === 3 && (
             <StepLocationSimple
-              initialData={formData.branch}
+              data={formData.branch}
+              onDraftChange={updateBranch}
               defaultSalonName={formData.business.name}
               onBack={() => setCurrentStep(2)}
               onNext={handleLocation}
@@ -210,7 +241,8 @@ export function OnboardingWizard() {
 
           {currentStep === 4 && (
             <StepTeamSize
-              initialTeamSize={formData.teamSize}
+              selected={formData.teamSize}
+              onSelect={(teamSize) => setFormData((prev) => ({ ...prev, teamSize }))}
               onBack={() => setCurrentStep(3)}
               onSkip={handleSkipTeam}
               onNext={handleTeamSize}

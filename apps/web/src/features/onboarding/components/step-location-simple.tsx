@@ -6,7 +6,8 @@ import { useMemo, useState } from 'react';
 import { DEFAULT_OPENING_HOURS, type OnboardingBranchData } from '../types';
 
 interface StepLocationSimpleProps {
-  initialData: OnboardingBranchData;
+  data: OnboardingBranchData;
+  onDraftChange: (patch: Partial<OnboardingBranchData>) => void;
   defaultSalonName: string;
   onBack: () => void;
   onSkip?: () => void;
@@ -50,22 +51,16 @@ const PRESET_TIMEZONES = [
 ] as const;
 
 export function StepLocationSimple({
-  initialData,
+  data,
+  onDraftChange,
   defaultSalonName,
   onBack,
   onNext,
 }: StepLocationSimpleProps) {
-  const [branchName, setBranchName] = useState(
-    initialData.name || (defaultSalonName ? `${defaultSalonName} (Main)` : ''),
-  );
-  const [addressLine1, setAddressLine1] = useState(initialData.addressLine1 || '');
-  const [addressLine2, setAddressLine2] = useState(initialData.addressLine2 || '');
-  const [city, setCity] = useState(initialData.city || '');
-  const [state, setState] = useState(initialData.state || '');
-  const [postalCode, setPostalCode] = useState(initialData.postalCode || '');
-  const [countryCode, setCountryCode] = useState(initialData.countryCode || 'US');
-  const [timezone, setTimezone] = useState(initialData.timezone || 'America/New_York');
-  const [currency, setCurrency] = useState(initialData.currency || 'USD');
+  const { name: branchName, addressLine1, city, countryCode, timezone, currency } = data;
+  const addressLine2 = data.addressLine2 ?? '';
+  const state = data.state ?? '';
+  const postalCode = data.postalCode ?? '';
   const [error, setError] = useState<string | null>(null);
 
   const timezoneOptions = useMemo(() => {
@@ -100,7 +95,7 @@ export function StepLocationSimple({
     }
 
     onNext({
-      ...initialData,
+      ...data,
       name: branchName.trim() || `${defaultSalonName || 'Salon'} (Main)`,
       addressLine1: cleanStreet,
       addressLine2: addressLine2.trim() || null,
@@ -110,9 +105,7 @@ export function StepLocationSimple({
       countryCode: cleanCountry,
       timezone: cleanTz,
       currency: cleanCurrency,
-      openingHours: initialData.openingHours?.length
-        ? initialData.openingHours
-        : DEFAULT_OPENING_HOURS,
+      openingHours: data.openingHours?.length ? data.openingHours : DEFAULT_OPENING_HOURS,
     });
   }
 
@@ -150,7 +143,7 @@ export function StepLocationSimple({
             id="manual-branch-name"
             type="text"
             value={branchName}
-            onChange={(e) => setBranchName(e.target.value)}
+            onChange={(e) => onDraftChange({ name: e.target.value })}
             placeholder="e.g. Soho Flagship"
             className="w-full h-11 px-3.5 rounded-input border border-border bg-surface text-sm text-primary placeholder:text-muted-foreground shadow-sm transition-[border-color,box-shadow] duration-150 ease-out"
           />
@@ -172,7 +165,7 @@ export function StepLocationSimple({
             aria-required="true"
             aria-invalid={Boolean(error && !addressLine1.trim())}
             value={addressLine1}
-            onChange={(e) => setAddressLine1(e.target.value)}
+            onChange={(e) => onDraftChange({ addressLine1: e.target.value })}
             placeholder="Enter your street address"
             className="w-full h-11 px-3.5 rounded-input border border-border bg-surface text-sm text-primary placeholder:text-muted-foreground shadow-sm transition-[border-color,box-shadow] duration-150 ease-out"
           />
@@ -188,7 +181,7 @@ export function StepLocationSimple({
             id="manual-address2"
             type="text"
             value={addressLine2}
-            onChange={(e) => setAddressLine2(e.target.value)}
+            onChange={(e) => onDraftChange({ addressLine2: e.target.value })}
             placeholder="Suite, floor, or unit number"
             className="w-full h-11 px-3.5 rounded-input border border-border bg-surface text-sm text-primary placeholder:text-muted-foreground shadow-sm transition-[border-color,box-shadow] duration-150 ease-out"
           />
@@ -211,7 +204,7 @@ export function StepLocationSimple({
               aria-required="true"
               aria-invalid={Boolean(error && !city.trim())}
               value={city}
-              onChange={(e) => setCity(e.target.value)}
+              onChange={(e) => onDraftChange({ city: e.target.value })}
               placeholder="City"
               className="w-full h-11 px-3.5 rounded-input border border-border bg-surface text-sm text-primary placeholder:text-muted-foreground shadow-sm transition-[border-color,box-shadow] duration-150 ease-out"
             />
@@ -225,7 +218,7 @@ export function StepLocationSimple({
               id="manual-state"
               type="text"
               value={state}
-              onChange={(e) => setState(e.target.value)}
+              onChange={(e) => onDraftChange({ state: e.target.value })}
               placeholder="State or province"
               className="w-full h-11 px-3.5 rounded-input border border-border bg-surface text-sm text-primary placeholder:text-muted-foreground shadow-sm transition-[border-color,box-shadow] duration-150 ease-out"
             />
@@ -239,7 +232,7 @@ export function StepLocationSimple({
               id="manual-postal"
               type="text"
               value={postalCode}
-              onChange={(e) => setPostalCode(e.target.value)}
+              onChange={(e) => onDraftChange({ postalCode: e.target.value })}
               placeholder="ZIP or postal code"
               className="w-full h-11 px-3.5 rounded-input border border-border bg-surface text-sm text-primary placeholder:text-muted-foreground shadow-sm transition-[border-color,box-shadow] duration-150 ease-out"
             />
@@ -258,7 +251,10 @@ export function StepLocationSimple({
               <label htmlFor="manual-country" className="block text-xs font-bold text-primary">
                 Country <span className="text-danger">*</span>
               </label>
-              <Select value={countryCode} onValueChange={setCountryCode}>
+              <Select
+                value={countryCode}
+                onValueChange={(value) => onDraftChange({ countryCode: value })}
+              >
                 <SelectTrigger
                   id="manual-country"
                   className="h-11 rounded-input text-xs font-medium"
@@ -279,7 +275,10 @@ export function StepLocationSimple({
               <label htmlFor="manual-timezone" className="block text-xs font-bold text-primary">
                 Branch timezone <span className="text-danger">*</span>
               </label>
-              <Select value={timezone} onValueChange={setTimezone}>
+              <Select
+                value={timezone}
+                onValueChange={(value) => onDraftChange({ timezone: value })}
+              >
                 <SelectTrigger
                   id="manual-timezone"
                   className="h-11 rounded-input text-xs font-medium"
@@ -300,7 +299,10 @@ export function StepLocationSimple({
               <label htmlFor="manual-currency" className="block text-xs font-bold text-primary">
                 Currency <span className="text-danger">*</span>
               </label>
-              <Select value={currency} onValueChange={setCurrency}>
+              <Select
+                value={currency}
+                onValueChange={(value) => onDraftChange({ currency: value })}
+              >
                 <SelectTrigger
                   id="manual-currency"
                   className="h-11 rounded-input text-xs font-medium"

@@ -3,8 +3,9 @@
 import { Button, Sheet, SheetContent, SheetDescription, SheetTitle } from '@salon/ui';
 import { AlertCircle, ChevronRight, Loader2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useActiveBusiness } from '@/features/business/context';
 import { RbacApiError } from '../api';
 import {
   useAssignMemberRole,
@@ -29,6 +30,7 @@ export interface RoleWizardViewProps {
 export function RoleWizardView({ onClose, onCreated, defaultReturnUrl }: RoleWizardViewProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { activeBusiness } = useActiveBusiness();
   const duplicateFromId = searchParams.get('duplicateFrom');
   const returnUrl = searchParams.get('returnUrl') || defaultReturnUrl;
 
@@ -39,6 +41,13 @@ export function RoleWizardView({ onClose, onCreated, defaultReturnUrl }: RoleWiz
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
   const [nameError, setNameError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [roleProgress, setRoleProgress] = useState<{
+    role: Role;
+    assignedCount: number;
+    pendingMemberIds: string[];
+  } | null>(null);
+  const savingRef = useRef(false);
 
   // Queries
   const {
@@ -142,33 +151,48 @@ export function RoleWizardView({ onClose, onCreated, defaultReturnUrl }: RoleWiz
 
   // Final Submission
   async function handleSave() {
+    if (savingRef.current) return;
+    if (roleProgress && roleProgress.role.businessId !== activeBusiness?.id) {
+      setSubmitError('Switch back to the role’s workspace to retry assignments.');
+      return;
+    }
+    savingRef.current = true;
+    setIsSaving(true);
     setSubmitError(null);
     try {
-      const createdRole = await createMutation.mutateAsync({
-        name: name.trim(),
-        description: description.trim() || null,
-        permissions: selectedCodes,
-      });
+      const createdRole =
+        roleProgress?.role ??
+        (await createMutation.mutateAsync({
+          name: name.trim(),
+          description: description.trim() || null,
+          permissions: selectedCodes,
+        }));
+      const memberIds = roleProgress?.pendingMemberIds ?? selectedMemberIds;
+      const results = await Promise.allSettled(
+        memberIds.map((memberId) =>
+          assignRoleMutation.mutateAsync({ memberId, roleId: createdRole.id }),
+        ),
+      );
+      const pendingMemberIds = memberIds.filter(
+        (_, index) => results[index]?.status === 'rejected',
+      );
+      const assignedCount =
+        (roleProgress?.assignedCount ?? 0) + memberIds.length - pendingMemberIds.length;
 
-      if (selectedMemberIds.length > 0) {
-        try {
-          await Promise.all(
-            selectedMemberIds.map((bMemberId) =>
-              assignRoleMutation.mutateAsync({
-                memberId: bMemberId,
-                roleId: createdRole.id,
-              }),
-            ),
-          );
-        } catch (assignErr) {
-          console.error('Failed to assign new role to some members:', assignErr);
-        }
+      if (pendingMemberIds.length) {
+        setRoleProgress({ role: createdRole, assignedCount, pendingMemberIds });
+        const failed = results.find((result) => result.status === 'rejected');
+        const detail = failed?.reason instanceof Error ? ` ${failed.reason.message}` : '';
+        setSubmitError(
+          `Role created. Assigned to ${assignedCount} of ${assignedCount + pendingMemberIds.length} selected team members.${detail}`,
+        );
+        return;
       }
 
       toast.success(
-        selectedMemberIds.length > 0
-          ? `Permission role "${name.trim()}" created and assigned to ${selectedMemberIds.length} team member(s).`
-          : `Permission role "${name.trim()}" created successfully.`,
+        assignedCount > 0
+          ? `Permission role "${createdRole.name}" created and assigned to ${assignedCount} team member(s).`
+          : `Permission role "${createdRole.name}" created successfully.`,
       );
       if (onCreated) {
         onCreated(createdRole);
@@ -190,10 +214,14 @@ export function RoleWizardView({ onClose, onCreated, defaultReturnUrl }: RoleWiz
       } else {
         setSubmitError('Failed to create permission role.');
       }
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
     }
   }
 
   function handleClose() {
+    if (savingRef.current) return;
     if (onClose) {
       onClose();
       return;
@@ -246,6 +274,7 @@ export function RoleWizardView({ onClose, onCreated, defaultReturnUrl }: RoleWiz
             <button
               type="button"
               onClick={() => setStep(1)}
+              disabled={isSaving || Boolean(roleProgress)}
               className={`transition-colors cursor-pointer ${
                 step === 1 ? 'text-primary font-bold' : 'text-muted-foreground hover:text-primary'
               }`}
@@ -258,7 +287,7 @@ export function RoleWizardView({ onClose, onCreated, defaultReturnUrl }: RoleWiz
             <button
               type="button"
               onClick={() => name.trim() && setStep(2)}
-              disabled={!name.trim()}
+              disabled={!name.trim() || isSaving || Boolean(roleProgress)}
               className={`transition-colors ${
                 !name.trim()
                   ? 'opacity-40 cursor-not-allowed text-muted-foreground'
@@ -275,7 +304,7 @@ export function RoleWizardView({ onClose, onCreated, defaultReturnUrl }: RoleWiz
             <button
               type="button"
               onClick={() => name.trim() && setStep(3)}
-              disabled={!name.trim()}
+              disabled={!name.trim() || isSaving || Boolean(roleProgress)}
               className={`transition-colors ${
                 !name.trim()
                   ? 'opacity-40 cursor-not-allowed text-muted-foreground'
@@ -295,6 +324,7 @@ export function RoleWizardView({ onClose, onCreated, defaultReturnUrl }: RoleWiz
               variant="outline"
               size="sm"
               onClick={handleClose}
+              disabled={isSaving}
               className="rounded-btn text-xs font-semibold h-9 px-4 cursor-pointer"
             >
               Close
@@ -314,11 +344,11 @@ export function RoleWizardView({ onClose, onCreated, defaultReturnUrl }: RoleWiz
                 type="button"
                 size="sm"
                 onClick={handleSave}
-                disabled={createMutation.isPending}
+                disabled={isSaving}
                 className="rounded-btn text-xs font-semibold h-9 px-5 gap-1.5 bg-primary text-primary-foreground hover:bg-gray-800 cursor-pointer shadow-sm"
               >
-                {createMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                <span>{createMutation.isPending ? 'Saving…' : 'Save'}</span>
+                {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>{isSaving ? 'Saving…' : roleProgress ? 'Retry assignments' : 'Save'}</span>
               </Button>
             )}
           </div>
@@ -327,7 +357,10 @@ export function RoleWizardView({ onClose, onCreated, defaultReturnUrl }: RoleWiz
         {/* 3. Wizard Content Body */}
         <main className="flex-1 px-4 sm:px-8 overflow-y-auto">
           {submitError && (
-            <div className="max-w-xl mx-auto mt-6 rounded-input border border-danger/30 bg-danger/5 p-3.5 flex items-start gap-2.5 text-xs text-danger">
+            <div
+              role="alert"
+              className="max-w-xl mx-auto mt-6 rounded-input border border-danger/30 bg-danger/5 p-3.5 flex items-start gap-2.5 text-xs text-danger"
+            >
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <p>{submitError}</p>
             </div>
@@ -383,7 +416,8 @@ export function RoleWizardView({ onClose, onCreated, defaultReturnUrl }: RoleWiz
           {step === 3 && (
             <RoleWizardMembersStep
               roles={roles}
-              selectedMemberIds={selectedMemberIds}
+              selectedMemberIds={roleProgress?.pendingMemberIds ?? selectedMemberIds}
+              isSelectionLocked={isSaving || Boolean(roleProgress)}
               onToggleMember={handleToggleMember}
             />
           )}

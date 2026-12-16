@@ -2,12 +2,14 @@ import type { QueryClient } from '@tanstack/react-query';
 import { setActiveBranchId, setActiveBusinessId } from '../../lib/api-client';
 import { applyBusinessSelection, readWorkspacePrefs, writeWorkspacePrefs } from '../business';
 
-export const ONBOARDING_DRAFT_STORAGE_KEY = 'salon_onboarding_draft_v1';
+import { discardOnboardingDrafts, LEGACY_ONBOARDING_DRAFT_KEY } from '../onboarding/draft-storage';
+
+export const ONBOARDING_DRAFT_STORAGE_KEY = LEGACY_ONBOARDING_DRAFT_KEY;
 
 export interface SessionTeardownOptions {
   /**
    * Whether to clear partner-specific tenant pointers (`activeBusinessId`,
-   * `activeBranchId`, and uncommitted onboarding drafts in localStorage).
+   * `activeBranchId`, and uncommitted onboarding drafts in browser storage).
    * Typically true when logging out of partner portal or switching principals.
    */
   clearPartnerTenant?: boolean;
@@ -54,19 +56,13 @@ export async function teardownSessionCache(
   if (clearPartnerTenant) {
     setActiveBusinessId(null);
     setActiveBranchId(null);
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.removeItem(ONBOARDING_DRAFT_STORAGE_KEY);
-      } catch {
-        // Silently ignore storage errors in restricted/private browsing modes
-      }
-    }
+    if (typeof window !== 'undefined') discardOnboardingDrafts();
   } else if (nextBusinessId !== null) {
     setActiveBusinessId(nextBusinessId);
     setActiveBranchId(null);
     if (typeof window !== 'undefined') {
+      discardOnboardingDrafts();
       try {
-        localStorage.removeItem(ONBOARDING_DRAFT_STORAGE_KEY);
         if (userId) {
           const prev = readWorkspacePrefs(userId);
           writeWorkspacePrefs(userId, applyBusinessSelection(prev, nextBusinessId));

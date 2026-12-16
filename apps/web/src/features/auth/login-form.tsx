@@ -11,7 +11,6 @@ import { useForm } from 'react-hook-form';
 import { AuthApiError } from '@/features/auth/api';
 import { type LoginValues, loginSchema } from '@/features/auth/schemas';
 import { useSession } from '@/features/auth/session';
-import { fetchMyBusinesses, resolvePostLoginDestination } from '@/features/business';
 import { applyServerValidationErrors } from '@/lib/form-draft';
 import { AuthShell } from './auth-shell';
 
@@ -63,29 +62,10 @@ export function LoginForm({
     try {
       await login(values.email, values.password, portal);
 
-      if (portal === 'partner') {
-        let businessCount = 0;
-        let membershipCheckFailed = false;
-        if (loginIntent !== 'create-business') {
-          try {
-            const businesses = await fetchMyBusinesses();
-            businessCount = businesses.length;
-          } catch {
-            membershipCheckFailed = true;
-          }
-        }
-        router.push(
-          resolvePostLoginDestination({
-            portal,
-            businessCount,
-            intent: loginIntent,
-            membershipCheckFailed,
-          }),
-        );
-      } else {
+      if (portal === 'client') {
         router.push('/');
+        router.refresh();
       }
-      router.refresh();
     } catch (error) {
       if (error instanceof AuthApiError && error.details && Object.keys(error.details).length > 0) {
         const { summaryMessage } = applyServerValidationErrors({
@@ -161,7 +141,7 @@ export function LoginForm({
             <label htmlFor="password" className="text-xs font-medium text-gray-700">
               Password
             </label>
-            <span className="text-xs text-gray-400">8+ characters</span>
+            <span className="text-xs text-muted-foreground">8+ characters</span>
           </div>
           <Input
             id="password"
