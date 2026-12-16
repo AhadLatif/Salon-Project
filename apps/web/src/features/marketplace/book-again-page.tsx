@@ -1,5 +1,5 @@
 import { Button, Card } from '@salon/ui';
-import { ArrowLeft, Clock3, RotateCcw } from 'lucide-react';
+import { Clock3, RotateCcw } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import s from './book-again.module.css';
@@ -7,7 +7,9 @@ import { getSampleRepeatHref, type SampleVisit, sampleVisits } from './book-agai
 import { getStudio, type Studio } from './catalogue';
 import { marketplaceTimeLabel } from './marketplace-locale';
 import home from './home.module.css';
+import { MarketplaceBackLink } from './marketplace-back-link';
 import { VisitsPreviewNav } from './visits-preview-nav';
+import { CustomerActivityLink } from './customer-activity-link';
 import { Wordmark } from './wordmark';
 
 function PastVisitCard({ visit, studio }: { visit: SampleVisit; studio: Studio }) {
@@ -53,13 +55,14 @@ export function BookAgainPage() {
       <header className={home.header}>
         <div className={home.bar}>
           <Wordmark />
+          <div className={home.account}>
+            <CustomerActivityLink />
+          </div>
         </div>
       </header>
       <main className={home.savedPage}>
         <Button asChild variant="ghost" className={home.savedBack}>
-          <Link href="/#studios">
-            <ArrowLeft size={17} aria-hidden="true" /> Back to browse
-          </Link>
+          <MarketplaceBackLink fallback="/#studios" />
         </Button>
         <VisitsPreviewNav current="book-again" />
         <h1>Book again</h1>

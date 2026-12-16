@@ -1,13 +1,14 @@
 'use client';
 import { Button } from '@salon/ui';
-import { ArrowLeft, Heart, MapPin } from 'lucide-react';
+import { Heart, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { AccountMenu } from './account-menu';
 import { previewStudios, type Studio } from './catalogue';
 import s from './detail.module.css';
 import { useDiscovery } from './discovery-state';
 import home from './home.module.css';
-import { SavedStudiosLink } from './saved-studios-link';
+import { CustomerActivityLink } from './customer-activity-link';
+import { MarketplaceBackLink } from './marketplace-back-link';
 import { ShareStudio } from './share-studio';
 import { StudioGallery } from './studio-gallery';
 import { StudioGrid } from './studio-grid';
@@ -36,17 +37,14 @@ export function StudioDetail({
           <Wordmark />
           <div className={home.account}>
             <Link href="/for-business">For Business</Link>
-            <SavedStudiosLink count={saved.length} />
+            <CustomerActivityLink />
             <AccountMenu />
           </div>
         </div>
       </header>
       <main className={`${s.page} ahat-fade`}>
         <div className={s.intro}>
-          <Link className={s.back} href={fromSaved ? '/saved' : '/#studios'}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            {fromSaved ? 'Back to saved studios' : 'Back to studios'}
-          </Link>
+          <MarketplaceBackLink className={s.back} fallback={fromSaved ? '/saved' : '/#studios'} />
           <div className={s.head}>
             <div>
               <h1>{studio.name}</h1>

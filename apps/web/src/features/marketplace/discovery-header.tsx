@@ -4,18 +4,17 @@ import { AccountMenu } from './account-menu';
 import type { Filters, Section } from './catalogue';
 import s from './home.module.css';
 import { supportedMarket } from './marketplace-settings';
-import { SavedStudiosLink } from './saved-studios-link';
+import { CustomerActivityLink } from './customer-activity-link';
 import { DiscoverySearch } from './search';
 import { Wordmark } from './wordmark';
 
 type Props = {
   filters: Filters;
-  savedCount: number;
   onChoose: (section: Section) => void;
   onApply: (filters: Filters) => void;
 };
 
-export function DiscoveryHeader({ filters, savedCount, onChoose, onApply }: Props) {
+export function DiscoveryHeader({ filters, onChoose, onApply }: Props) {
   return (
     <header className={s.header}>
       <div className={s.bar}>
@@ -24,7 +23,7 @@ export function DiscoveryHeader({ filters, savedCount, onChoose, onApply }: Prop
         <div className={s.account}>
           <Link href="/for-business">For Business</Link>
 
-          <SavedStudiosLink count={savedCount} />
+          <CustomerActivityLink />
           <AccountMenu />
         </div>
       </div>

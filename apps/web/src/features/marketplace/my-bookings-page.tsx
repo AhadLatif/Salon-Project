@@ -1,5 +1,5 @@
 import { Button, Card } from '@salon/ui';
-import { ArrowLeft, CalendarDays, Clock3, MapPin } from 'lucide-react';
+import { CalendarDays, Clock3, MapPin } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import visits from './book-again.module.css';
@@ -13,7 +13,9 @@ import {
   getPreviewBookings,
   type PreviewBooking,
 } from './my-bookings-preview';
+import { MarketplaceBackLink } from './marketplace-back-link';
 import { VisitsPreviewNav } from './visits-preview-nav';
+import { CustomerActivityLink } from './customer-activity-link';
 import { Wordmark } from './wordmark';
 
 const labels = { upcoming: 'Upcoming', past: 'Past' } as const;
@@ -71,13 +73,14 @@ export function MyBookingsPage({ view }: { view: BookingView }) {
       <header className={home.header}>
         <div className={home.bar}>
           <Wordmark />
+          <div className={home.account}>
+            <CustomerActivityLink current />
+          </div>
         </div>
       </header>
       <main className={home.savedPage}>
         <Button asChild variant="ghost" className={home.savedBack}>
-          <Link href="/#studios">
-            <ArrowLeft size={17} aria-hidden="true" /> Back to browse
-          </Link>
+          <MarketplaceBackLink fallback="/#studios" />
         </Button>
         <VisitsPreviewNav current="my-bookings" />
         <h1>My bookings</h1>

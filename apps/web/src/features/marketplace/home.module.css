@@ -270,26 +270,15 @@
   flex-shrink: 0;
 }
 
-.savedNav {
+.activityNav {
   position: relative;
   gap: 7px;
   min-width: 44px;
   min-height: 44px;
   color: var(--plum);
 }
-.savedNav[aria-current="page"] {
+.activityNav[aria-current="page"] {
   background: var(--wash);
-}
-.savedCount {
-  display: grid;
-  place-items: center;
-  min-width: 18px;
-  min-height: 18px;
-  padding-inline: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--plum);
-  color: var(--color-primary-foreground);
-  font-size: 11px;
 }
 .savedPage {
   max-width: 1480px;
@@ -337,16 +326,8 @@
   border-radius: var(--ahat-field-radius);
 }
 @media (max-width: 743px) {
-  .account .savedNav {
+  .account .activityNav {
     display: flex;
     padding-inline: 5px;
-  }
-  .savedNavLabel {
-    display: none;
-  }
-  .savedNav .savedCount {
-    position: absolute;
-    top: 1px;
-    inset-inline-end: 0;
   }
 }

@@ -48,7 +48,6 @@ export function DiscoveryHome() {
       <DiscoveryHeader
         key={section}
         filters={filters}
-        savedCount={saved.length}
         onChoose={choose}
         onApply={apply}
       />

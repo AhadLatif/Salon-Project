@@ -1,8 +1,7 @@
 'use client';
 
 import { Button, Card } from '@salon/ui';
-import { ArrowLeft, CheckCircle2, Info } from 'lucide-react';
-import Link from 'next/link';
+import { CheckCircle2, Info } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { SampleVisit } from './book-again-data';
 import { marketplaceTimeLabel } from './marketplace-locale';
@@ -12,6 +11,7 @@ import { BookingPreviewSummary } from './booking-preview-summary';
 import { BookingSlotPicker } from './booking-slot-picker';
 import type { Studio } from './catalogue';
 import home from './home.module.css';
+import { MarketplaceBackLink } from './marketplace-back-link';
 import { Wordmark } from './wordmark';
 
 type Phase = 'schedule' | 'review' | 'complete';
@@ -64,10 +64,11 @@ export function BookingPreview({
         </div>
       </header>
       <main className={s.page}>
-        <Link href={repeatVisit ? '/book-again' : studioHref} className={s.back}>
-          <ArrowLeft size={16} aria-hidden="true" />{' '}
-          {repeatVisit ? 'Back to Book again' : 'Back to studio'}
-        </Link>
+        <MarketplaceBackLink
+          fallback={repeatVisit ? '/book-again' : studioHref}
+          className={s.back}
+          onStepBack={phase === 'review' ? () => goTo('schedule') : undefined}
+        />
         <div className={s.notice}>
           <Info size={18} aria-hidden="true" />
           <p>
@@ -167,13 +168,7 @@ export function BookingPreview({
                 </p>
                 <div className={s.actions}>
                   <Button asChild>
-                    <Link href={repeatVisit ? '/book-again' : fromSaved ? '/saved' : '/#studios'}>
-                      {repeatVisit
-                        ? 'Back to Book again'
-                        : fromSaved
-                          ? 'Back to saved studios'
-                          : 'Browse studios'}
-                    </Link>
+                    <MarketplaceBackLink fallback={repeatVisit ? '/book-again' : studioHref} label="Done" />
                   </Button>
                 </div>
               </>

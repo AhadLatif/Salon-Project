@@ -1,15 +1,16 @@
 'use client';
 
 import { Button, Card } from '@salon/ui';
-import { ArrowLeft, Heart } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import Link from 'next/link';
 import { useRef } from 'react';
 import { AccountMenu } from './account-menu';
 import { previewStudios } from './catalogue';
 import { useDiscovery } from './discovery-state';
 import s from './home.module.css';
-import { SavedStudiosLink } from './saved-studios-link';
+import { CustomerActivityLink } from './customer-activity-link';
 import { StudioGrid } from './studio-grid';
+import { MarketplaceBackLink } from './marketplace-back-link';
 import { VisitsPreviewNav } from './visits-preview-nav';
 import { Wordmark } from './wordmark';
 
@@ -29,16 +30,14 @@ export function SavedStudiosPage() {
         <div className={s.bar}>
           <Wordmark />
           <div className={s.account}>
-            <SavedStudiosLink count={studios.length} active />
+            <CustomerActivityLink />
             <AccountMenu />
           </div>
         </div>
       </header>
       <main className={s.savedPage}>
         <Button asChild variant="ghost" className={s.savedBack}>
-          <Link href="/#studios">
-            <ArrowLeft size={17} aria-hidden="true" /> Back to browse
-          </Link>
+          <MarketplaceBackLink fallback="/#studios" />
         </Button>
         <VisitsPreviewNav current="saved" />
         <h1 ref={heading} tabIndex={-1}>

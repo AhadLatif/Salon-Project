@@ -2,9 +2,10 @@
 
 import { Button, Card } from '@salon/ui';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import type { Studio } from './catalogue';
 import s from './detail.module.css';
+import { replaceMarketplaceUrl } from './marketplace-history';
 import { formatPkr } from './marketplace-locale';
 
 type Props = {
@@ -14,9 +15,19 @@ type Props = {
 };
 
 export function StudioServicePicker({ studio, initialService = null, fromSaved = false }: Props) {
-  const [selected, setSelected] = useState<string | null>(initialService);
+  const query = useSearchParams();
+  const service = query ? query.get('service') : initialService;
+  const selected = studio.menu.some((item) => item.name === service) ? service : null;
 
   const selectedService = studio.menu.find((item) => item.name === selected);
+
+  function chooseService(service: string | null) {
+    // Update this history entry so Back from booking restores the selected service.
+    const url = new URL(window.location.href);
+    if (service) url.searchParams.set('service', service);
+    else url.searchParams.delete('service');
+    replaceMarketplaceUrl(url);
+  }
 
   return (
     <div className={s.columns}>
@@ -31,7 +42,7 @@ export function StudioServicePicker({ studio, initialService = null, fromSaved =
                 name="studio-service"
                 value={service}
                 checked={selected === service}
-                onChange={() => setSelected(service)}
+                onChange={() => chooseService(service)}
               />
               <span className={s.serviceInfo}>
                 <strong>{service}</strong>
@@ -57,7 +68,7 @@ export function StudioServicePicker({ studio, initialService = null, fromSaved =
                   Choose date and time
                 </Link>
               </Button>
-              <button className={s.clearSelection} type="button" onClick={() => setSelected(null)}>
+              <button className={s.clearSelection} type="button" onClick={() => chooseService(null)}>
                 Clear selection
               </button>
             </div>
