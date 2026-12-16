@@ -25,7 +25,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
   // Exempt auth routes should render immediately without blocking
   if (isChoosePage) {
-    return <main className="h-[100dvh] w-full bg-surface overflow-hidden">{children}</main>;
+    return <main className="min-h-[100dvh] w-full bg-surface">{children}</main>;
   }
   if (isInvitePage) {
     return <main className="min-h-[100dvh] w-full bg-surface">{children}</main>;
@@ -44,5 +44,5 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  return <main className="h-[100dvh] w-full bg-surface overflow-hidden">{children}</main>;
+  return <main className="min-h-[100dvh] w-full bg-surface">{children}</main>;
 }

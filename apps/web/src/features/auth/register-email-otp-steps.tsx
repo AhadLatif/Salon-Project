@@ -57,22 +57,6 @@ export function RegisterEmailStepForm({
           {isSubmitting ? 'Sending verification code…' : 'Continue'}
         </Button>
       </div>
-
-      <div className="relative my-3.5">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-gray-200" />
-        </div>
-        <div className="relative flex justify-center text-2xs tracking-widest uppercase">
-          <span className="bg-surface px-3 text-gray-400">or</span>
-        </div>
-      </div>
-
-      <Button type="button" variant="outline" className="w-full sm:h-12 rounded-btn" size="lg">
-        <svg className="h-4 w-4" viewBox="0 0 488 512" fill="currentColor" aria-hidden="true">
-          <path d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z" />
-        </svg>
-        Register with Google
-      </Button>
     </form>
   );
 }
@@ -106,7 +90,7 @@ export function RegisterOtpStepForm({
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <div className="space-y-2">
         <span className="block text-xs font-medium text-gray-700">6-digit code</span>
-        <div className="flex items-center justify-between gap-2">
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
           {OTP_SLOT_KEYS.map((slotKey, idx) => (
             <input
               key={slotKey}
@@ -123,7 +107,7 @@ export function RegisterOtpStepForm({
               onChange={(e) => onOtpChange(idx, e.target.value)}
               onKeyDown={(e) => onOtpKeyDown(idx, e)}
               onPaste={onOtpPaste}
-              className={`h-12 w-11 sm:h-13 sm:w-12 text-center text-xl font-bold rounded-input border bg-surface text-primary shadow-sm transition-[border-color,background-color,box-shadow] duration-150 ease-out focus:border-primary focus:outline-none ${
+              className={`h-12 w-full min-w-0 sm:h-13 text-center text-xl font-bold rounded-input border bg-surface text-primary shadow-sm transition-[border-color,background-color,box-shadow] duration-150 ease-out focus:border-primary focus:outline-none ${
                 otp[idx] ? 'border-primary/60 bg-surface-faded' : 'border-border'
               }`}
               aria-label={`Digit ${idx + 1}`}

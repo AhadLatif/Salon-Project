@@ -1,0 +1,221 @@
+.shell {
+  composes: ahat from global;
+  min-height: 100dvh;
+  background: var(--wash);
+  color: var(--ink);
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  max-width: 1360px;
+  margin: auto;
+  padding: 16px clamp(20px, 5vw, 72px);
+}
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--plum);
+  font-size: 14px;
+}
+.backLink:hover {
+  text-decoration: underline;
+}
+.split {
+  display: grid;
+  width: min(100% - 40px, 1200px);
+  margin: 12px auto 0;
+  padding-bottom: 32px;
+}
+.formPanel {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  padding: clamp(20px, 5vw, 60px);
+}
+.formContent {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+}
+.formContent h1,
+.chooseIntro h1 {
+  color: var(--ink);
+  font-size: clamp(27px, 4vw, 42px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.formContent a,
+.formContent h1 + p strong {
+  color: var(--plum);
+}
+.eyebrow {
+  margin-bottom: 12px;
+  color: var(--plum);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.imagePanel {
+  display: none;
+}
+.image {
+  object-fit: cover;
+}
+.imagePanel::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(0deg, #241c23d9, #241c2300 75%);
+}
+.imageCaption {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: end;
+  gap: 8px;
+  padding: clamp(25px, 4vw, 62px);
+  color: white;
+}
+.imageCaption .eyebrow {
+  margin: 0;
+  color: white;
+}
+.imageCaption h2 {
+  font-size: clamp(26px, 4vw, 50px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  max-width: 15ch;
+}
+.imageCaption p:last-child {
+  max-width: 36ch;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.choose {
+  max-width: 850px;
+  margin: auto;
+  padding: clamp(24px, 8vw, 80px) 20px 60px;
+}
+.chooseIntro {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin: 0 auto 28px;
+  text-align: center;
+}
+.chooseIntro p,
+.roleDescription {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.roleGrid {
+  display: grid;
+  gap: 14px;
+}
+.roleCard {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: white;
+  text-align: start;
+}
+.roleCard:hover {
+  border-color: var(--plum);
+  box-shadow: var(--ahat-shadow-card);
+}
+.roleIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ahat-field-radius);
+  color: var(--plum);
+  background: var(--wash);
+}
+.roleTitle,
+.roleAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+.roleTitle {
+  font-size: 21px;
+}
+.roleAction {
+  margin-top: 10px;
+  color: var(--plum);
+  font-size: 14px;
+}
+.authBadge {
+  color: var(--plum);
+  font-size: 12px;
+}
+.steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 20px;
+  padding-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.steps li span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--wash);
+}
+.steps [aria-current="step"] {
+  color: var(--plum);
+  font-weight: 700;
+}
+.steps [aria-current="step"] span {
+  background: var(--plum);
+  color: white;
+}
+.steps [data-complete="true"] {
+  color: var(--ink);
+}
+@media (min-width: 640px) {
+  .roleGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .split {
+    min-height: min(700px, 80dvh);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .imagePanel {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    border-radius: var(--round);
+    background: var(--plum);
+  }
+}
