@@ -258,3 +258,13 @@
   grid-template-columns: minmax(0, 720px);
   justify-content: center;
 }
+
+.repeatHint {
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.sameTime {
+  font-size: 11px;
+  color: var(--plum);
+}

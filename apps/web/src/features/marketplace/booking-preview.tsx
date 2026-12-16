@@ -4,6 +4,7 @@ import { Button, Card } from '@salon/ui';
 import { ArrowLeft, CheckCircle2, Info } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import type { SampleVisit } from './book-again-data';
 import s from './booking-preview.module.css';
 import type { PreviewDay } from './booking-preview-data';
 import { BookingPreviewSummary } from './booking-preview-summary';
@@ -19,11 +20,13 @@ export function BookingPreview({
   service,
   days,
   fromSaved,
+  repeatVisit,
 }: {
   studio: Pick<Studio, 'slug' | 'name' | 'area' | 'image' | 'startingPrice'>;
   service: string;
   days: PreviewDay[];
   fromSaved: boolean;
+  repeatVisit: SampleVisit | null;
 }) {
   const [phase, setPhase] = useState<Phase>('schedule');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -60,8 +63,9 @@ export function BookingPreview({
         </div>
       </header>
       <main className={s.page}>
-        <Link href={studioHref} className={s.back}>
-          <ArrowLeft size={16} aria-hidden="true" /> Back to studio
+        <Link href={repeatVisit ? '/book-again' : studioHref} className={s.back}>
+          <ArrowLeft size={16} aria-hidden="true" />{' '}
+          {repeatVisit ? 'Back to Book again' : 'Back to studio'}
         </Link>
         <div className={s.notice}>
           <Info size={18} aria-hidden="true" />
@@ -97,10 +101,17 @@ export function BookingPreview({
 
             {phase === 'schedule' && (
               <>
+                {repeatVisit && (
+                  <p className={s.repeatHint}>
+                    Last sample visit: {repeatVisit.dateLabel}, {repeatVisit.time} New York time.
+                    Your service is already selected.
+                  </p>
+                )}
                 <BookingSlotPicker
                   days={days}
                   dateKey={selectedDate}
                   selectedTime={time}
+                  previousTime={repeatVisit?.time ?? null}
                   onDateChange={selectDate}
                   onTimeChange={setSelectedTime}
                 />
@@ -155,8 +166,12 @@ export function BookingPreview({
                 </p>
                 <div className={s.actions}>
                   <Button asChild>
-                    <Link href={fromSaved ? '/saved' : '/#studios'}>
-                      {fromSaved ? 'Back to saved studios' : 'Browse studios'}
+                    <Link href={repeatVisit ? '/book-again' : fromSaved ? '/saved' : '/#studios'}>
+                      {repeatVisit
+                        ? 'Back to Book again'
+                        : fromSaved
+                          ? 'Back to saved studios'
+                          : 'Browse studios'}
                     </Link>
                   </Button>
                 </div>

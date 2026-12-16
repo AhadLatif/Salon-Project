@@ -5,6 +5,7 @@ type Props = {
   days: PreviewDay[];
   dateKey: string | null;
   selectedTime: string | null;
+  previousTime: string | null;
   onDateChange: (key: string) => void;
   onTimeChange: (time: string) => void;
 };
@@ -13,6 +14,7 @@ export function BookingSlotPicker({
   days,
   dateKey,
   selectedTime,
+  previousTime,
   onDateChange,
   onTimeChange,
 }: Props) {
@@ -64,7 +66,12 @@ export function BookingSlotPicker({
                   checked={time === selectedTime}
                   onChange={() => onTimeChange(time)}
                 />
-                <span>{time}</span>
+                <span>
+                  {time}
+                  {time === previousTime && (
+                    <small className={s.sameTime}>Same time as sample visit</small>
+                  )}
+                </span>
               </label>
             ))}
           </div>

@@ -10,6 +10,7 @@ import { useDiscovery } from './discovery-state';
 import s from './home.module.css';
 import { SavedStudiosLink } from './saved-studios-link';
 import { StudioGrid } from './studio-grid';
+import { VisitsPreviewNav } from './visits-preview-nav';
 import { Wordmark } from './wordmark';
 
 export function SavedStudiosPage() {
@@ -39,6 +40,7 @@ export function SavedStudiosPage() {
             <ArrowLeft size={17} aria-hidden="true" /> Back to browse
           </Link>
         </Button>
+        <VisitsPreviewNav current="saved" />
         <h1 ref={heading} tabIndex={-1}>
           Saved studios
         </h1>

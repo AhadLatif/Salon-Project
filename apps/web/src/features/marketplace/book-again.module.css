@@ -1,0 +1,97 @@
+.nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nav a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--ahat-field-radius);
+  color: var(--plum);
+  font-size: 14px;
+  font-weight: 630;
+}
+.nav a:hover,
+.nav a[aria-current="page"] {
+  border-color: var(--plum);
+  background: var(--wash);
+}
+.notice {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--ahat-field-radius);
+  background: var(--wash);
+  color: var(--plum);
+  font-size: 14px;
+  max-width: 720px;
+}
+.visits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+  max-width: 900px;
+}
+.visits li {
+  min-width: 0;
+}
+.visitCard {
+  height: 100%;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 14px;
+  padding: clamp(15px, 3vw, 25px);
+}
+.visitLead {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.visitLead > div:last-child {
+  min-width: 0;
+}
+.photo {
+  position: relative;
+  flex: 0 0 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--ahat-field-radius);
+  background: var(--wash);
+}
+.photo img {
+  object-fit: cover;
+}
+.visitLead h2 {
+  line-height: 1.15;
+  font-weight: 650;
+  font-size: clamp(18px, 3vw, 24px);
+  color: var(--ink);
+}
+.label {
+  color: var(--plum);
+  font-size: 12px;
+  font-weight: 650;
+}
+.meta,
+.when {
+  font-size: 13px;
+  color: var(--muted);
+}
+.when {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.visitCard a {
+  min-height: 44px;
+  gap: 7px;
+}
+@media (max-width: 520px) {
+  .visitCard a {
+    width: 100%;
+  }
+}
