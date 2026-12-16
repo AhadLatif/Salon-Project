@@ -52,7 +52,8 @@
   padding: clamp(18px, 2.6vw, 30px);
   border: 1px solid var(--line);
   border-radius: var(--round);
-  background: var(--wash);
+  background: white;
+  box-shadow: var(--ahat-shadow-sm);
 }
 .quote h3 {
   color: var(--ink);
@@ -175,4 +176,47 @@
   .footerTop {
     padding-block: 30px;
   }
+}
+
+.reviewTop,
+.reviewer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reviewTop {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.reviewRating {
+  display: inline-flex;
+  gap: 3px;
+  color: var(--plum);
+}
+.sampleReview {
+  font-size: 12px;
+  color: var(--muted);
+}
+.quote .reviewer {
+  padding-top: 14px;
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+}
+.reviewerAvatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--plum);
+  background: var(--wash);
+  font-weight: 700;
+}
+.reviewer strong,
+.reviewerMeta {
+  display: block;
+}
+.reviewer strong {
+  color: var(--ink);
 }

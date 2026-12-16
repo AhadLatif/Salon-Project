@@ -1,24 +1,75 @@
 'use client';
 
 import { Button } from '@salon/ui';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useId, useRef } from 'react';
 import s from './marketplace-content.module.css';
 
 type Testimonial = {
   title: string;
   quote: string;
-  label: string;
+  name: string;
+  service: string;
+  location: string;
+  rating: 1 | 2 | 3 | 4 | 5;
+  sample?: boolean;
 };
 
-function TestimonialCard({ title, quote, label }: Testimonial) {
+function ReviewRating({ rating, sample }: { rating: Testimonial['rating']; sample: boolean }) {
+  return (
+    <span
+      className={s.reviewRating}
+      role="img"
+      aria-label={`${sample ? 'Example rating' : 'Rated'} ${rating} out of 5`}
+    >
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Star
+          key={star}
+          size={15}
+          fill={star <= rating ? 'currentColor' : 'none'}
+          aria-hidden="true"
+        />
+      ))}
+    </span>
+  );
+}
+
+function TestimonialCard({
+  title,
+  quote,
+  name,
+  service,
+  location,
+  rating,
+  sample = false,
+}: Testimonial) {
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join('');
+
   return (
     <figure className={s.quote}>
+      <div className={s.reviewTop}>
+        <ReviewRating rating={rating} sample={sample} />
+        {sample && <span className={s.sampleReview}>Sample review</span>}
+      </div>
       <h3>{title}</h3>
       <blockquote>
         <p>{quote}</p>
       </blockquote>
-      <figcaption>{label}</figcaption>
+      <figcaption className={s.reviewer}>
+        <span className={s.reviewerAvatar} aria-hidden="true">
+          {initials}
+        </span>
+        <span>
+          <strong>{name}</strong>
+          <span className={s.reviewerMeta}>
+            {service} · {location}
+          </span>
+        </span>
+      </figcaption>
     </figure>
   );
 }

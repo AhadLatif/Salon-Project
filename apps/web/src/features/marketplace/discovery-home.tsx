@@ -96,7 +96,7 @@ export function DiscoveryHome() {
         <Testimonials
           id="testimonials"
           title="Testimonials"
-          description="Preview content. These sample quotes are not customer reviews."
+          description="Design preview. All reviewers, ratings, and quotes are fictional."
           reviews={previewTestimonials}
         />
       </main>
