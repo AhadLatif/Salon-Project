@@ -5,6 +5,7 @@ import { assignCustomerTagSchema } from '../dtos/assign-customer-tag.schema.js';
 import { createCustomerSchema } from '../dtos/create-customer.schema.js';
 import { createCustomerNoteSchema } from '../dtos/create-customer-note.schema.js';
 import { createCustomerTagSchema } from '../dtos/create-customer-tag.schema.js';
+import { getCustomersQuerySchema } from '../dtos/get-customers-query.schema.js';
 import { updateCustomerSchema } from '../dtos/update-customer.schema.js';
 
 export const customerOpenApiRegistry = new OpenAPIRegistry();
@@ -153,13 +154,7 @@ customerOpenApiRegistry.registerPath({
   security: [{ bearerAuth: [] }],
   request: {
     params: z.object({ businessId: z.uuid() }),
-    query: z.object({
-      page: z.coerce.number().optional(),
-      limit: z.coerce.number().optional(),
-      search: z.string().optional(),
-      status: z.enum(['active', 'blocked', 'archived']).optional(),
-      tagId: z.uuid().optional(),
-    }),
+    query: getCustomersQuerySchema,
   },
   responses: {
     200: {

@@ -38,6 +38,8 @@ export interface GetCustomersFilter {
   search?: string | undefined;
   status?: CustomerStatus | undefined;
   tagId?: string | undefined;
+  marketingOptIn?: boolean | undefined;
+  sortBy?: 'name_asc' | 'name_desc' | 'newest' | 'oldest' | undefined;
   page?: number | undefined;
   limit?: number | undefined;
 }

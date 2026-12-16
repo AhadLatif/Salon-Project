@@ -14,13 +14,12 @@ import {
   Calendar as CalendarIcon,
   ChevronDown,
   Clock,
-  CreditCard,
   Loader2,
   Plus,
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { formatMoney } from '@/lib/money';
+import { formatAppointmentMoney, toAppointmentMinorUnits } from '../../utils/appointment-money';
 import {
   branchWallTimeToUtcIso,
   formatBranchDateDisplay,
@@ -35,6 +34,7 @@ import { type DraftSegment, getClientContactDisplay, type SelectedClient } from 
 interface AppointmentSummaryPanelProps {
   selectedDate: Date;
   branchTimezone?: string | null;
+  currency?: string;
   bookingError?: string | null;
   selectedClient: SelectedClient | null;
   onChangeClient: () => void;
@@ -46,7 +46,6 @@ interface AppointmentSummaryPanelProps {
   notes: string;
   onNotesChange: (notes: string) => void;
   onSave: () => void;
-  onCheckout?: () => void;
   isSaving?: boolean;
   onClose: () => void;
 }
@@ -54,6 +53,7 @@ interface AppointmentSummaryPanelProps {
 export function AppointmentSummaryPanel({
   selectedDate,
   branchTimezone,
+  currency,
   bookingError,
   selectedClient,
   onChangeClient,
@@ -65,7 +65,6 @@ export function AppointmentSummaryPanel({
   notes,
   onNotesChange,
   onSave,
-  onCheckout,
   isSaving = false,
   onClose,
 }: AppointmentSummaryPanelProps) {
@@ -79,7 +78,7 @@ export function AppointmentSummaryPanel({
     let conflict = false;
     for (const seg of segments) {
       mins += seg.durationMinutes;
-      cents += Math.round(Number.parseFloat(seg.price || '0') * 100);
+      cents += toAppointmentMinorUnits(seg.price);
       if (seg.hasConflict) conflict = true;
     }
     return { totalMinutes: mins, totalPriceCents: cents, hasAnyConflict: conflict };
@@ -231,6 +230,7 @@ export function AppointmentSummaryPanel({
           <div className="space-y-2.5">
             {segments.map((seg, idx) => (
               <AppointmentSummarySegmentCard
+                currency={currency}
                 key={seg.id || idx}
                 segment={seg}
                 onEditSegment={onEditSegment}
@@ -286,36 +286,16 @@ export function AppointmentSummaryPanel({
       {/* Sticky Bottom Footer */}
       <div className="p-4 border-t border-border bg-surface shadow-md space-y-3 shrink-0">
         <div className="flex items-center justify-between text-xs">
-          <div>
+          <span className="font-bold text-primary">{formatDurationLabel(totalMinutes)}</span>
+          <span className="text-right">
             <span className="text-2xs font-semibold text-muted-foreground">Total: </span>
-            <span className="font-bold text-primary">
-              {formatDurationLabel(totalMinutes)} •{' '}
-              {formatMoney(totalPriceCents, { inCents: true })}
-            </span>
-          </div>
-          <div className="text-right">
-            <span className="text-2xs font-semibold text-muted-foreground">To pay: </span>
             <span className="text-sm font-bold text-primary">
-              {formatMoney(totalPriceCents, { inCents: true })}
+              {formatAppointmentMoney(totalPriceCents, currency)}
             </span>
-          </div>
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
-          {onCheckout && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onCheckout}
-              disabled={isSaving || hasAnyConflict}
-              className="rounded-btn text-xs font-semibold h-9 px-3 gap-1.5 border-border hover:bg-surface-faded cursor-pointer"
-            >
-              <CreditCard className="h-3.5 w-3.5" />
-              <span>Checkout</span>
-            </Button>
-          )}
-
           <Button
             type="button"
             size="sm"

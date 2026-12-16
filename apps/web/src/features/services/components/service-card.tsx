@@ -26,18 +26,8 @@ export function ServiceCard({ service, onSelect, onDelete }: ServiceCardProps) {
   const { allowed: canDelete } = useCapability(serviceAccess.delete);
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: Card contains nested interactive buttons (view, delete)
     <div
-      role="button"
-      tabIndex={0}
-      onClick={() => onSelect(service)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect(service);
-        }
-      }}
-      className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-card border border-border border-l-4 ${palette.borderClass} bg-surface p-4 shadow-sm hover:border-gray-300 hover:shadow-sm active:scale-[0.995] transition-[border-color,background-color,box-shadow,transform] duration-150 ease-out transform-gpu cursor-pointer select-none`}
+      className={`group relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-card border border-border border-l-4 ${palette.borderClass} bg-surface p-4 shadow-sm hover:border-gray-300 hover:shadow-sm active:scale-[0.995] transition-[border-color,background-color,box-shadow,transform] duration-150 ease-out transform-gpu select-none`}
     >
       {/* Title, Duration & Description */}
       <div className="space-y-1 min-w-0 flex-1">
@@ -73,11 +63,8 @@ export function ServiceCard({ service, onSelect, onDelete }: ServiceCardProps) {
             type="button"
             variant="ghost"
             size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(service);
-            }}
-            className="text-xs text-primary group-hover:translate-x-0.5 transition-transform cursor-pointer gap-1 h-8 px-2"
+            onClick={() => onSelect(service)}
+            className="static text-xs text-primary cursor-pointer gap-1 h-8 px-2 active:scale-none after:absolute after:inset-0 after:rounded-card"
             aria-label="View service details"
           >
             <span>View</span>
@@ -89,11 +76,8 @@ export function ServiceCard({ service, onSelect, onDelete }: ServiceCardProps) {
               type="button"
               variant="ghost"
               size="icon"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(service);
-              }}
-              className="h-8 w-8 rounded-btn text-muted-foreground hover:text-danger hover:bg-danger-subtle cursor-pointer"
+              onClick={() => onDelete(service)}
+              className="relative z-10 h-8 w-8 rounded-btn text-muted-foreground hover:text-danger hover:bg-danger-subtle cursor-pointer"
               aria-label="Delete service"
             >
               <Trash2 className="h-3.5 w-3.5" />

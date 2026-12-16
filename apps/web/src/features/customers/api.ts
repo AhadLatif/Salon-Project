@@ -45,6 +45,9 @@ export async function fetchCustomers(
         search: query.search,
         status: query.status && query.status !== 'all' ? query.status : undefined,
         tagId: query.tagId,
+        marketingOptIn:
+          query.marketingOptIn === undefined ? undefined : query.marketingOptIn ? 'true' : 'false',
+        sortBy: query.sortBy,
       },
     },
     signal,

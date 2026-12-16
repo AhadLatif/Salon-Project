@@ -1,6 +1,6 @@
 .home {
   composes: ahat from global;
-  background: white;
+  background: var(--color-surface);
   min-height: 100dvh;
   --margin: clamp(24px, 5vw, 88px);
   padding-inline: var(--margin);
@@ -47,7 +47,7 @@
 }
 .circle,
 .account a {
-  border-radius: 99px;
+  border-radius: var(--radius-btn);
   padding: 0 17px;
   gap: 8px;
   height: 44px;
@@ -66,12 +66,12 @@
 }
 .circle[aria-pressed="true"] {
   background: var(--ink);
-  color: white;
+  color: var(--color-primary-foreground);
   border-color: var(--ink);
 }
 .menu {
   composes: ahat from global;
-  background: white;
+  background: var(--color-surface);
   border-radius: var(--round);
   box-shadow: var(--float);
   padding: 8px;
@@ -85,7 +85,7 @@
   gap: 12px;
   cursor: pointer;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-input);
   overflow-wrap: anywhere;
 }
 .menu [data-highlighted] {
@@ -95,10 +95,10 @@
   position: relative;
   isolation: isolate;
   z-index: 1;
-  border-radius: 28px;
+  border-radius: var(--radius-modal);
   --hero-inset: clamp(20px, 3vw, 48px);
   padding: clamp(44px, 5vw, 86px) var(--hero-inset) 0;
-  background: #51382e;
+  background: var(--ahat-marketplace-hero);
   margin-bottom: 38px;
 }
 .hero > img,
@@ -112,7 +112,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #251714d9, transparent 80%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ahat-marketplace-scrim) 85%, transparent), transparent 80%);
   z-index: -1;
 }
 .hero h1 {
@@ -120,7 +120,7 @@
   font-weight: 550;
   letter-spacing: -0.055em;
   line-height: 1.03;
-  color: white;
+  color: var(--color-primary-foreground);
 }
 .hero em {
   font:
@@ -188,13 +188,13 @@
   .hero {
     margin: 0 -6px 26px;
     padding: 76px 18px 0;
-    border-radius: 21px;
+    border-radius: var(--radius-card);
   }
   .hero > img {
     object-position: 64% center;
   }
   .hero:before {
-    background: linear-gradient(30deg, #241110dc, transparent 95%);
+    background: linear-gradient(30deg, color-mix(in srgb, var(--ahat-marketplace-scrim) 86%, transparent), transparent 95%);
   }
   .hero h1 {
     font-size: clamp(32px, 8.8vw, 48px);
@@ -286,9 +286,9 @@
   min-width: 18px;
   min-height: 18px;
   padding-inline: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--plum);
-  color: white;
+  color: var(--color-primary-foreground);
   font-size: 11px;
 }
 .savedPage {
@@ -332,7 +332,7 @@
   width: 44px;
   height: 44px;
   place-items: center;
-  background: white;
+  background: var(--color-surface);
   color: var(--plum);
   border-radius: var(--ahat-field-radius);
 }

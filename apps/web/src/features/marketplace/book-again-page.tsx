@@ -5,6 +5,7 @@ import Link from 'next/link';
 import s from './book-again.module.css';
 import { getSampleRepeatHref, type SampleVisit, sampleVisits } from './book-again-data';
 import { getStudio, type Studio } from './catalogue';
+import { marketplaceTimeLabel } from './marketplace-locale';
 import home from './home.module.css';
 import { VisitsPreviewNav } from './visits-preview-nav';
 import { Wordmark } from './wordmark';
@@ -27,7 +28,7 @@ function PastVisitCard({ visit, studio }: { visit: SampleVisit; studio: Studio }
       <p className={s.when}>
         <Clock3 size={16} aria-hidden="true" />
         <time dateTime={visit.date}>{visit.dateLabel}</time>
-        <span>· {visit.time} New York time</span>
+        <span>· {visit.time} {marketplaceTimeLabel}</span>
       </p>
       <Button asChild>
         <Link

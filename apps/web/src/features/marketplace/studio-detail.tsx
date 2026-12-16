@@ -11,6 +11,7 @@ import { SavedStudiosLink } from './saved-studios-link';
 import { ShareStudio } from './share-studio';
 import { StudioGallery } from './studio-gallery';
 import { StudioGrid } from './studio-grid';
+import { StudioProducts } from './studio-products';
 import { StudioServicePicker } from './studio-service-picker';
 import { Wordmark } from './wordmark';
 
@@ -51,7 +52,7 @@ export function StudioDetail({
               <h1>{studio.name}</h1>
               <p>
                 <MapPin size={16} />
-                {studio.area}, New York <span>·</span> {studio.category}
+                {studio.area}, {studio.city} <span>·</span> {studio.category}
               </p>
             </div>
             <div className={s.actions}>
@@ -81,6 +82,7 @@ export function StudioDetail({
           initialService={initialService}
           fromSaved={fromSaved}
         />
+        <StudioProducts products={studio.products} />
         <section>
           <h2>Similar studios</h2>
           <StudioGrid studios={related} saved={saved} onSave={toggle} />

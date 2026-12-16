@@ -1,7 +1,6 @@
 'use client';
 
-import { Crosshair, Maximize2, Minimize2, Minus, X } from 'lucide-react';
-import { toast } from 'sonner';
+import { Maximize2, Minimize2, Minus, X } from 'lucide-react';
 
 interface DesktopFloatingActionsProps {
   onClose: () => void;
@@ -51,16 +50,6 @@ export function DesktopFloatingActions({
           {isExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
         </button>
       )}
-
-      {/* 4. Target / Current Slot Focus Button */}
-      <button
-        type="button"
-        onClick={() => toast.info('Aligned with current time slot')}
-        aria-label="Target slot"
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-primary shadow-md hover:bg-surface-faded border border-border cursor-pointer transition-colors"
-      >
-        <Crosshair className="h-4 w-4" />
-      </button>
     </div>
   );
 }

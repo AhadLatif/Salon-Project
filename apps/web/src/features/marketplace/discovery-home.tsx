@@ -9,11 +9,11 @@ import {
   filterStudios,
   previewStudios,
   type Section,
-  sections,
 } from './catalogue';
 import { DiscoveryHeader } from './discovery-header';
 import { useDiscovery } from './discovery-state';
 import s from './home.module.css';
+import { sections } from './marketplace-settings';
 import { previewTestimonials } from './preview-testimonials';
 import { StudioGrid } from './studio-grid';
 import { Testimonials } from './testimonials';
@@ -75,8 +75,8 @@ export function DiscoveryHome() {
         </div>
         <div className={s.note} data-preview={!filtered} aria-live="polite">
           {filtered
-            ? `${studios.length} matching ${studios.length === 1 ? 'studio' : 'studios'}`
-            : 'Sample studios · Booking isn’t available yet'}
+            ? `${studios.length} matching sample ${studios.length === 1 ? 'studio' : 'studios'}`
+            : 'Sample Lahore studios · Example PKR prices · No live booking'}
         </div>
         {filtered && (
           <ActiveFilters value={filters} onRemove={removeFilter} onClear={clearFilters} />

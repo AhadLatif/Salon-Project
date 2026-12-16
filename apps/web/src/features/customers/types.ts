@@ -34,6 +34,8 @@ export interface GetCustomersQuery {
   search?: string;
   status?: 'active' | 'archived' | 'all';
   tagId?: string;
+  marketingOptIn?: boolean;
+  sortBy?: 'name_asc' | 'name_desc' | 'newest' | 'oldest';
 }
 
 export interface CreateCustomerInput {

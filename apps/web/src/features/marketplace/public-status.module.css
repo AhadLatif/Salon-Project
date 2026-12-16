@@ -18,7 +18,7 @@
 }
 .card {
   width: min(100%, 500px);
-  background: white;
+  background: var(--color-surface);
   border: 1px solid var(--line);
   border-radius: var(--round);
   padding: clamp(20px, 6vw, 46px);

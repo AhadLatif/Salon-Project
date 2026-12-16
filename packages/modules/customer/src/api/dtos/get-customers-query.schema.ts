@@ -6,6 +6,8 @@ export const getCustomersQuerySchema = z.object({
   search: z.string().trim().optional(),
   status: z.enum(['active', 'blocked', 'archived']).optional(),
   tagId: z.uuid().optional(),
+  marketingOptIn: z.enum(['true', 'false']).optional(),
+  sortBy: z.enum(['name_asc', 'name_desc', 'newest', 'oldest']).optional(),
 });
 
 export type GetCustomersQueryDto = z.infer<typeof getCustomersQuerySchema>;

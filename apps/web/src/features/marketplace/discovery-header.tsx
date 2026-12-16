@@ -1,3 +1,4 @@
+import { supportedMarket } from './marketplace-settings';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AccountMenu } from './account-menu';
@@ -32,7 +33,7 @@ export function DiscoveryHeader({ filters, savedCount, onChoose, onApply }: Prop
         <h1>
           Beauty &amp; wellness
           <br />
-          <em>in New York</em>
+          <em>in {supportedMarket.city}</em>
         </h1>
         <DiscoverySearch value={filters} onApply={onApply} />
       </div>

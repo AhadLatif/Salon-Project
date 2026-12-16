@@ -12,11 +12,10 @@ import {
   toLocalCivilDateStr,
 } from '../utils/branch-timezone';
 import {
-  CALENDAR_HOUR_HEIGHT_PX,
   CALENDAR_PIXELS_PER_MINUTE,
   computeSelectedSlotBox,
   formatAxisHourLabel,
-  layoutOverlappingAppointments,
+  layoutAppointmentsByColumn,
   type ResolvedCalendarSlot,
   resolveSlotFromOffsetY,
   setElementHeight,
@@ -25,6 +24,7 @@ import {
 import { computeCalendarRange, resolveDayHours } from '../utils/calendar-range';
 import { CalendarAppointmentCard } from './calendar-appointment-card';
 import { CalendarColumnShading } from './calendar-column-shading';
+import { useCalendarKeyboardSlot } from './use-calendar-keyboard-slot';
 import { useSwipeGesture } from './use-swipe-gesture';
 
 interface CalendarTimeGridProps {
@@ -72,6 +72,8 @@ export function CalendarTimeGrid({
     [activeBranch?.openingHours, appointments, effectiveTimeZone],
   );
 
+  const keyboard = useCalendarKeyboardSlot(range, effectiveTimeZone);
+
   // Update current time indicator every minute
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60 * 1000);
@@ -102,11 +104,14 @@ export function CalendarTimeGrid({
     return filtered.length > 0 ? filtered : staffMembers;
   }, [staffMembers, selectedStaffIds]);
 
-  // Cancelled appointments are removed from the live calendar grid per Fresha standards
-  const activeGridAppointments = useMemo(
-    () => appointments.filter((a) => a.status !== 'cancelled'),
-    [appointments],
-  );
+  const appointmentLayouts = useMemo(() => {
+    const columnIds = new Set(columns.map(({ id }) => id));
+    return layoutAppointmentsByColumn(appointments, (appointment) => {
+      const staffId = appointment.segments[0]?.staffMemberId;
+      if (staffId && columnIds.has(staffId)) return staffId === 'general' ? undefined : staffId;
+      return columnIds.has('general') ? 'general' : undefined;
+    });
+  }, [appointments, columns]);
 
   const handleColumnMouseMove = (columnId: string, e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -120,10 +125,11 @@ export function CalendarTimeGrid({
 
   const handleColumnClick = (staffId: string, e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const fallbackOffsetY =
-      hoveredSlot?.columnId === staffId ? hoveredSlot.slot.topPx : 2 * CALENDAR_HOUR_HEIGHT_PX;
-    const offsetY = e.detail === 0 ? fallbackOffsetY : e.clientY - rect.top;
-    const slot = resolveSlotFromOffsetY(offsetY, range);
+    const slot =
+      e.detail === 0
+        ? keyboard.selectedSlot(staffId, selectedCivilDateStr)
+        : resolveSlotFromOffsetY(e.clientY - rect.top, range);
+    if (!slot) return;
 
     const clickedDate = new Date(
       branchWallTimeToUtcIso(selectedCivilDateStr, slot.timeStr, effectiveTimeZone),
@@ -153,8 +159,12 @@ export function CalendarTimeGrid({
   return (
     <div
       {...swipeHandlers}
+      data-calendar-scroll
       className="flex flex-1 flex-col overflow-x-auto overflow-y-auto bg-surface select-none scrollbar-thin"
     >
+      <p role="status" className="sr-only">
+        {keyboard.selection ? resolveSlotFromOffsetY(keyboard.selection.offset, range).label : ''}
+      </p>
       {/* Sticky Staff Column Headers */}
       <div className="sticky top-0 z-30 flex border-b border-border bg-surface shadow-sm shrink-0 min-w-max">
         {/* Sticky top-left corner Time header */}
@@ -244,20 +254,18 @@ export function CalendarTimeGrid({
 
           {/* Individual Staff Schedule Columns */}
           {columns.map((staff) => {
-            const staffAppointments = activeGridAppointments.filter((apt) => {
-              const staffId = apt.segments[0]?.staffMemberId;
-              if (staff.id === 'general') {
-                return !staffId || !columns.some((c) => c.id === staffId);
-              }
-              return staffId === staff.id;
-            });
-
             const isSelectedSlotColumn =
               Boolean(selectedSlotBox) &&
               (selectedSlot?.staffMemberId === staff.id ||
                 (!selectedSlot?.staffMemberId && staff.id === columns[0]?.id));
 
-            const hoveredForColumn = hoveredSlot?.columnId === staff.id ? hoveredSlot.slot : null;
+            const keyboardSlot = keyboard.selectedSlot(staff.id, selectedCivilDateStr);
+            const hoveredForColumn =
+              keyboard.selection?.columnId === staff.id
+                ? keyboardSlot
+                : hoveredSlot?.columnId === staff.id
+                  ? hoveredSlot.slot
+                  : null;
 
             return (
               <div
@@ -308,13 +316,25 @@ export function CalendarTimeGrid({
                   onMouseMove={(e) => handleColumnMouseMove(staff.id, e)}
                   onMouseLeave={() => setHoveredSlot(null)}
                   onClick={(e) => handleColumnClick(staff.id, e)}
+                  onFocus={(e) => {
+                    if (e.currentTarget.matches(':focus-visible'))
+                      keyboard.focusColumn(staff.id, selectedCivilDateStr);
+                  }}
+                  onBlur={keyboard.clearSelection}
+                  onKeyDown={(e) => keyboard.onKeyDown(e, staff.id, selectedCivilDateStr)}
+                  aria-description={
+                    keyboardSlot
+                      ? `Selected time ${keyboardSlot.label}. Use Up and Down to choose a time. Press Enter for booking actions.`
+                      : 'No future times in this column.'
+                  }
                   className="absolute inset-0 z-10 h-full w-full cursor-pointer border-0 bg-transparent p-0 text-left focus-visible:outline-none"
                   aria-label={`Schedule with ${staff.displayName}`}
                 />
 
                 {/* Render Positioned Appointment Cards in Sub-Columns to Prevent Overlap */}
-                {layoutOverlappingAppointments(staffAppointments).map(
-                  ({ item: apt, columnIndex, totalColumns }) => (
+                {appointmentLayouts
+                  .get(staff.id)
+                  ?.map(({ item: apt, columnIndex, totalColumns }) => (
                     <CalendarAppointmentCard
                       key={apt.id}
                       appointment={apt}
@@ -325,8 +345,7 @@ export function CalendarTimeGrid({
                       totalSubColumns={totalColumns}
                       staffColor={staff.calendarColor}
                     />
-                  ),
-                )}
+                  ))}
               </div>
             );
           })}

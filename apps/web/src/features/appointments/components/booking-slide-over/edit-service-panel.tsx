@@ -11,8 +11,8 @@ import {
 } from '@salon/ui';
 import { AlertTriangle, ArrowLeft, DollarSign, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { formatMoney } from '@/lib/money';
 import type { CalendarService, CalendarStaffMember } from '../../types';
+import { formatAppointmentMoney } from '../../utils/appointment-money';
 import {
   branchWallTimeToUtcIso,
   formatBranchTimeDisplay,
@@ -31,6 +31,7 @@ interface EditServicePanelProps {
   segment: DraftSegment;
   segmentIndex?: number;
   branchTimezone?: string | null;
+  currency?: string;
   services: CalendarService[];
   staffMembers: CalendarStaffMember[];
   existingAppointments?: ExistingAppointmentsList;
@@ -44,6 +45,7 @@ export function EditServicePanel({
   segment,
   segmentIndex = 0,
   branchTimezone,
+  currency,
   services,
   staffMembers,
   existingAppointments = [],
@@ -242,7 +244,7 @@ export function EditServicePanel({
             <SelectContent>
               {services.map((s) => (
                 <SelectItem key={s.id} value={s.id} className="text-xs">
-                  {s.name} ({formatMoney(s.price)})
+                  {s.name} ({formatAppointmentMoney(s.price, currency)})
                 </SelectItem>
               ))}
             </SelectContent>

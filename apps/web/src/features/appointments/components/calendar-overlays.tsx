@@ -2,27 +2,50 @@
 
 import { Button } from '@salon/ui';
 import { Calendar as CalendarIcon, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { CustomerDetailDrawer } from '@/features/customers';
-import { useIsMobile } from '@/lib/use-media-query';
+import dynamic from 'next/dynamic';
+import { useMemo, useRef, useState } from 'react';
 import type {
   Appointment,
   CalendarBranch,
-  CalendarFilters,
   CalendarService,
   CalendarStaffMember,
   CalendarViewMode,
 } from '../types';
-import { AppointmentDetailsDrawer } from './appointment-details-drawer';
-import { BookingSlideOver } from './booking-slide-over';
 import { CalendarMobileFabs } from './calendar-mobile-fabs';
 import { CalendarQuickActionsPopover } from './calendar-quick-actions-popover';
 import { CalendarTeamSheet } from './calendar-team-sheet';
 import { CalendarViewsSheet } from './calendar-views-sheet';
 
+const BookingSlideOver = dynamic(
+  () => import('./booking-slide-over/booking-slide-over').then((module) => module.BookingSlideOver),
+  { loading: PanelLoading },
+);
+const AppointmentDetailsDrawer = dynamic(
+  () => import('./appointment-details-drawer').then((module) => module.AppointmentDetailsDrawer),
+  { loading: PanelLoading },
+);
+const CustomerDetailDrawer = dynamic(
+  () =>
+    import('@/features/customers/components/customer-detail-drawer').then(
+      (module) => module.CustomerDetailDrawer,
+    ),
+  { loading: PanelLoading },
+);
+
+function PanelLoading() {
+  return (
+    <p
+      role="status"
+      className="fixed bottom-20 right-4 z-40 rounded-card border border-border bg-surface px-4 py-3 text-sm text-primary shadow-md"
+    >
+      Loading calendar panel…
+    </p>
+  );
+}
+
 export interface CalendarOverlaysProps {
   onRefresh: () => void;
-  isLoadingAppointments: boolean;
+  isRefreshing: boolean;
   isViewsSheetOpen: boolean;
   setIsViewsSheetOpen: (open: boolean) => void;
   isTeamSheetOpen: boolean;
@@ -38,19 +61,20 @@ export interface CalendarOverlaysProps {
     staffId?: string;
     position?: { x: number; y: number } | null;
   };
-  onCloseQuickActions: () => void;
+  onCloseQuickActions: (restoreFocus?: boolean) => void;
   onAddAppointmentFromQuickAction: (date: Date, staffId?: string) => void;
   onSwitchViewFromQuickAction: (mode: CalendarViewMode, date: Date) => void;
-  isNewModalOpen: boolean;
-  setIsNewModalOpen: (open: boolean) => void;
+  bookingDraft: { branchId: string; date: Date; staffId?: string; isOpen: boolean } | null;
+  bookingDisabled: boolean;
+  onBookingVisibilityChange: (open: boolean) => void;
+  onCloseBooking: () => void;
+  onRestoreBookingFocus: () => void;
   setSelectedSlot: (
     slot: { staffMemberId?: string; startTime: Date; durationMinutes?: number } | null,
   ) => void;
   branches: CalendarBranch[];
   services: CalendarService[];
-  initialSlotDate?: Date;
-  initialSlotStaffId?: string;
-  filters: CalendarFilters;
+  activeBranchId?: string;
   appointments: Appointment[];
   selectedAppointment: Appointment | null;
   setSelectedAppointment: (apt: Appointment | null) => void;
@@ -59,7 +83,7 @@ export interface CalendarOverlaysProps {
 
 export function CalendarOverlays({
   onRefresh,
-  isLoadingAppointments,
+  isRefreshing,
   isViewsSheetOpen,
   setIsViewsSheetOpen,
   isTeamSheetOpen,
@@ -73,27 +97,29 @@ export function CalendarOverlays({
   onCloseQuickActions,
   onAddAppointmentFromQuickAction,
   onSwitchViewFromQuickAction,
-  isNewModalOpen,
-  setIsNewModalOpen,
+  bookingDraft,
+  bookingDisabled,
+  onBookingVisibilityChange,
+  onCloseBooking,
+  onRestoreBookingFocus,
   setSelectedSlot,
   branches,
   services,
-  initialSlotDate,
-  initialSlotStaffId,
-  filters,
+  activeBranchId,
   appointments,
   selectedAppointment,
   setSelectedAppointment,
   activeBranchName,
 }: CalendarOverlaysProps) {
-  const _isMobile = useIsMobile();
   const [viewCustomerId, setViewCustomerId] = useState<string | null>(null);
+  const resumeRef = useRef<HTMLButtonElement>(null);
 
   const activeBookings = useMemo(
     () => appointments.filter((a) => a.status !== 'cancelled' && a.status !== 'no_show'),
     [appointments],
   );
-  const [isMinimized, setIsMinimized] = useState(false);
+  const canResumeBooking = bookingDraft?.branchId === activeBranchId;
+  const isBookingOpen = Boolean(bookingDraft?.isOpen && canResumeBooking);
 
   return (
     <>
@@ -101,7 +127,7 @@ export function CalendarOverlays({
       <CalendarMobileFabs
         onRefresh={onRefresh}
         onOpenTeamSelector={() => setIsTeamSheetOpen(true)}
-        isRefreshing={isLoadingAppointments}
+        isRefreshing={isRefreshing}
       />
 
       {/* 2. Mobile Calendar Views Sheet */}
@@ -131,36 +157,35 @@ export function CalendarOverlays({
           position={quickActions.position}
           onClose={onCloseQuickActions}
           onAddAppointment={onAddAppointmentFromQuickAction}
+          bookingDisabled={bookingDisabled}
           onSwitchView={onSwitchViewFromQuickAction}
         />
       )}
 
       {/* 5. Slide-Over Booking Stack (All Viewports: Right Sheet on desktop/tablet, Bottom Sheet on mobile) */}
-      {isNewModalOpen && (
+      {bookingDraft && (
         <BookingSlideOver
-          open={isNewModalOpen}
-          onOpenChange={(isOpen) => {
-            setIsNewModalOpen(isOpen);
-            if (!isOpen && !isMinimized) setSelectedSlot(null);
+          open={isBookingOpen}
+          onOpenChange={(isOpen) => !isOpen && onCloseBooking()}
+          onRestoreFocus={() => {
+            if (resumeRef.current && !resumeRef.current.disabled) resumeRef.current.focus();
+            else onRestoreBookingFocus();
           }}
-          onMinimize={() => {
-            setIsNewModalOpen(false);
-            setIsMinimized(true);
-          }}
+          onMinimize={() => onBookingVisibilityChange(false)}
           onViewProfile={(customerId) => setViewCustomerId(customerId)}
           branches={branches}
           staffMembers={effectiveStaffMembers}
           services={services}
-          initialDate={initialSlotDate}
-          initialStaffId={initialSlotStaffId}
-          defaultBranchId={filters.branchId}
+          initialDate={bookingDraft.date}
+          initialStaffId={bookingDraft.staffId}
+          defaultBranchId={bookingDraft.branchId}
           existingAppointments={activeBookings}
           onSlotChange={setSelectedSlot}
         />
       )}
 
       {/* 6. Minimized Draft Booking Resumable Pill (Point 5) */}
-      {isMinimized && !isNewModalOpen && (
+      {bookingDraft && !isBookingOpen && (
         <div className="fixed bottom-5 right-6 z-40 animate-slide-in-bottom">
           <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-card bg-surface border border-border shadow-lg">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary shrink-0">
@@ -169,26 +194,24 @@ export function CalendarOverlays({
             <div className="text-left min-w-0">
               <p className="text-xs font-bold text-primary truncate">Draft booking in progress</p>
               <p className="text-3xs text-muted-foreground truncate">
-                Click resume to restore appointment
+                {canResumeBooking
+                  ? 'Resume to restore the appointment'
+                  : 'Switch back to the draft’s location to resume'}
               </p>
             </div>
             <Button
+              ref={resumeRef}
               type="button"
               size="sm"
-              onClick={() => {
-                setIsMinimized(false);
-                setIsNewModalOpen(true);
-              }}
+              onClick={() => onBookingVisibilityChange(true)}
+              disabled={!canResumeBooking || bookingDisabled}
               className="rounded-btn text-xs font-semibold h-7 px-3 bg-primary text-primary-foreground hover:bg-gray-800 cursor-pointer ml-1"
             >
               Resume
             </Button>
             <button
               type="button"
-              onClick={() => {
-                setIsMinimized(false);
-                setSelectedSlot(null);
-              }}
+              onClick={onCloseBooking}
               className="p-1 rounded-full text-muted-foreground hover:text-primary transition-colors cursor-pointer"
               aria-label="Discard draft"
             >
@@ -199,13 +222,15 @@ export function CalendarOverlays({
       )}
 
       {/* 7. Appointment Details & Status Actions Drawer */}
-      <AppointmentDetailsDrawer
-        appointment={selectedAppointment}
-        open={Boolean(selectedAppointment)}
-        onClose={() => setSelectedAppointment(null)}
-        branchName={activeBranchName}
-        onViewCustomer={(customerId) => setViewCustomerId(customerId)}
-      />
+      {selectedAppointment && (
+        <AppointmentDetailsDrawer
+          appointment={selectedAppointment}
+          open
+          onClose={() => setSelectedAppointment(null)}
+          branchName={activeBranchName}
+          onViewCustomer={(customerId) => setViewCustomerId(customerId)}
+        />
+      )}
 
       {/* 8. Customer Profile Drawer in-place without page navigation (Point 9) */}
       {viewCustomerId && (

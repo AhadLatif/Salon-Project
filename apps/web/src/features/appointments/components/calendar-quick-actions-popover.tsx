@@ -1,7 +1,7 @@
 'use client';
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@salon/ui';
-import { Calendar as CalendarIcon, CalendarPlus, CalendarX, Users, X } from 'lucide-react';
+import { Calendar as CalendarIcon, CalendarPlus, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useActiveBusiness } from '@/features/business/context';
 import { useCapability } from '@/features/rbac';
@@ -15,7 +15,8 @@ interface CalendarQuickActionsPopoverProps {
   date: Date | null;
   staffId?: string;
   viewMode: CalendarViewMode;
-  onClose: () => void;
+  bookingDisabled?: boolean;
+  onClose: (restoreFocus?: boolean) => void;
   onAddAppointment: (date: Date, staffId?: string) => void;
   onSwitchView: (mode: CalendarViewMode, date: Date) => void;
   position?: { x: number; y: number } | null;
@@ -26,6 +27,7 @@ export function CalendarQuickActionsPopover({
   date,
   staffId,
   viewMode,
+  bookingDisabled = false,
   onClose,
   onAddAppointment,
   onSwitchView,
@@ -34,7 +36,7 @@ export function CalendarQuickActionsPopover({
   const isMobile = useIsMobile();
   const { activeBranch } = useActiveBusiness();
   const branchTimeZone = normalizeTimeZone(activeBranch?.timezone);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const { allowed: canCreateBooking } = useCapability(appointmentAccess.createBooking);
 
   // Close when clicking outside on Desktop
@@ -42,7 +44,7 @@ export function CalendarQuickActionsPopover({
     if (!open || isMobile) return;
     const handlePointerDown = (e: MouseEvent) => {
       if (cardRef.current && !cardRef.current.contains(e.target as Node)) {
-        onClose();
+        onClose(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -55,6 +57,12 @@ export function CalendarQuickActionsPopover({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [open, onClose, isMobile]);
+
+  useEffect(() => {
+    if (open && !isMobile) {
+      cardRef.current?.querySelector<HTMLButtonElement>('button[data-calendar-action]')?.focus();
+    }
+  }, [open, isMobile]);
 
   useEffect(() => {
     if (!open || !cardRef.current) return;
@@ -104,54 +112,30 @@ export function CalendarQuickActionsPopover({
 
   const actionButtons = (
     <div className="space-y-0.5">
-      {canCreateBooking && (
-        <>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onAddAppointment(date, staffId);
-            }}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-input text-xs font-semibold text-primary hover:bg-surface-faded transition-colors text-left cursor-pointer"
-          >
-            <CalendarPlus className="h-4 w-4 text-primary" />
-            <span>Add appointment</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onAddAppointment(date, staffId);
-            }}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-input text-xs font-semibold text-primary hover:bg-surface-faded transition-colors text-left cursor-pointer"
-          >
-            <Users className="h-4 w-4 text-muted-foreground" />
-            <span>Add group appointment</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onAddAppointment(date, staffId);
-            }}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-input text-xs font-semibold text-primary hover:bg-surface-faded transition-colors text-left cursor-pointer"
-          >
-            <CalendarX className="h-4 w-4 text-muted-foreground" />
-            <span>Add blocked time</span>
-          </button>
-        </>
+      {canCreateBooking && !bookingDisabled && (
+        <button
+          type="button"
+          data-calendar-action
+          onClick={() => {
+            onClose(false);
+            onAddAppointment(date, staffId);
+          }}
+          className="w-full min-h-11 md:min-h-0 flex items-center gap-2.5 px-2.5 py-2 rounded-input text-xs font-semibold text-primary hover:bg-surface-faded transition-colors text-left cursor-pointer"
+        >
+          <CalendarPlus className="h-4 w-4 text-primary" />
+          <span>Add appointment</span>
+        </button>
       )}
 
       {viewMode === 'month' && (
         <button
           type="button"
+          data-calendar-action
           onClick={() => {
-            onClose();
+            onClose(false);
             onSwitchView(targetSwitchMode, date);
           }}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-input text-xs font-semibold text-primary hover:bg-surface-faded transition-colors text-left cursor-pointer"
+          className="w-full min-h-11 md:min-h-0 flex items-center gap-2.5 px-2.5 py-2 rounded-input text-xs font-semibold text-primary hover:bg-surface-faded transition-colors text-left cursor-pointer"
         >
           <CalendarIcon className="h-4 w-4 text-muted-foreground" />
           <span>{viewSwitchLabel}</span>
@@ -164,14 +148,18 @@ export function CalendarQuickActionsPopover({
     <>
       {/* 1. Desktop Popover: Anchored card with NO backdrop blur (matching Fresha Image 1 & 2) */}
       {!isMobile && (
-        <div className="fixed z-50 animate-step-enter" ref={cardRef}>
+        <section
+          className="fixed z-50 animate-step-enter"
+          aria-label="Calendar quick actions"
+          ref={cardRef}
+        >
           <div className="w-56 max-w-[calc(100vw-2rem)] rounded-card border border-border bg-surface shadow-lg p-3 space-y-2">
             {/* Header */}
             <div className="flex items-center justify-between pb-2 border-b border-border">
               <h4 className="text-xs font-bold text-primary">{formattedTime}</h4>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => onClose()}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground hover:text-primary hover:bg-surface-faded transition-colors cursor-pointer"
                 aria-label="Close"
               >
@@ -182,7 +170,7 @@ export function CalendarQuickActionsPopover({
             {/* Actions */}
             {actionButtons}
           </div>
-        </div>
+        </section>
       )}
 
       {/* 2. Mobile Bottom Sheet (< md:) */}
@@ -191,6 +179,7 @@ export function CalendarQuickActionsPopover({
           <SheetContent
             side="bottom"
             hideCloseButton
+            onCloseAutoFocus={(event) => event.preventDefault()}
             className="w-full rounded-t-modal p-4 space-y-3 bg-surface border-t border-border"
           >
             <SheetTitle className="sr-only">Quick Actions</SheetTitle>
@@ -202,8 +191,8 @@ export function CalendarQuickActionsPopover({
               <h4 className="text-sm font-bold text-primary">{formattedTime}</h4>
               <button
                 type="button"
-                onClick={onClose}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground hover:text-primary hover:bg-surface-faded transition-colors cursor-pointer"
+                onClick={() => onClose()}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-btn text-muted-foreground hover:text-primary hover:bg-surface-faded transition-colors cursor-pointer"
                 aria-label="Close"
               >
                 <X className="h-4 w-4" aria-hidden="true" />

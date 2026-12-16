@@ -4,8 +4,8 @@ import { Input } from '@salon/ui';
 import { ArrowLeft, Search, UserPlus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useServiceCategories } from '@/features/services/hooks';
-import { formatMoney } from '@/lib/money';
 import type { CalendarService } from '../../types';
+import { formatAppointmentMoney } from '../../utils/appointment-money';
 import type { SelectedClient } from './types';
 import { getClientContactDisplay } from './types';
 
@@ -35,6 +35,7 @@ export function resolveServiceCategoryLabel(
 
 interface SelectServiceColumnProps {
   services: CalendarService[];
+  currency?: string;
   selectedClient: SelectedClient | null;
   onSelectService: (service: CalendarService) => void;
   onOpenClientColumn?: () => void;
@@ -45,6 +46,7 @@ interface SelectServiceColumnProps {
 
 export function SelectServiceColumn({
   services,
+  currency,
   selectedClient,
   onSelectService,
   onOpenClientColumn,
@@ -97,10 +99,6 @@ export function SelectServiceColumn({
     if (h > 0 && m > 0) return `${h}h ${m}min`;
     if (h > 0) return `${h}h`;
     return `${m}min`;
-  };
-
-  const formatPrice = (price: string) => {
-    return formatMoney(price);
   };
 
   return (
@@ -243,7 +241,7 @@ export function SelectServiceColumn({
 
                       {/* Price on Right matching Fresha Image 3 */}
                       <span className="text-sm font-bold text-primary shrink-0 pl-3">
-                        {formatPrice(service.price)}
+                        {formatAppointmentMoney(service.price, currency)}
                       </span>
                     </button>
                   ))}
