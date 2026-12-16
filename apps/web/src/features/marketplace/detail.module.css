@@ -229,3 +229,14 @@
     font-size: 24px;
   }
 }
+
+.visitActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-block: 12px;
+}
+.visitActions a {
+  min-height: 44px;
+}

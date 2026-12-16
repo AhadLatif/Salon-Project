@@ -13,7 +13,13 @@ import { StudioGrid } from './studio-grid';
 import { StudioServicePicker } from './studio-service-picker';
 import { Wordmark } from './wordmark';
 
-export function StudioDetail({ studio }: { studio: Studio }) {
+export function StudioDetail({
+  studio,
+  initialService,
+}: {
+  studio: Studio;
+  initialService: string | null;
+}) {
   const { saved, toggle } = useDiscovery();
   const selected = saved.includes(studio.slug);
   const related = previewStudios.filter(
@@ -65,7 +71,11 @@ export function StudioDetail({ studio }: { studio: Studio }) {
           <h2 id="about-studio">About this studio</h2>
           <p>{studio.description}</p>
         </section>
-        <StudioServicePicker key={studio.slug} studio={studio} />
+        <StudioServicePicker
+          key={studio.slug + (initialService ?? '')}
+          studio={studio}
+          initialService={initialService}
+        />
         <section>
           <h2>Similar studios</h2>
           <StudioGrid studios={related} saved={saved} onSave={toggle} />

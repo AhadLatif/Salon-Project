@@ -1,16 +1,18 @@
 'use client';
 
-import { Card } from '@salon/ui';
+import { Button, Card } from '@salon/ui';
+import Link from 'next/link';
 import { useState } from 'react';
 import type { Studio } from './catalogue';
 import s from './detail.module.css';
 
 type Props = {
-  studio: Pick<Studio, 'services' | 'startingPrice'>;
+  studio: Pick<Studio, 'slug' | 'services' | 'startingPrice'>;
+  initialService?: string | null;
 };
 
-export function StudioServicePicker({ studio }: Props) {
-  const [selected, setSelected] = useState<string | null>(null);
+export function StudioServicePicker({ studio, initialService = null }: Props) {
+  const [selected, setSelected] = useState<string | null>(initialService);
 
   return (
     <div className={s.columns}>
@@ -39,9 +41,18 @@ export function StudioServicePicker({ studio }: Props) {
             {selected ? `Selected service: ${selected}` : 'No service selected yet.'}
           </p>
           {selected && (
-            <button className={s.clearSelection} type="button" onClick={() => setSelected(null)}>
-              Clear selection
-            </button>
+            <div className={s.visitActions}>
+              <Button asChild>
+                <Link
+                  href={`/studios/${studio.slug}/booking?service=${encodeURIComponent(selected)}`}
+                >
+                  Choose date and time
+                </Link>
+              </Button>
+              <button className={s.clearSelection} type="button" onClick={() => setSelected(null)}>
+                Clear selection
+              </button>
+            </div>
           )}
           <p>Studio prices start at ${studio.startingPrice}.</p>
           <p>This is a sample studio. Online booking isn’t available yet.</p>
