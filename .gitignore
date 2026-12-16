@@ -67,3 +67,8 @@ temp/
 
 # Next.js build output
 .next/
+
+# agent rules and docs
+.agents/*
+design-research/*
+AGENTS.md

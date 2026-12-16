@@ -27,6 +27,14 @@ Before writing or modifying code, consult the matching normative contract in `.a
 | **Responsive Layout** | [`workspace-responsive-patterns.md`](.agents/rules/workspace-responsive-patterns.md) | Viewport breakpoints (`< md`, `md..< lg`, `≥ lg`), top headers, pill rails, tables vs cards, drawers |
 | **Workspace Auth & UI** | [`authorization-ui.md`](.agents/rules/authorization-ui.md) | `useCapability`, centralized Owner bypass, `access.ts`, hide-don't-lock, `<PermissionGate>` redirects |
 | **Git & Version Control** | [`git-workflow.md`](.agents/rules/git-workflow.md) | Strict explicit permission gate for mutating Git commands, atomic commits, `caveman-commit` format |
+| **Skill Usage & Response Style** | [`skill-usage.md`](.agents/rules/skill-usage.md) | Caveman response style for every chat/task; design skills for UI and theme work |
+
+### Installed Skills
+
+Project skills live under `.agents/skills/`. Apply them as required by [`.agents/rules/skill-usage.md`](.agents/rules/skill-usage.md):
+- `caveman` — concise response style for every new or continuing chat and every task.
+- `ui-ux-pro-max` — UI/UX design and implementation guidance.
+- `taste-skill` — art direction and visual quality guidance for website design.
 
 The agent should not assume every Markdown file in `docs/` is a skill. Skills live under `.agents/skills/<skill-name>/SKILL.md`.
 
