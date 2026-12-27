@@ -101,20 +101,20 @@ export class ValidationError extends AppError {
 }
 
 export class UnauthorizedError extends AppError {
-  constructor(message = 'Unauthorized') {
-    super(message, { code: 'UNAUTHORIZED' });
+  constructor(message = 'Unauthorized', code = 'UNAUTHORIZED') {
+    super(message, { code });
   }
 }
 
 export class ForbiddenError extends AppError {
-  constructor(message = 'Forbidden') {
-    super(message, { code: 'FORBIDDEN' });
+  constructor(message = 'Forbidden', details?: unknown) {
+    super(message, { code: 'FORBIDDEN', details });
   }
 }
 
 export class ConflictError extends AppError {
-  constructor(message = 'Conflict detected') {
-    super(message, { code: 'CONFLICT' });
+  constructor(message = 'Conflict detected', code = 'CONFLICT') {
+    super(message, { code });
   }
 }
 
@@ -139,6 +139,12 @@ export class DatabaseError extends AppError {
 export class ExternalServiceError extends AppError {
   constructor(message = 'External service failed', cause?: unknown) {
     super(message, { code: 'EXTERNAL_SERVICE_ERROR', cause, isOperational: true });
+  }
+}
+
+export class ServiceUnavailableError extends AppError {
+  constructor(message = 'Service is temporarily unavailable.', cause?: unknown) {
+    super(message, { code: 'SERVICE_UNAVAILABLE', cause });
   }
 }
 

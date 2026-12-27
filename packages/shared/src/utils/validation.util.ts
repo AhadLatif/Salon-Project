@@ -141,3 +141,22 @@ export function validateQuery<T>(
 
   return parseResult.data;
 }
+
+/**
+ * Synchronously validates and transforms an Express `req.params` payload with a Zod schema.
+ * Throws a formatted `ValidationError` (400) if validation fails so malformed IDs or slugs
+ * never reach Postgres and trigger unhandled database syntax exceptions.
+ */
+export function validateParams<T>(
+  schema: ZodSchemaLike<T>,
+  params: unknown,
+  errorMessage = 'Invalid path parameters',
+): T {
+  const parseResult = schema.safeParse(params);
+
+  if (!parseResult.success) {
+    throw new ValidationError(errorMessage, formatZodErrors(parseResult.error));
+  }
+
+  return parseResult.data;
+}

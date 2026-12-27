@@ -43,6 +43,17 @@ export interface ICustomerQueryService {
     businessId: string,
     criteria: { phoneNumber?: string; email?: string },
   ): Promise<BusinessCustomerEntity | null>;
+
+  /**
+   * Resolves a customer profile from an authenticated B2C user id.
+   * Used by the public marketplace booking flow (M7) to turn a signed-in
+   * user's token into their `business_customers` profile for the tenant.
+   *
+   * @param businessId - Business tenant ID (UUID)
+   * @param userId - Authenticated user ID (UUID)
+   * @returns Customer entity if found and belongs to the business; otherwise `null`
+   */
+  findByUserId(businessId: string, userId: string): Promise<BusinessCustomerEntity | null>;
 }
 
 /**
@@ -69,5 +80,9 @@ export class CustomerQueryService implements ICustomerQueryService {
     criteria: { phoneNumber?: string; email?: string },
   ): Promise<BusinessCustomerEntity | null> {
     return this.customerRepository.findByPhoneOrEmail(businessId, criteria);
+  }
+
+  async findByUserId(businessId: string, userId: string): Promise<BusinessCustomerEntity | null> {
+    return this.customerRepository.findByUserId(businessId, userId);
   }
 }

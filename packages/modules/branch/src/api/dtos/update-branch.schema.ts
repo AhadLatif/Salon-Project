@@ -1,11 +1,13 @@
 import { z } from '@salon/validation';
+import { validateBranchCoordinatePair } from './branch-coordinates.schema.js';
+import { ianaTimezoneSchema } from './create-branch.schema.js';
 
 export const updateBranchSchema = z
   .object({
     name: z.string().trim().min(1).max(255).optional(),
     phoneNumber: z.string().trim().max(50).nullable().optional(),
     email: z.email().trim().max(255).nullable().optional(),
-    timezone: z.string().trim().max(100).optional(),
+    timezone: ianaTimezoneSchema.optional(),
     currency: z
       .string()
       .trim()
@@ -50,4 +52,5 @@ export const updateBranchSchema = z
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided for update',
-  });
+  })
+  .superRefine(validateBranchCoordinatePair);

@@ -53,6 +53,7 @@ interface BranchDetailDrawerProps {
 export function BranchDetailDrawer({ branchId, isOpen, onClose, onEdit }: BranchDetailDrawerProps) {
   const [activeTab, setActiveTab] = useState<BranchDetailTab>('overview');
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const { data: branch, isLoading } = useBranchDetails(branchId);
   const { activeBranch, setActiveBranch } = useActiveBranch();
@@ -65,13 +66,17 @@ export function BranchDetailDrawer({ branchId, isOpen, onClose, onEdit }: Branch
 
   async function handleDelete() {
     if (!branch) return;
+    setDeleteError(null);
     try {
       await deleteMutation.mutateAsync(branch.id);
       toast.success('Location deleted successfully');
       setIsDeleteDialogOpen(false);
       onClose();
-    } catch {
-      toast.error('Failed to delete location');
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error && err.message ? err.message : 'Failed to delete location';
+      setDeleteError(message);
+      toast.error(message);
     }
   }
 
@@ -311,7 +316,13 @@ export function BranchDetailDrawer({ branchId, isOpen, onClose, onEdit }: Branch
       </Sheet>
 
       {/* Delete confirmation dialog */}
-      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+      <Dialog
+        open={isDeleteDialogOpen}
+        onOpenChange={(open) => {
+          setIsDeleteDialogOpen(open);
+          if (!open) setDeleteError(null);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader className="space-y-2.5">
             <div className="flex items-start gap-3">
@@ -333,6 +344,14 @@ export function BranchDetailDrawer({ branchId, isOpen, onClose, onEdit }: Branch
               </div>
             </div>
           </DialogHeader>
+          {deleteError && (
+            <div
+              role="alert"
+              className="rounded-input border border-danger/30 bg-danger-subtle px-3.5 py-2.5 text-xs font-medium text-danger"
+            >
+              {deleteError}
+            </div>
+          )}
           <DialogFooter className="gap-2.5 pt-2">
             <Button
               type="button"

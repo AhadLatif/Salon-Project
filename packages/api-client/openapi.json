@@ -187,6 +187,10 @@
             "type": "string",
             "enum": ["active", "inactive", "archived"]
           },
+          "isPublished": {
+            "type": "boolean",
+            "example": false
+          },
           "openingHours": {
             "type": "array",
             "items": {
@@ -242,6 +246,7 @@
           "latitude",
           "longitude",
           "status",
+          "isPublished",
           "openingHours",
           "createdAt",
           "updatedAt"
@@ -1267,6 +1272,111 @@
           "paidAt",
           "createdAt"
         ]
+      },
+      "BranchAddressSuggestion": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "addressLine1": {
+            "type": "string"
+          },
+          "city": {
+            "type": ["string", "null"]
+          },
+          "state": {
+            "type": ["string", "null"]
+          },
+          "postalCode": {
+            "type": ["string", "null"]
+          },
+          "point": {
+            "type": ["object", "null"],
+            "properties": {
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            },
+            "required": ["latitude", "longitude"]
+          }
+        },
+        "required": ["label", "addressLine1", "city", "state", "postalCode", "point"]
+      },
+      "BranchLocationAddress": {
+        "type": ["object", "null"],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "addressLine1": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": ["string", "null"]
+          },
+          "postalCode": {
+            "type": ["string", "null"]
+          },
+          "countryCode": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 2
+          }
+        },
+        "required": ["label", "addressLine1", "city", "state", "postalCode", "countryCode"]
+      },
+      "MarketplaceCity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 2
+          }
+        },
+        "required": ["id", "name", "countryCode"]
+      },
+      "MarketplacePlace": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "cityId": {
+            "type": "string"
+          },
+          "cityName": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        },
+        "required": ["label", "cityId", "cityName", "lat", "lng"]
       }
     },
     "parameters": {}
@@ -6288,6 +6398,7 @@
                   },
                   "timezone": {
                     "type": "string",
+                    "minLength": 1,
                     "maxLength": 100,
                     "example": "America/New_York"
                   },
@@ -6793,6 +6904,7 @@
                   },
                   "timezone": {
                     "type": "string",
+                    "minLength": 1,
                     "maxLength": 100
                   },
                   "currency": {
@@ -6820,6 +6932,9 @@
                   "postalCode": {
                     "type": ["string", "null"],
                     "maxLength": 20
+                  },
+                  "isPublished": {
+                    "type": "boolean"
                   },
                   "countryCode": {
                     "type": "string",
@@ -7173,6 +7288,50 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Invalid branch data"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message", "details"]
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "data", "meta"]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict — branch has active or upcoming appointments",
             "content": {
               "application/json": {
                 "schema": {
@@ -14902,6 +15061,2613 @@
                     }
                   },
                   "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/address-suggestions": {
+      "get": {
+        "summary": "Suggest addresses for branch creation or editing",
+        "tags": ["Branch"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "businessId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 160
+            },
+            "required": true,
+            "name": "query",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z]{2}$/i"
+            },
+            "required": true,
+            "name": "countryCode",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "city",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "suggestions": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/BranchAddressSuggestion"
+                          }
+                        }
+                      },
+                      "required": ["suggestions"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "error": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "data", "meta", "error"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid search parameters"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Branch create or update permission required"
+          },
+          "429": {
+            "description": "Address lookup rate limit reached"
+          },
+          "503": {
+            "description": "Address lookup unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/address-from-location": {
+      "post": {
+        "summary": "Find a street address near a branch location",
+        "tags": ["Branch"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "businessId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "latitude": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                },
+                "required": ["latitude", "longitude"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Suggested address or no nearby street match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "address": {
+                          "$ref": "#/components/schemas/BranchLocationAddress"
+                        }
+                      },
+                      "required": ["address"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "error": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "data", "meta", "error"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid location"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Branch create or update permission required"
+          },
+          "429": {
+            "description": "Address lookup rate limit reached"
+          },
+          "503": {
+            "description": "Address lookup unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/onboarding/location/address-suggestions": {
+      "get": {
+        "summary": "Suggest addresses for branch creation or editing",
+        "tags": ["Branch"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 160
+            },
+            "required": true,
+            "name": "query",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z]{2}$/i"
+            },
+            "required": true,
+            "name": "countryCode",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "city",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "suggestions": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/BranchAddressSuggestion"
+                          }
+                        }
+                      },
+                      "required": ["suggestions"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "error": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "data", "meta", "error"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid search parameters"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "429": {
+            "description": "Address lookup rate limit reached"
+          },
+          "503": {
+            "description": "Address lookup unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/onboarding/location/address-from-location": {
+      "post": {
+        "summary": "Find a street address near a branch location",
+        "tags": ["Branch"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "latitude": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                },
+                "required": ["latitude", "longitude"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Suggested address or no nearby street match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "address": {
+                          "$ref": "#/components/schemas/BranchLocationAddress"
+                        }
+                      },
+                      "required": ["address"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "error": {
+                      "type": "null"
+                    }
+                  },
+                  "required": ["success", "data", "meta", "error"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid location"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "429": {
+            "description": "Address lookup rate limit reached"
+          },
+          "503": {
+            "description": "Address lookup unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/starting-city": {
+      "get": {
+        "summary": "Suggest a starting city from the visitor network",
+        "tags": ["Marketplace (public)"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Approximate supported city, or null if unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": ["object", "null"],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "name"]
+                        }
+                      },
+                      "required": ["city"]
+                    },
+                    "error": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lookup budget reached"
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/place-suggestions": {
+      "get": {
+        "summary": "Suggest areas and landmarks for marketplace search",
+        "tags": ["Marketplace (public)"],
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 100
+            },
+            "required": true,
+            "name": "query",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "required": false,
+            "name": "cityId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching places",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "suggestions": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/MarketplacePlace"
+                          }
+                        }
+                      },
+                      "required": ["suggestions"]
+                    },
+                    "error": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid search term or city",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lookup limit reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Place suggestions unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/ping": {
+      "get": {
+        "summary": "Marketplace public ping",
+        "description": "Anonymous ping endpoint to test marketplace ingress and optional auth.",
+        "tags": ["Marketplace (public)"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful ping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "example": "Pong! Welcome anonymous guest"
+                        }
+                      },
+                      "required": ["message"]
+                    },
+                    "error": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/businesses/{slug}": {
+      "get": {
+        "summary": "Get public business profile",
+        "description": "Fetches the public profile of a salon, including active branches, by its URL slug.",
+        "tags": ["Marketplace (public)"],
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The unique slug of the business",
+              "example": "fancy-cuts"
+            },
+            "required": true,
+            "description": "The unique slug of the business",
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Business profile successfully retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": ["string", "null"]
+                        },
+                        "socialLinks": {
+                          "type": ["object", "null"],
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        },
+                        "branches": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "addressLine1": {
+                                "type": "string"
+                              },
+                              "addressLine2": {
+                                "type": ["string", "null"]
+                              },
+                              "city": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": ["string", "null"]
+                              },
+                              "postalCode": {
+                                "type": ["string", "null"]
+                              },
+                              "countryCode": {
+                                "type": "string"
+                              },
+                              "latitude": {
+                                "type": ["string", "null"]
+                              },
+                              "longitude": {
+                                "type": ["string", "null"]
+                              },
+                              "timezone": {
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "openingHours": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "branchId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "dayOfWeek": {
+                                      "type": "integer"
+                                    },
+                                    "isClosed": {
+                                      "type": "boolean"
+                                    },
+                                    "opensAt": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "closesAt": {
+                                      "type": ["string", "null"]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "branchId",
+                                    "dayOfWeek",
+                                    "isClosed",
+                                    "opensAt",
+                                    "closesAt"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "addressLine1",
+                              "addressLine2",
+                              "city",
+                              "state",
+                              "postalCode",
+                              "countryCode",
+                              "latitude",
+                              "longitude",
+                              "timezone",
+                              "currency"
+                            ]
+                          }
+                        },
+                        "services": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": ["string", "null"]
+                              },
+                              "durationMinutes": {
+                                "type": "integer"
+                              },
+                              "defaultPrice": {
+                                "type": "string"
+                              },
+                              "categoryId": {
+                                "type": ["string", "null"],
+                                "format": "uuid"
+                              },
+                              "categoryName": {
+                                "type": ["string", "null"]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "description",
+                              "durationMinutes",
+                              "defaultPrice",
+                              "categoryId",
+                              "categoryName"
+                            ]
+                          }
+                        },
+                        "staff": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "jobTitle": {
+                                "type": ["string", "null"]
+                              },
+                              "biography": {
+                                "type": ["string", "null"]
+                              }
+                            },
+                            "required": ["id", "displayName", "jobTitle", "biography"]
+                          }
+                        }
+                      },
+                      "required": ["id", "slug", "name", "description", "socialLinks", "branches"]
+                    },
+                    "error": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid business slug format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Salon not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/businesses": {
+      "get": {
+        "summary": "List public businesses",
+        "description": "Fetches a paginated list of all active, published salons.",
+        "tags": ["Marketplace (public)"],
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "description": "Max items per page (hard cap 50)"
+            },
+            "required": false,
+            "description": "Max items per page (hard cap 50)",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 10000,
+              "default": 0,
+              "description": "Number of items to skip (hard cap 10000)"
+            },
+            "required": false,
+            "description": "Number of items to skip (hard cap 10000)",
+            "name": "offset",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of businesses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": ["string", "null"]
+                          },
+                          "socialLinks": {
+                            "type": ["object", "null"],
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          },
+                          "branches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "addressLine1": {
+                                  "type": "string"
+                                },
+                                "addressLine2": {
+                                  "type": ["string", "null"]
+                                },
+                                "city": {
+                                  "type": "string"
+                                },
+                                "state": {
+                                  "type": ["string", "null"]
+                                },
+                                "postalCode": {
+                                  "type": ["string", "null"]
+                                },
+                                "countryCode": {
+                                  "type": "string"
+                                },
+                                "latitude": {
+                                  "type": ["string", "null"]
+                                },
+                                "longitude": {
+                                  "type": ["string", "null"]
+                                },
+                                "timezone": {
+                                  "type": "string"
+                                },
+                                "currency": {
+                                  "type": "string"
+                                },
+                                "openingHours": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "branchId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "dayOfWeek": {
+                                        "type": "integer"
+                                      },
+                                      "isClosed": {
+                                        "type": "boolean"
+                                      },
+                                      "opensAt": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "closesAt": {
+                                        "type": ["string", "null"]
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "branchId",
+                                      "dayOfWeek",
+                                      "isClosed",
+                                      "opensAt",
+                                      "closesAt"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "addressLine1",
+                                "addressLine2",
+                                "city",
+                                "state",
+                                "postalCode",
+                                "countryCode",
+                                "latitude",
+                                "longitude",
+                                "timezone",
+                                "currency"
+                              ]
+                            }
+                          },
+                          "services": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "description": {
+                                  "type": ["string", "null"]
+                                },
+                                "durationMinutes": {
+                                  "type": "integer"
+                                },
+                                "defaultPrice": {
+                                  "type": "string"
+                                },
+                                "categoryId": {
+                                  "type": ["string", "null"],
+                                  "format": "uuid"
+                                },
+                                "categoryName": {
+                                  "type": ["string", "null"]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "description",
+                                "durationMinutes",
+                                "defaultPrice",
+                                "categoryId",
+                                "categoryName"
+                              ]
+                            }
+                          },
+                          "staff": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "displayName": {
+                                  "type": "string"
+                                },
+                                "jobTitle": {
+                                  "type": ["string", "null"]
+                                },
+                                "biography": {
+                                  "type": ["string", "null"]
+                                }
+                              },
+                              "required": ["id", "displayName", "jobTitle", "biography"]
+                            }
+                          }
+                        },
+                        "required": ["id", "slug", "name", "description", "socialLinks", "branches"]
+                      }
+                    },
+                    "error": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Total published businesses"
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "Max items per page (hard cap 50)"
+                        },
+                        "offset": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Number of items skipped"
+                        }
+                      },
+                      "required": ["total", "limit", "offset"]
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/search": {
+      "get": {
+        "summary": "Search public salons",
+        "description": "Geo-radius or bounded map search combined with trigram text and city filters. Only active, published businesses and branches are returned.",
+        "tags": ["Marketplace (public)"],
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": ["number", "null"],
+              "minimum": -180,
+              "maximum": 180
+            },
+            "required": false,
+            "name": "west",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["number", "null"],
+              "minimum": -90,
+              "maximum": 90
+            },
+            "required": false,
+            "name": "south",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["number", "null"],
+              "minimum": -180,
+              "maximum": 180
+            },
+            "required": false,
+            "name": "east",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["number", "null"],
+              "minimum": -90,
+              "maximum": 90
+            },
+            "required": false,
+            "name": "north",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["number", "null"],
+              "minimum": -90,
+              "maximum": 90,
+              "description": "Search origin latitude (requires lng)"
+            },
+            "required": false,
+            "description": "Search origin latitude (requires lng)",
+            "name": "lat",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["number", "null"],
+              "minimum": -180,
+              "maximum": 180,
+              "description": "Search origin longitude (requires lat)"
+            },
+            "required": false,
+            "description": "Search origin longitude (requires lat)",
+            "name": "lng",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 100000,
+              "default": 10000,
+              "description": "Radius in metres (default 10 km); ignored without coordinates"
+            },
+            "required": false,
+            "description": "Radius in metres (default 10 km); ignored without coordinates",
+            "name": "radius",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 100,
+              "description": "Trigram text search on business and branch names (minimum 3 characters)"
+            },
+            "required": false,
+            "description": "Trigram text search on business and branch names (minimum 3 characters)",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "Exact city filter"
+            },
+            "required": false,
+            "description": "Exact city filter",
+            "name": "city",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["distance", "newest"],
+              "description": "Sort order; 'distance' requires lat+lng. Defaults to distance when coordinates are present, else newest"
+            },
+            "required": false,
+            "description": "Sort order; 'distance' requires lat+lng. Defaults to distance when coordinates are present, else newest",
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 1,
+              "description": "Page number (maximum 10)"
+            },
+            "required": false,
+            "description": "Page number (maximum 10)",
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "description": "Items per page (hard cap 50)"
+            },
+            "required": false,
+            "description": "Items per page (hard cap 50)",
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "businessId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "businessName": {
+                            "type": "string"
+                          },
+                          "businessSlug": {
+                            "type": "string"
+                          },
+                          "branchId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "branchName": {
+                            "type": "string"
+                          },
+                          "city": {
+                            "type": "string"
+                          },
+                          "addressLine1": {
+                            "type": "string"
+                          },
+                          "latitude": {
+                            "type": ["string", "null"]
+                          },
+                          "longitude": {
+                            "type": ["string", "null"]
+                          },
+                          "distanceMeters": {
+                            "type": ["number", "null"]
+                          }
+                        },
+                        "required": [
+                          "businessId",
+                          "businessName",
+                          "businessSlug",
+                          "branchId",
+                          "branchName",
+                          "city",
+                          "addressLine1",
+                          "latitude",
+                          "longitude",
+                          "distanceMeters"
+                        ]
+                      }
+                    },
+                    "error": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Total matching branches"
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "Items per page"
+                        },
+                        "offset": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Items skipped"
+                        }
+                      },
+                      "required": ["total", "limit", "offset"]
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid search parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/public/businesses/{businessId}/services/{serviceId}/availability": {
+      "get": {
+        "summary": "Check service availability slots",
+        "description": "Anonymous query for real-time available booking slots for a service at a branch on a given date.",
+        "tags": ["Marketplace (public)"],
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Target business ID"
+            },
+            "required": true,
+            "description": "Target business ID",
+            "name": "businessId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Target service ID"
+            },
+            "required": true,
+            "description": "Target service ID",
+            "name": "serviceId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Target branch ID"
+            },
+            "required": true,
+            "description": "Target branch ID",
+            "name": "branchId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Date in YYYY-MM-DD"
+            },
+            "required": true,
+            "description": "Date in YYYY-MM-DD",
+            "name": "date",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Optional specific staff member ID"
+            },
+            "required": false,
+            "description": "Optional specific staff member ID",
+            "name": "staffMemberId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 147,
+              "description": "Up to four additional service IDs, comma-separated in booking order."
+            },
+            "required": false,
+            "description": "Up to four additional service IDs, comma-separated in booking order.",
+            "name": "additionalServiceIds",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Available slots",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "slots": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "staffMemberId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "startsAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "endsAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": ["staffMemberId", "startsAt", "endsAt"]
+                          }
+                        }
+                      },
+                      "required": ["slots"]
+                    },
+                    "error": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "totalSlots": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "date": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["totalSlots", "date"]
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Salon location not found or unavailable for public booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/public/appointments": {
+      "post": {
+        "summary": "Create public appointment",
+        "description": "Creates a pending appointment via marketplace channel with concurrency protection. Requires authentication.",
+        "tags": ["Marketplace (public)"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "businessId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Business ID"
+                  },
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Branch ID"
+                  },
+                  "customerFirstName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "customerLastName": {
+                    "type": ["string", "null"],
+                    "maxLength": 100
+                  },
+                  "customerPhoneNumber": {
+                    "type": ["string", "null"],
+                    "maxLength": 30
+                  },
+                  "scheduledStartAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "segments": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "serviceId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "staffMemberId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "notes": {
+                          "type": ["string", "null"],
+                          "maxLength": 1000
+                        }
+                      },
+                      "required": ["serviceId", "staffMemberId"]
+                    },
+                    "minItems": 1,
+                    "maxItems": 5
+                  }
+                },
+                "required": [
+                  "businessId",
+                  "branchId",
+                  "customerFirstName",
+                  "scheduledStartAt",
+                  "segments"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Appointment created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "appointment": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "businessId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "branchId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "businessCustomerId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "bookingChannel": {
+                              "type": "string"
+                            },
+                            "scheduledStartAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "scheduledEndAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "businessId",
+                            "branchId",
+                            "businessCustomerId",
+                            "status",
+                            "bookingChannel",
+                            "scheduledStartAt",
+                            "scheduledEndAt",
+                            "createdAt",
+                            "updatedAt"
+                          ]
+                        }
+                      },
+                      "required": ["appointment"]
+                    },
+                    "error": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account email must be verified before linking an existing customer record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Salon location not found or unavailable for public booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Slot conflict or double-booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Pending booking cap or rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List authenticated client appointments",
+        "description": "Returns the authenticated marketplace client’s upcoming and past appointments ordered newest first.",
+        "tags": ["Marketplace (public)"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Client appointments list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "appointments": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "businessId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "branchId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "businessCustomerId": {
+                                "type": ["string", "null"],
+                                "format": "uuid"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "bookingChannel": {
+                                "type": "string"
+                              },
+                              "scheduledStartAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "scheduledEndAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "businessName": {
+                                "type": "string"
+                              },
+                              "businessSlug": {
+                                "type": "string"
+                              },
+                              "branchName": {
+                                "type": "string"
+                              },
+                              "branchCity": {
+                                "type": "string"
+                              },
+                              "branchAddressLine1": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "businessId",
+                              "branchId",
+                              "businessCustomerId",
+                              "status",
+                              "bookingChannel",
+                              "scheduledStartAt",
+                              "scheduledEndAt",
+                              "createdAt",
+                              "updatedAt",
+                              "businessName",
+                              "businessSlug",
+                              "branchName",
+                              "branchCity",
+                              "branchAddressLine1"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["appointments"]
+                    },
+                    "error": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["total"]
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/cities": {
+      "get": {
+        "summary": "List supported marketplace destinations",
+        "tags": ["Marketplace (public)"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Supported cities",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "cities": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/MarketplaceCity"
+                          }
+                        }
+                      },
+                      "required": ["cities"]
+                    },
+                    "error": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "data", "meta"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "TOO_MANY_REQUESTS"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Too many requests"
+                        },
+                        "details": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["code", "message"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": ["success", "error", "meta"]
                 }
               }
             }

@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useSession } from '@/features/auth/session';
+import { PAKISTAN_BRANCH_DEFAULTS } from '@/features/branches/location-defaults';
 import { useActiveBusiness } from '@/features/business/context';
 import {
   type CompleteOnboardingResult,
@@ -285,11 +286,12 @@ export function StepLaunchSummary({
               <p className="text-xs text-muted-foreground mt-0.5">
                 {formData.branch.city || 'City required'}
                 {formData.branch.state ? `, ${formData.branch.state}` : ''}{' '}
-                {formData.branch.postalCode || ''} ({formData.branch.countryCode || 'US'})
+                {formData.branch.postalCode || ''} (
+                {formData.branch.countryCode || PAKISTAN_BRANCH_DEFAULTS.countryCode})
               </p>
               <p className="text-2xs text-muted-foreground mt-1">
-                {formData.branch.timezone || 'America/New_York'} ·{' '}
-                {formData.branch.currency || 'USD'}
+                {formData.branch.timezone || PAKISTAN_BRANCH_DEFAULTS.timezone} ·{' '}
+                {formData.branch.currency || PAKISTAN_BRANCH_DEFAULTS.currency}
               </p>
             </div>
           </div>

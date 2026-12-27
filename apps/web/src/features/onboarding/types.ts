@@ -1,3 +1,5 @@
+import type { BranchPoint } from '@/features/branches/components/branch-pin-picker';
+
 export interface OnboardingOpeningHour {
   dayOfWeek: number; // 1 (Monday) to 7 (Sunday)
   dayName: string;
@@ -29,6 +31,7 @@ export interface OnboardingBranchData {
   phoneNumber?: string | null;
   email?: string | null;
   openingHours: OnboardingOpeningHour[];
+  confirmedPin?: { addressKey: string; point: BranchPoint } | null;
 }
 
 export interface OnboardingStarterService {

@@ -1,8 +1,10 @@
+import { logger } from '@salon/logger';
 import {
   AppError,
   ConflictError,
   ForbiddenError,
   ResourceNotFoundError,
+  ServiceUnavailableError,
   TenantIsolationError,
   TooManyRequestsError,
   UnauthorizedError,
@@ -31,7 +33,7 @@ import type { NextFunction, Request, Response } from 'express';
  */
 export function globalErrorHandler(
   err: Error,
-  _req: Request,
+  req: Request,
   res: Response,
   next: NextFunction,
 ): void {
@@ -53,12 +55,10 @@ export function globalErrorHandler(
       statusCode = 404;
     else if (err instanceof ConflictError) statusCode = 409;
     else if (err instanceof TooManyRequestsError) statusCode = 429;
+    else if (err instanceof ServiceUnavailableError) statusCode = 503;
 
     if (statusCode >= 500) {
-      console.error(
-        `[OPERATIONAL ERROR ${statusCode}]: ${err.code} - ${err.message}`,
-        err.cause ? { cause: err.cause } : '',
-      );
+      logServerError(req, statusCode, err.code);
     }
 
     res.status(statusCode).json({
@@ -76,7 +76,7 @@ export function globalErrorHandler(
   }
 
   // 2. If it's an UNEXPECTED error (like a syntax error or DB crash)
-  console.error('[CRITICAL UNHANDLED ERROR]:', err);
+  logServerError(req, 500, 'INTERNAL_SERVER_ERROR');
 
   res.status(500).json({
     success: false,
@@ -87,4 +87,12 @@ export function globalErrorHandler(
     },
     meta: {},
   });
+}
+
+function logServerError(req: Request, statusCode: number, errorCode: string): void {
+  // Database errors can carry bound search coordinates in their message, stack and cause.
+  logger.error(
+    { requestId: req.id, method: req.method, route: req.route?.path, statusCode, errorCode },
+    'HTTP request failed',
+  );
 }

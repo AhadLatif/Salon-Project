@@ -8,6 +8,7 @@ import type { AppointmentEntity } from '../../domain/entities/appointment.entity
 import { computeTimedSegments } from '../../domain/services/segment-timing.js';
 import type {
   CreateAppointmentData,
+  CreateAppointmentSegment,
   IAppointmentRepository,
   ResolvedAppointmentSegment,
 } from '../ports/appointment-repository.port.js';
@@ -36,6 +37,15 @@ import { AppointmentAvailabilityGuard } from '../services/appointment-availabili
  *  5. Maps SQLSTATE 23P01 (GiST EXCLUDE violation) → ConflictError
  *     inside the repository via `handleExclusionViolation`.
  */
+
+export interface ValidateBookingPreconditionsData {
+  businessId: string;
+  branchId: string;
+  scheduledStartAt: Date;
+  bookingChannel: 'marketplace' | 'business_dashboard' | 'walk_in';
+  segments: CreateAppointmentSegment[];
+}
+
 export class CreateAppointmentUseCase {
   private readonly availabilityGuard: AppointmentAvailabilityGuard;
 
@@ -57,11 +67,84 @@ export class CreateAppointmentUseCase {
       );
   }
 
-  async execute(data: CreateAppointmentData): Promise<AppointmentEntity> {
-    // ── 1. Validate branch belongs to the tenant ─────────────────────────
-    if (!(await this.branchValidator.isBranchInBusiness(data.businessId, data.branchId))) {
-      throw new ResourceNotFoundError('Branch not found in this business');
+  /**
+   * Validates booking preconditions without requiring a customer ID.
+   * Checks branch ownership, service/staff active status, bookability,
+   * operating hours, shifts, and time-off.
+   *
+   * Used by AppointmentBookingService for "Fail Fast, Mutate Last" execution
+   * to guarantee zero customer state mutation if booking preconditions fail.
+   */
+  async validatePreconditions(data: ValidateBookingPreconditionsData): Promise<void> {
+    const { timedResolvedSegments, scheduledEndAt } = await this.resolveAndValidateSegments(
+      data.businessId,
+      data.branchId,
+      data.scheduledStartAt,
+      data.bookingChannel,
+      data.segments,
+    );
+
+    // M-01 "Fail Fast, Mutate Last": an already-occupied slot must fail BEFORE
+    // any customer record is created. The GiST EXCLUDE constraint in `reserve()`
+    // stays the authoritative, atomic arbiter for the true-race case; this read
+    // simply moves the common, deterministic conflict in front of the mutation.
+    await this.assertSlotAvailable(
+      data.businessId,
+      data.scheduledStartAt,
+      scheduledEndAt,
+      timedResolvedSegments,
+    );
+  }
+
+  /**
+   * Rejects a booking whose buffer-aware occupied interval overlaps an existing
+   * allocation for the same staff member. Mirrors the GiST `no_staff_time_overlap`
+   * semantics so the pre-flight read and the atomic write agree.
+   */
+  private async assertSlotAvailable(
+    businessId: string,
+    scheduledStartAt: Date,
+    scheduledEndAt: Date,
+    segments: ResolvedAppointmentSegment[],
+  ): Promise<void> {
+    const staffMemberIds = Array.from(new Set(segments.map((s) => s.staffMemberId)));
+
+    // Widen the window so allocations touching the buffer-aware edges are still
+    // returned; the exact per-segment overlap test below decides the conflict.
+    const windowStart = new Date(scheduledStartAt.getTime() - 86_400_000);
+    const windowEnd = new Date(scheduledEndAt.getTime() + 86_400_000);
+
+    const occupied = await this.appointmentRepository.findOccupiedAllocations(
+      businessId,
+      staffMemberIds,
+      windowStart,
+      windowEnd,
+    );
+
+    for (const segment of segments) {
+      const clash = occupied.find(
+        (o) =>
+          o.staffMemberId === segment.staffMemberId &&
+          o.occupiedStart < segment.occupiedEnd &&
+          o.occupiedEnd > segment.occupiedStart,
+      );
+      if (clash) {
+        throw new ConflictError(
+          'The selected time slot is no longer available. Please choose a different time or staff member.',
+        );
+      }
     }
+  }
+
+  async execute(data: CreateAppointmentData): Promise<AppointmentEntity> {
+    // ── 1. Validate branch, services, staff, shifts, hours, and derive segment timings ──
+    const { timedResolvedSegments, scheduledEndAt } = await this.resolveAndValidateSegments(
+      data.businessId,
+      data.branchId,
+      data.scheduledStartAt,
+      data.bookingChannel,
+      data.segments,
+    );
 
     // ── 2. Validate customer exists and is active in the tenant ───────────
     if (!data.businessCustomerId && data.bookingChannel !== 'walk_in') {
@@ -88,20 +171,52 @@ export class CreateAppointmentUseCase {
       }
     }
 
-    // ── 4. Batch-resolve immutable service and staff snapshots via domain query ports ──
-    const serviceIds = Array.from(new Set(data.segments.map((s) => s.serviceId)));
+    const initialStatus = data.bookingChannel === 'marketplace' ? 'pending' : 'confirmed';
+
+    // ── 4. Atomically reserve the slot + create the appointment ────────────
+    return await this.appointmentRepository.reserve({
+      businessId: data.businessId,
+      branchId: data.branchId,
+      businessCustomerId: data.businessCustomerId ?? null,
+      scheduledStartAt: data.scheduledStartAt,
+      scheduledEndAt,
+      bookingChannel: data.bookingChannel,
+      initialStatus,
+      segments: timedResolvedSegments,
+      createdByBusinessMemberId: data.createdByBusinessMemberId,
+      createdByUserId: data.createdByUserId,
+    });
+  }
+
+  private async resolveAndValidateSegments(
+    businessId: string,
+    branchId: string,
+    scheduledStartAt: Date,
+    bookingChannel: 'marketplace' | 'business_dashboard' | 'walk_in',
+    segments: CreateAppointmentSegment[],
+  ): Promise<{
+    timedResolvedSegments: ResolvedAppointmentSegment[];
+    scheduledEndAt: Date;
+  }> {
+    // ── 1. Validate branch belongs to the tenant ─────────────────────────
+    if (!(await this.branchValidator.isBranchInBusiness(businessId, branchId))) {
+      throw new ResourceNotFoundError('Branch not found in this business');
+    }
+
+    // ── 2. Batch-resolve immutable service and staff snapshots via domain query ports ──
+    const serviceIds = Array.from(new Set(segments.map((s) => s.serviceId)));
     const serviceSnapshots = await this.serviceValidator.getServiceSnapshots(
-      data.businessId,
+      businessId,
       serviceIds,
     );
     const serviceMap = new Map(serviceSnapshots.map((s) => [s.id, s]));
 
-    const staffRequests = data.segments.map((s) => ({
+    const staffRequests = segments.map((s) => ({
       staffMemberId: s.staffMemberId,
       serviceId: s.serviceId,
     }));
     const staffSnapshots = await this.staffValidator.getStaffBookingSnapshots(
-      data.businessId,
+      businessId,
       staffRequests,
     );
     const staffMap = new Map(
@@ -114,7 +229,7 @@ export class CreateAppointmentUseCase {
         'startsAt' | 'endsAt' | 'occupiedStart' | 'occupiedEnd' | 'sequence'
       >
     > = [];
-    for (const segment of data.segments) {
+    for (const segment of segments) {
       const svc = serviceMap.get(segment.serviceId);
       if (!svc?.isActive) {
         throw new ResourceNotFoundError(`Service ${segment.serviceId} not found in this business`);
@@ -149,9 +264,9 @@ export class CreateAppointmentUseCase {
       });
     }
 
-    // ── 5. Derive segment sequential timings & buffer-aware occupied intervals ──
+    // ── 3. Derive segment sequential timings & buffer-aware occupied intervals ──
     const timedSegments = computeTimedSegments(
-      data.scheduledStartAt,
+      scheduledStartAt,
       resolvedSegments.map((s) => ({
         staffMemberId: s.staffMemberId,
         durationMinutes: s.durationMinutes,
@@ -175,20 +290,19 @@ export class CreateAppointmentUseCase {
       };
     });
 
-    const scheduledEndAt = timedSegments[timedSegments.length - 1]?.endsAt ?? data.scheduledStartAt;
-    const initialStatus = data.bookingChannel === 'marketplace' ? 'pending' : 'confirmed';
+    const scheduledEndAt = timedSegments[timedSegments.length - 1]?.endsAt ?? scheduledStartAt;
 
-    // ── 5b. Invariant: Cannot schedule appointments in the past (Fresha standard) ──
-    if (data.scheduledStartAt.getTime() < Date.now() - 5 * 60 * 1000) {
+    // ── Invariant: Cannot schedule appointments in the past (Fresha standard) ──
+    if (scheduledStartAt.getTime() < Date.now() - 5 * 60 * 1000) {
       throw new ConflictError('Cannot book appointment: the selected time has already passed.');
     }
 
-    // ── 6. Enforce branch hours, shifts, time-off, and branch bookability ──
+    // ── Enforce branch hours, shifts, time-off, and branch bookability ──
     await this.availabilityGuard.assertBookable({
-      businessId: data.businessId,
-      branchId: data.branchId,
-      bookingChannel: data.bookingChannel,
-      scheduledStartAt: data.scheduledStartAt,
+      businessId,
+      branchId,
+      bookingChannel,
+      scheduledStartAt,
       scheduledEndAt,
       segments: timedResolvedSegments.map((s) => ({
         serviceId: s.serviceId,
@@ -198,18 +312,6 @@ export class CreateAppointmentUseCase {
       })),
     });
 
-    // ── 7. Atomically reserve the slot + create the appointment ────────────
-    return await this.appointmentRepository.reserve({
-      businessId: data.businessId,
-      branchId: data.branchId,
-      businessCustomerId: data.businessCustomerId ?? null,
-      scheduledStartAt: data.scheduledStartAt,
-      scheduledEndAt,
-      bookingChannel: data.bookingChannel,
-      initialStatus,
-      segments: timedResolvedSegments,
-      createdByBusinessMemberId: data.createdByBusinessMemberId,
-      createdByUserId: data.createdByUserId,
-    });
+    return { timedResolvedSegments, scheduledEndAt };
   }
 }

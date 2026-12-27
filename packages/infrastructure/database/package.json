@@ -18,12 +18,13 @@
 
     "db:generate": "node scripts/generate.mjs",
     "db:migrate": "drizzle-kit migrate",
-    "db:migrate:test": "DATABASE_URL=${TEST_DATABASE_URL:-postgres://salon_admin:super_secret_password_123@127.0.0.1:5432/salon_test} drizzle-kit migrate",
+    "db:migrate:test": "DATABASE_URL=${TEST_DATABASE_URL:-postgres://salon_admin:super_secret_password_123@127.0.0.1:${POSTGRES_PORT:-5433}/salon_test} drizzle-kit migrate",
     "db:push": "node scripts/push.mjs",
     "db:verify": "node scripts/verify.mjs",
     "db:studio": "drizzle-kit studio",
     "db:drop": "drizzle-kit drop",
     "seed:permissions": "NODE_ENV=development tsx --env-file=../../../.env src/seed/seed-permissions.ts",
+    "seed:marketplace": "NODE_ENV=development tsx --env-file=../../../.env src/seed/seed-marketplace.ts",
     "test": "vitest run --passWithNoTests"
   },
   "devDependencies": {

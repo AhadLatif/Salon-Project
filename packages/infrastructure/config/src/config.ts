@@ -66,6 +66,7 @@ export const config = Object.freeze({
       windowMs: parsed.data.MARKETPLACE_RATE_LIMIT_WINDOW_MS,
     }),
   }),
+  geocoding: Object.freeze({ apiKey: parsed.data.GEOAPIFY_API_KEY }),
   brevo: Object.freeze({
     apiKey: parsed.data.BREVO_API_KEY,
     email: parsed.data.BREVO_SENDER_EMAIL,

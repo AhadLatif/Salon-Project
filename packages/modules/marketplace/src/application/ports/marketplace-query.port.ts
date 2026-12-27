@@ -1,3 +1,33 @@
+import type { SearchMarketplaceQuery } from './search-marketplace.query.js';
+
+export type { SearchMarketplaceQuery };
+
+export interface PublicOpeningHourDto {
+  id: string;
+  branchId: string;
+  dayOfWeek: number;
+  isClosed: boolean;
+  opensAt: string | null;
+  closesAt: string | null;
+}
+
+export interface PublicServiceDto {
+  id: string;
+  name: string;
+  description: string | null;
+  durationMinutes: number;
+  defaultPrice: string;
+  categoryId: string | null;
+  categoryName: string | null;
+}
+
+export interface PublicStaffDto {
+  id: string;
+  displayName: string;
+  jobTitle: string | null;
+  biography: string | null;
+}
+
 export interface PublicBranchDto {
   id: string;
   name: string;
@@ -11,6 +41,7 @@ export interface PublicBranchDto {
   longitude: string | null;
   timezone: string;
   currency: string;
+  openingHours?: PublicOpeningHourDto[];
 }
 
 export interface PublicBusinessProfileDto {
@@ -20,21 +51,57 @@ export interface PublicBusinessProfileDto {
   description: string | null;
   socialLinks: Record<string, string> | null;
   branches: PublicBranchDto[];
+  services?: PublicServiceDto[];
+  staff?: PublicStaffDto[];
+}
+
+export interface SearchItemDto {
+  businessId: string;
+  businessName: string;
+  businessSlug: string;
+  branchId: string;
+  branchName: string;
+  city: string;
+  addressLine1: string;
+  latitude: string | null;
+  longitude: string | null;
+  distanceMeters: number | null;
 }
 
 export interface IMarketplaceQueryService {
   /**
-   * Returns a business by slug ONLY IF it is active and isPublished = true.
-   * Includes all active, published branches.
+   * Retrieves an active, published business and its published branches by slug.
    */
   getBusinessProfileBySlug(slug: string): Promise<PublicBusinessProfileDto | null>;
 
   /**
-   * Returns a paginated list of all active, published businesses.
-   * Enforces stable sorting (createdAt DESC, id DESC).
+   * Retrieves a paginated list of active, published businesses ordered deterministically.
    */
   listBusinesses(
     limit: number,
     offset: number,
   ): Promise<{ items: PublicBusinessProfileDto[]; total: number }>;
+
+  /**
+   * Searches published businesses and branches using geographic radius,
+   * fuzzy name matching (trigram similarity), and city filters.
+   */
+  search(params: SearchMarketplaceQuery): Promise<{ items: SearchItemDto[]; total: number }>;
+
+  getBranchSummariesByIds?(branchIds: string[]): Promise<
+    Array<{
+      branchId: string;
+      branchName: string;
+      city: string;
+      addressLine1: string;
+      businessId: string;
+      businessName: string;
+      businessSlug: string;
+    }>
+  >;
+
+  /**
+   * Verifies both business and branch exist, are active, and are published for public booking (M-03).
+   */
+  isBranchPubliclyBookable(businessId: string, branchId: string): Promise<boolean>;
 }

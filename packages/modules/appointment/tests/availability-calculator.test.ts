@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   computeAvailableSlots,
   intervalsOverlap,
+  resolveSafeTimeZone,
+  utcToZonedDateString,
+  utcToZonedDayOfWeek,
+  utcToZonedTimeString,
   zonedTimeToUtc,
 } from '../src/domain/services/availability-calculator.js';
 
@@ -119,6 +123,20 @@ describe('Availability Calculator Domain Service', () => {
       // 03:00 AM EST (after fall-back) is UTC-5 -> 08:00:00.000Z
       const postTransition = zonedTimeToUtc('2026-11-01', '03:00:00', 'America/New_York');
       expect(postTransition.toISOString()).toBe('2026-11-01T08:00:00.000Z');
+    });
+
+    it('gracefully falls back to UTC instead of throwing RangeError when given an invalid timezone (Track 8)', () => {
+      expect(resolveSafeTimeZone('Invalid/Timezone_String')).toBe('UTC');
+      expect(resolveSafeTimeZone('EST5EDT-corrupted')).toBe('UTC');
+      expect(resolveSafeTimeZone('America/New_York')).toBe('America/New_York');
+
+      const sampleDate = new Date('2030-06-15T14:30:00.000Z');
+      expect(zonedTimeToUtc('2030-06-15', '09:00:00', 'Not/A_Real_Zone').toISOString()).toBe(
+        '2030-06-15T09:00:00.000Z',
+      );
+      expect(utcToZonedTimeString(sampleDate, 'Not/A_Real_Zone')).toBe('14:30:00');
+      expect(utcToZonedDateString(sampleDate, 'Not/A_Real_Zone')).toBe('2030-06-15');
+      expect(utcToZonedDayOfWeek(sampleDate, 'Not/A_Real_Zone')).toBe(6);
     });
   });
 });

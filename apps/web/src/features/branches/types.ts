@@ -46,6 +46,8 @@ export interface CreateBranchInput {
 }
 
 export interface UpdateBranchInput {
+  latitude?: string | null;
+  longitude?: string | null;
   name?: string;
   addressLine1?: string;
   addressLine2?: string | null;

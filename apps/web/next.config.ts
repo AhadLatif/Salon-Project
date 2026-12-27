@@ -47,7 +47,7 @@ const nextConfig: NextConfig = {
               "script-src 'self'",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https:",
-              "connect-src 'self'",
+              "connect-src 'self' https://tiles.openfreemap.org",
               "frame-ancestors 'none'",
               'report-uri /api/v1/csp-report',
             ].join('; '),

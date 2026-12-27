@@ -37,6 +37,7 @@ export const environmentSchema = z.object({
 
   BREVO_SENDER_EMAIL: z.email().optional(),
 
+  GEOAPIFY_API_KEY: z.string().trim().optional(),
   BREVO_API_KEY: z.string().optional(),
 
   FRONTEND_URL: z.url().default('http://localhost:3001'),

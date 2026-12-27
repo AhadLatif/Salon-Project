@@ -153,7 +153,10 @@ function singleFlightRefreshWithOutcome(): Promise<RefreshOutcome> {
  * Commits the token or triggers terminal auth teardown ONLY if `sessionEpoch` has not
  * advanced while the refresh was in flight.
  */
-export async function refreshAccessTokenWithOutcome(portal: Portal): Promise<RefreshOutcome> {
+export async function refreshAccessTokenWithOutcome(
+  portal: Portal,
+  { notifyOnUnauthorized = true } = {},
+): Promise<RefreshOutcome> {
   const callerEpoch = sessionEpoch;
   const outcome = await singleFlightRefreshWithOutcome();
   if (outcome.epoch !== callerEpoch || sessionEpoch !== callerEpoch) {
@@ -165,7 +168,7 @@ export async function refreshAccessTokenWithOutcome(portal: Portal): Promise<Ref
   } else if (outcome.status === 'unauthorized') {
     setPortalAccessToken('partner', null);
     setPortalAccessToken('client', null);
-    notifyTerminalAuthFailure(portal, callerEpoch);
+    if (notifyOnUnauthorized) notifyTerminalAuthFailure(portal, callerEpoch);
   }
 
   return outcome;

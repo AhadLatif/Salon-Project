@@ -2,13 +2,15 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@salon/ui';
-import { AlertCircle, Clock, MapPin, RotateCcw, Store } from 'lucide-react';
+import { AlertCircle, RotateCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { FieldErrors } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { EditorSheetLayout, type EditorTabGroup } from '@/components/layout/editor-sheet-layout';
+import { EditorSheetLayout } from '@/components/layout/editor-sheet-layout';
+import { PAKISTAN_BRANCH_DEFAULTS } from '@/features/branches/location-defaults';
+import { useCapability } from '@/features/rbac';
 import { branchAccess } from '../access';
 import { BranchApiError } from '../api';
 import {
@@ -24,43 +26,18 @@ import { BranchEditorAddressPanel } from './branch-editor-address-panel';
 import { BranchEditorGeneralPanel } from './branch-editor-general-panel';
 import { BranchEditorHours } from './branch-editor-hours';
 import {
+  BRANCH_EDITOR_TABS,
+  type BranchEditorTab,
   type BranchFormValues,
   branchFormSchema,
+  confirmedPinPayload,
   DEFAULT_HOURS,
+  FIELD_TO_TAB,
   SERVER_TO_FORM_MAP,
 } from './branch-editor-schema';
 import { BranchStatusCard } from './branch-status-card';
 
-export type BranchEditorTab = 'general' | 'address' | 'hours';
-
-const BRANCH_EDITOR_TABS: EditorTabGroup<BranchEditorTab>[] = [
-  {
-    title: 'Location Profile',
-    items: [
-      { id: 'general', label: 'General info', icon: Store },
-      { id: 'address', label: 'Address & Region', icon: MapPin },
-    ],
-  },
-  {
-    title: 'Operating Schedule',
-    items: [{ id: 'hours', label: 'Opening hours', icon: Clock }],
-  },
-];
-
-const FIELD_TO_TAB: Record<string, BranchEditorTab> = {
-  name: 'general',
-  phoneNumber: 'general',
-  email: 'general',
-  status: 'general',
-  addressLine1: 'address',
-  addressLine2: 'address',
-  city: 'address',
-  state: 'address',
-  postalCode: 'address',
-  countryCode: 'address',
-  timezone: 'address',
-  currency: 'address',
-};
+export type { BranchEditorTab };
 
 interface BranchEditorViewProps {
   branchId?: string;
@@ -72,11 +49,14 @@ export function BranchEditorView({ branchId }: BranchEditorViewProps) {
   const [activeTab, setActiveTab] = useState<BranchEditorTab>('general');
   const [formError, setFormError] = useState<string | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [openingHours, setOpeningHours] = useState<BranchOpeningHour[]>(DEFAULT_HOURS);
   const [baselineHoursJson, setBaselineHoursJson] = useState(() => JSON.stringify(DEFAULT_HOURS));
   const hydratedBranchIdRef = useRef<string | null>(null);
 
   const isEditing = Boolean(branchId);
+  const editorPolicy = isEditing ? branchAccess.editBasics : branchAccess.create;
+  const { allowed: canEdit } = useCapability(editorPolicy);
 
   const {
     data: branch,
@@ -98,6 +78,7 @@ export function BranchEditorView({ branchId }: BranchEditorViewProps) {
     handleSubmit,
     reset,
     watch,
+    setValue,
     setError,
     formState: { errors, isDirty },
   } = useForm<BranchFormValues>({
@@ -112,10 +93,9 @@ export function BranchEditorView({ branchId }: BranchEditorViewProps) {
       city: '',
       state: '',
       postalCode: '',
-      countryCode: 'US',
-      timezone: 'America/New_York',
-      currency: 'USD',
+      ...PAKISTAN_BRANCH_DEFAULTS,
       status: 'active',
+      confirmedPin: null,
     },
   });
 
@@ -144,6 +124,7 @@ export function BranchEditorView({ branchId }: BranchEditorViewProps) {
       timezone: branch.timezone,
       currency: branch.currency,
       status: branch.status,
+      confirmedPin: null,
     };
 
     const normalizedHours: BranchOpeningHour[] =
@@ -201,13 +182,13 @@ export function BranchEditorView({ branchId }: BranchEditorViewProps) {
             timezone: data.timezone,
             currency: data.currency.toUpperCase(),
             status: data.status,
+            ...confirmedPinPayload(data),
           },
         });
 
-        await updateHoursMutation.mutateAsync({
-          branchId,
-          openingHours,
-        });
+        if (isHoursDirty) {
+          await updateHoursMutation.mutateAsync({ branchId, openingHours });
+        }
 
         toast.success(`Location "${data.name}" updated successfully`);
         router.push('/partner/branch');
@@ -225,6 +206,7 @@ export function BranchEditorView({ branchId }: BranchEditorViewProps) {
           timezone: data.timezone,
           currency: data.currency.toUpperCase(),
           openingHours,
+          ...confirmedPinPayload(data),
         });
 
         toast.success(`Location "${data.name}" added successfully`);
@@ -254,12 +236,16 @@ export function BranchEditorView({ branchId }: BranchEditorViewProps) {
 
   async function handleDeleteBranch() {
     if (!branchId) return;
+    setDeleteError(null);
     try {
       await deleteMutation.mutateAsync(branchId);
       toast.success('Location deleted successfully');
       router.push('/partner/branch');
-    } catch {
-      toast.error('Failed to delete location');
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error && err.message ? err.message : 'Failed to delete location';
+      setDeleteError(message);
+      toast.error(message);
     }
   }
 
@@ -299,7 +285,7 @@ export function BranchEditorView({ branchId }: BranchEditorViewProps) {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         error={formError}
-        requiredPermission={isEditing ? branchAccess.editBasics : branchAccess.create}
+        requiredPermission={editorPolicy}
         sidebarExtra={
           isEditing && branch ? (
             <BranchStatusCard
@@ -357,7 +343,15 @@ export function BranchEditorView({ branchId }: BranchEditorViewProps) {
 
             {/* Address & Regional Settings Panel */}
             <div hidden={activeTab !== 'address'}>
-              <BranchEditorAddressPanel register={register} errors={errors} />
+              <BranchEditorAddressPanel
+                key={branchId ?? 'new'}
+                branch={branch}
+                setValue={setValue}
+                enabled={activeTab === 'address' && canEdit && !isSubmitting}
+                register={register}
+                control={control}
+                errors={errors}
+              />
             </div>
 
             {/* Weekly Opening Hours Panel */}
@@ -385,9 +379,13 @@ export function BranchEditorView({ branchId }: BranchEditorViewProps) {
       <BranchDeleteDialog
         branchName={branch?.name}
         open={isDeleteDialogOpen}
-        onOpenChange={setIsDeleteDialogOpen}
+        onOpenChange={(open) => {
+          setIsDeleteDialogOpen(open);
+          if (!open) setDeleteError(null);
+        }}
         onConfirmDelete={handleDeleteBranch}
         isDeleting={deleteMutation.isPending}
+        errorMessage={deleteError}
       />
     </>
   );

@@ -7,6 +7,7 @@ import type {
 } from '../../application/ports/branch-repository.port.js';
 import type { BranchEntity, OpeningHourProps } from '../../domain/entities/branch.entity.js';
 import { assertValidBranch } from '../../domain/policies/branch.policy.js';
+import { hasBranchAddressChanged } from '../../domain/policies/branch-address.policy.js';
 
 /**
  * Converts coordinates to PostGIS geography(Point, 4326) in (longitude, latitude) order.
@@ -16,7 +17,11 @@ function deriveLocation(latitude: string | null | undefined, longitude: string |
   if (latitude == null || longitude == null) {
     return null;
   }
-  return sql`ST_SetSRID(ST_MakePoint(${longitude}::float8, ${latitude}::float8), 4326)::geography`;
+  // Use the same decimal scale as the coordinate columns so both reads return the same point.
+  return sql`ST_SetSRID(ST_MakePoint(
+    round(${longitude}::numeric, 6)::float8,
+    round(${latitude}::numeric, 6)::float8
+  ), 4326)::geography`;
 }
 
 export class BranchRepository implements IBranchRepository {
@@ -171,12 +176,15 @@ export class BranchRepository implements IBranchRepository {
       }
       this.toDomainEntity(candidateData, hoursRows);
 
-      // Recompute PostGIS geography point if coordinates were touched
       const touchesCoordinates = data.latitude !== undefined || data.longitude !== undefined;
+      // Compare against the locked row so a move and pin removal are committed together.
+      const clearOldPin =
+        !touchesCoordinates && hasBranchAddressChanged(existingBranch, candidateData);
       const [updatedBranch] = await tx
         .update(branches)
         .set({
           ...data,
+          ...(clearOldPin ? { latitude: null, longitude: null, location: null } : {}),
           ...(touchesCoordinates
             ? { location: deriveLocation(candidateData.latitude, candidateData.longitude) }
             : {}),

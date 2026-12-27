@@ -8,7 +8,7 @@ export interface VitestConfigOptions {
 export function createVitestConfig(options: VitestConfigOptions = {}) {
   const defaultTestDb =
     process.env.TEST_DATABASE_URL ||
-    'postgres://salon_admin:super_secret_password_123@127.0.0.1:5432/salon_test';
+    `postgres://salon_admin:super_secret_password_123@127.0.0.1:${process.env.POSTGRES_PORT || '5433'}/salon_test`;
 
   if (!process.env.DATABASE_URL) {
     process.env.DATABASE_URL = defaultTestDb;

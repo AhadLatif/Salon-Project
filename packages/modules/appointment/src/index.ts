@@ -15,6 +15,8 @@ import type {
   IServiceValidator,
   IStaffValidator,
 } from './application/ports/appointment-validators.port.js';
+import type { ICustomerProvisioningPort } from './application/ports/customer-provisioning.port.js';
+import { AppointmentBookingService } from './application/services/appointment-booking.service.js';
 import { AppointmentPaymentService } from './application/services/appointment-payment.service.js';
 import { CancelAppointmentUseCase } from './application/use-cases/cancel-appointment.use-case.js';
 import { CreateAppointmentUseCase } from './application/use-cases/create-appointment.use-case.js';
@@ -31,6 +33,7 @@ export * from './api/dtos/index.js';
 export * from './application/ports/appointment-payment-service.port.js';
 export * from './application/ports/appointment-repository.port.js';
 export * from './application/ports/appointment-validators.port.js';
+export * from './application/ports/customer-provisioning.port.js';
 export * from './application/services/appointment-payment.service.js';
 export * from './application/use-cases/index.js';
 export * from './domain/entities/index.js';
@@ -49,6 +52,7 @@ export interface AppointmentModuleDependencies {
   customerValidator: ICustomerValidator;
   serviceValidator: IServiceValidator;
   staffValidator: IStaffValidator;
+  customerProvisioner: ICustomerProvisioningPort;
 }
 
 export interface AppointmentModule {
@@ -67,6 +71,12 @@ export interface AppointmentModule {
   };
   /** Cross-module service consumed by the Payment module for snapshots + paid-in-full completion. */
   paymentService: AppointmentPaymentService;
+  /** Cross-module booking adapter consumed by the Marketplace module (public availability + booking). */
+  appointmentBookingService: AppointmentBookingService;
+  /** Cross-module guard consumed by the Branch module before soft-deleting a branch (Track 7). */
+  branchAppointmentGuard: {
+    hasActiveUpcomingAppointments: (businessId: string, branchId: string) => Promise<boolean>;
+  };
 }
 
 /** Creates the appointment module with all use-cases, controllers, and routers wired. */
@@ -115,6 +125,14 @@ export function createAppointmentModule(deps: AppointmentModuleDependencies): Ap
     rescheduleAppointmentUseCase,
     getAvailabilityUseCase,
     deps.customerValidator,
+  );
+
+  // 3b. Cross-module booking adapter (marketplace -> pending, GiST protected).
+  const appointmentBookingService = new AppointmentBookingService(
+    deps.customerProvisioner,
+    getAvailabilityUseCase,
+    createAppointmentUseCase,
+    appointmentRepository,
   );
 
   // 4. Routers (mounted at /api/v1/businesses/:businessId/appointments)
@@ -202,5 +220,10 @@ export function createAppointmentModule(deps: AppointmentModuleDependencies): Ap
       appointmentRepository,
     },
     paymentService,
+    appointmentBookingService,
+    branchAppointmentGuard: {
+      hasActiveUpcomingAppointments: (businessId, branchId) =>
+        appointmentRepository.hasActiveUpcomingByBranch(businessId, branchId),
+    },
   };
 }

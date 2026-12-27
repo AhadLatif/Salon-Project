@@ -57,7 +57,7 @@ export interface RbacModuleDependencies {
 
 export interface RbacModule {
   rbacRouter: Router;
-  requirePermission: (permissionCode: string) => RequestHandler;
+  requirePermission: ReturnType<typeof createRequirePermissionMiddleware>;
   requireBranchContext: RequireBranchContextHandler;
   branchAccessService: IBranchAccessService;
   useCases: {

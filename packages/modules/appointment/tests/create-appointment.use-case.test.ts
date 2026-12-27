@@ -459,6 +459,41 @@ describe('CreateAppointmentUseCase — Phase 1 reservation foundation', () => {
     expect(result.status).toBe('confirmed');
   });
 
+  // ── Customer self-overlap guard (M-07) ─────────────────────────────────
+
+  it('prevents the same customer from double-booking overlapping slots with two different staff members (M-07)', async () => {
+    const p = await setupPrerequisites();
+    const secondStaff = await createTestStaffMember(db, {
+      businessId: p.businessId,
+      displayName: 'Second Stylist',
+    });
+
+    await useCase.execute(
+      buildBookingData(p, {
+        scheduledStartAt: new Date('2030-01-02T10:00:00.000Z'),
+        segments: [{ serviceId: p.serviceId, staffMemberId: p.staffId }],
+      }),
+    );
+
+    await expect(
+      useCase.execute(
+        buildBookingData(p, {
+          scheduledStartAt: new Date('2030-01-02T10:30:00.000Z'),
+          segments: [{ serviceId: p.serviceId, staffMemberId: secondStaff.id }],
+        }),
+      ),
+    ).rejects.toThrow(ConflictError);
+
+    // Back-to-back appointment for the same customer at 11:00 succeeds cleanly.
+    const sequential = await useCase.execute(
+      buildBookingData(p, {
+        scheduledStartAt: new Date('2030-01-02T11:00:00.000Z'),
+        segments: [{ serviceId: p.serviceId, staffMemberId: secondStaff.id }],
+      }),
+    );
+    expect(sequential.status).toBe('confirmed');
+  });
+
   // ── Validation failures ──────────────────────────────────────────────
 
   it('throws ResourceNotFoundError when branch does not belong to the business', async () => {
