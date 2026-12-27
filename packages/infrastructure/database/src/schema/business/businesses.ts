@@ -39,6 +39,8 @@ export const businesses = pgTable(
   },
   (table) => [
     index('idx_businesses_status').on(table.status),
+    // exception — the index is owned by @salon/database, the table is read-only here).
+    index('idx_businesses_name_trgm').using('gin', sql`${table.name} gin_trgm_ops`),
     check('chk_businesses_slug', sql`${table.slug} ~ '^[a-z0-9-]+$'`),
     check('chk_businesses_name', sql`length(trim(${table.name})) > 0`),
     check('chk_businesses_phone_e164', sql`${table.phoneNumber} ~ '^\\+[1-9][0-9]{1,14}$'`),

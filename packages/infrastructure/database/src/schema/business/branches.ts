@@ -70,6 +70,10 @@ export const branches = pgTable(
     index('idx_branches_business').on(table.businessId),
     index('idx_branches_status').on(table.status),
     index('idx_branches_city').on(table.city),
+    // ST_DWithin radius filtering; the GIN index with gin_trgm_ops powers typo-tolerant
+    // ILIKE '%term%' matching on branch names.
+    index('idx_branches_location_gist').using('gist', table.location),
+    index('idx_branches_name_trgm').using('gin', sql`${table.name} gin_trgm_ops`),
     unique('uq_branches_tenant').on(table.businessId, table.id),
     check('chk_branches_name', sql`length(trim(${table.name})) > 0`),
   ],
