@@ -93,7 +93,7 @@ export function AppointmentDetailsDrawer({
       <SheetContent
         side="right"
         hideCloseButton
-        className="p-0 flex flex-col w-full max-w-md h-full bg-surface shadow-xl border-l border-border"
+        className="p-0 flex flex-col w-full max-w-md h-full bg-surface shadow-lg border-l border-border"
       >
         <SheetTitle className="sr-only">Appointment Details</SheetTitle>
         <SheetDescription className="sr-only">

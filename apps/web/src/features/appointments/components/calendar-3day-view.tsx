@@ -1,8 +1,9 @@
 'use client';
 
-import { addDays, format, isToday } from 'date-fns';
+import { addDays, format } from 'date-fns';
 import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { useActiveBusiness } from '@/features/business/context';
 import type { Appointment, CalendarStaffMember } from '../types';
 import {
@@ -23,7 +24,7 @@ import {
   setElementHeight,
   setElementVerticalBounds,
 } from '../utils/calendar-grid-math';
-import { computeCalendarRange, resolveDayHours } from '../utils/calendar-range';
+import { computeCalendarRange, isSlotInPast, resolveDayHours } from '../utils/calendar-range';
 import { CalendarAppointmentCard } from './calendar-appointment-card';
 import { CalendarColumnShading } from './calendar-column-shading';
 import { CalendarStaffRightRail } from './calendar-staff-right-rail';
@@ -104,8 +105,8 @@ export function Calendar3DayView({
 
     const clickedDate = new Date(branchWallTimeToUtcIso(dayStr, slot.timeStr, effectiveTimeZone));
 
-    // Disallow scheduling in the past (Fresha standard)
     if (clickedDate.getTime() < Date.now() - 5 * 60 * 1000) {
+      toast.info('Cannot book an appointment in the past.');
       return;
     }
 
@@ -139,7 +140,8 @@ export function Calendar3DayView({
 
           <div className="flex flex-1 divide-x divide-border">
             {days.map((day) => {
-              const isDayToday = isToday(day);
+              const dayStr = toLocalCivilDateStr(day);
+              const isDayToday = dayStr === nowParts.dateStr;
               return (
                 <div
                   key={day.toISOString()}
@@ -222,6 +224,11 @@ export function Calendar3DayView({
                 range,
               );
               const hoveredForDay = hoveredSlot?.dayStr === dayStr ? hoveredSlot.slot : null;
+              const hoveredMinutes = hoveredForDay
+                ? hoveredForDay.hour * 60 + hoveredForDay.minute
+                : null;
+              const isHoveredPast =
+                hoveredMinutes !== null && isSlotInPast(dayStr, hoveredMinutes, nowParts);
 
               return (
                 <div
@@ -270,12 +277,20 @@ export function Calendar3DayView({
                       ref={(el) =>
                         setElementVerticalBounds(el, hoveredForDay.topPx, hoveredForDay.heightPx)
                       }
-                      className="pointer-events-none absolute inset-x-0 z-15 flex items-center justify-between px-2 bg-primary/5 border-y border-primary/20"
+                      className={`pointer-events-none absolute inset-x-0 z-15 flex items-center justify-between px-2 border-y ${
+                        isHoveredPast
+                          ? 'bg-surface-faded/80 border-border'
+                          : 'bg-primary/5 border-primary/20'
+                      }`}
                     >
                       <span className="text-3xs font-semibold text-muted-foreground">
                         {hoveredForDay.label}
                       </span>
-                      <Plus className="h-3 w-3 text-muted-foreground opacity-60" />
+                      {isHoveredPast ? (
+                        <span className="text-3xs font-semibold text-muted-foreground">Past</span>
+                      ) : (
+                        <Plus className="h-3 w-3 text-muted-foreground opacity-60" />
+                      )}
                     </div>
                   )}
 
@@ -285,7 +300,9 @@ export function Calendar3DayView({
                     onMouseMove={(e) => handleColumnMouseMove(dayStr, e)}
                     onMouseLeave={() => setHoveredSlot(null)}
                     onClick={(e) => handleColumnClick(dayStr, e)}
-                    className="absolute inset-0 z-10 h-full w-full cursor-pointer border-0 bg-transparent p-0 text-left focus-visible:outline-none"
+                    className={`absolute inset-0 z-10 h-full w-full border-0 bg-transparent p-0 text-left focus-visible:outline-none ${
+                      isHoveredPast ? 'cursor-not-allowed' : 'cursor-pointer'
+                    }`}
                     aria-label={`Schedule on ${dayLabel}`}
                   />
 

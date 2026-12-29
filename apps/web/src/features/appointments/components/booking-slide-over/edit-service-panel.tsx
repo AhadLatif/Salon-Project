@@ -15,7 +15,6 @@ import { formatMoney } from '@/lib/money';
 import type { CalendarService, CalendarStaffMember } from '../../types';
 import {
   branchWallTimeToUtcIso,
-  formatBranchTimeDisplay,
   formatInBranchZone,
   normalizeTimeZone,
 } from '../../utils/branch-timezone';
@@ -99,37 +98,6 @@ export function EditServicePanel({
     [startTime, effectiveTimeZone],
   );
 
-  // Compute "Next available" quick-jump chips in the branch's civil timezone
-  const nextAvailableSlots = useMemo(() => {
-    const slots: Date[] = [];
-    const dateStr = branchParts.dateStr;
-
-    for (let h = 8; h < 20 && slots.length < 4; h++) {
-      for (let m = 0; m < 60 && slots.length < 4; m += 15) {
-        const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-        const candidateDate = new Date(branchWallTimeToUtcIso(dateStr, timeStr, effectiveTimeZone));
-        if (candidateDate.getTime() === startTime.getTime()) continue;
-        if (
-          !checkSegmentConflict(staffMemberId, candidateDate, durationMinutes, existingAppointments)
-        ) {
-          slots.push(candidateDate);
-        }
-      }
-    }
-    return slots;
-  }, [
-    branchParts.dateStr,
-    effectiveTimeZone,
-    staffMemberId,
-    startTime,
-    durationMinutes,
-    existingAppointments,
-  ]);
-
-  const handleApplyNextAvailable = (slotDate: Date) => {
-    setStartTime(new Date(slotDate));
-  };
-
   const handleSave = () => {
     onSaveSegment({
       ...segment,
@@ -201,29 +169,8 @@ export function EditServicePanel({
             </div>
             <p className="text-3xs text-danger/90 pl-5">
               {selectedStaff?.displayName} has another booking scheduled during this time window.
-              Pick a next available slot below or verify on save.
+              Choose another time or team member.
             </p>
-          </div>
-        )}
-
-        {/* Smart Next Available Slot Chips */}
-        {nextAvailableSlots.length > 0 && (
-          <div className="p-3 rounded-card border border-border bg-surface-faded/30 space-y-2">
-            <span className="text-3xs font-bold uppercase tracking-wider text-muted-foreground">
-              Next available slots ({effectiveTimeZone}):
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {nextAvailableSlots.map((slot) => (
-                <button
-                  key={slot.toISOString()}
-                  type="button"
-                  onClick={() => handleApplyNextAvailable(slot)}
-                  className="px-2.5 py-1 text-2xs font-semibold rounded-pill bg-surface border border-border hover:border-primary hover:bg-surface-faded text-primary transition-colors cursor-pointer shadow-sm"
-                >
-                  {formatBranchTimeDisplay(slot, effectiveTimeZone)}
-                </button>
-              ))}
-            </div>
           </div>
         )}
 

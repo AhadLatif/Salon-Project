@@ -59,7 +59,7 @@ export function CalendarTeamSheet({
       <SheetContent
         side="bottom"
         hideCloseButton
-        className="w-full max-h-[85vh] rounded-t-card p-5 flex flex-col bg-surface border-t border-border shadow-xl space-y-4"
+        className="w-full max-h-[85vh] rounded-t-card p-5 flex flex-col bg-surface border-t border-border shadow-lg space-y-4"
       >
         <SheetTitle className="sr-only">Select Team Members</SheetTitle>
         <SheetDescription className="sr-only">

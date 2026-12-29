@@ -339,7 +339,7 @@ export function BookingSlideOver({
       <SheetContent
         side="right"
         hideCloseButton
-        className={`p-0 flex flex-col bg-surface shadow-xl border-l border-border transition-[max-width] duration-200 ease-out ${
+        className={`p-0 flex flex-col bg-surface shadow-lg border-l border-border transition-[max-width] duration-200 ease-out ${
           showClientColumn
             ? 'w-full md:max-w-[880px]'
             : selectedClient

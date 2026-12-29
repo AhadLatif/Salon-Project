@@ -280,6 +280,10 @@ describe('Calendar DTO Adapters, Bounded Pagination & Sequential Booking Semanti
     expect(panelHtml).toContain('Catalog Price');
     expect(panelHtml).toContain('Segment price is resolved from the service catalog');
     expect(panelHtml).toContain('Sequential service #2');
+    expect(panelHtml).toContain('id="time-select"');
+    expect(panelHtml).not.toMatch(
+      /next available slots|open calendar gaps|shifts verified on save/i,
+    );
     const priceInputMatch = panelHtml.match(/<input[^>]*id="price-input"[^>]*>/);
     expect(priceInputMatch?.[0]).toContain('disabled=""');
     expect(priceInputMatch?.[0]?.toLowerCase()).toContain('readonly=""');

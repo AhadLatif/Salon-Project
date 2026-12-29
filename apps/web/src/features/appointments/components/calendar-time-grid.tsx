@@ -2,6 +2,7 @@
 
 import { ChevronDown, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { useActiveBusiness } from '@/features/business/context';
 import type { Appointment, CalendarStaffMember } from '../types';
 import {
@@ -22,7 +23,7 @@ import {
   setElementHeight,
   setElementVerticalBounds,
 } from '../utils/calendar-grid-math';
-import { computeCalendarRange, resolveDayHours } from '../utils/calendar-range';
+import { computeCalendarRange, isSlotInPast, resolveDayHours } from '../utils/calendar-range';
 import { CalendarAppointmentCard } from './calendar-appointment-card';
 import { CalendarColumnShading } from './calendar-column-shading';
 import { useSwipeGesture } from './use-swipe-gesture';
@@ -129,8 +130,8 @@ export function CalendarTimeGrid({
       branchWallTimeToUtcIso(selectedCivilDateStr, slot.timeStr, effectiveTimeZone),
     );
 
-    // Disallow scheduling in the past (Fresha standard)
     if (clickedDate.getTime() < Date.now() - 5 * 60 * 1000) {
+      toast.info('Cannot book an appointment in the past.');
       return;
     }
 
@@ -258,6 +259,12 @@ export function CalendarTimeGrid({
                 (!selectedSlot?.staffMemberId && staff.id === columns[0]?.id));
 
             const hoveredForColumn = hoveredSlot?.columnId === staff.id ? hoveredSlot.slot : null;
+            const hoveredMinutes = hoveredForColumn
+              ? hoveredForColumn.hour * 60 + hoveredForColumn.minute
+              : null;
+            const isHoveredPast =
+              hoveredMinutes !== null &&
+              isSlotInPast(selectedCivilDateStr, hoveredMinutes, nowParts);
 
             return (
               <div
@@ -293,12 +300,20 @@ export function CalendarTimeGrid({
                         hoveredForColumn.heightPx,
                       )
                     }
-                    className="pointer-events-none absolute inset-x-0 z-15 flex items-center justify-between px-2 bg-primary/5 border-y border-primary/20"
+                    className={`pointer-events-none absolute inset-x-0 z-15 flex items-center justify-between px-2 border-y ${
+                      isHoveredPast
+                        ? 'bg-surface-faded/80 border-border'
+                        : 'bg-primary/5 border-primary/20'
+                    }`}
                   >
                     <span className="text-3xs font-semibold text-muted-foreground">
                       {hoveredForColumn.label}
                     </span>
-                    <Plus className="h-3 w-3 text-muted-foreground opacity-60" />
+                    {isHoveredPast ? (
+                      <span className="text-3xs font-semibold text-muted-foreground">Past</span>
+                    ) : (
+                      <Plus className="h-3 w-3 text-muted-foreground opacity-60" />
+                    )}
                   </div>
                 )}
 
@@ -308,7 +323,9 @@ export function CalendarTimeGrid({
                   onMouseMove={(e) => handleColumnMouseMove(staff.id, e)}
                   onMouseLeave={() => setHoveredSlot(null)}
                   onClick={(e) => handleColumnClick(staff.id, e)}
-                  className="absolute inset-0 z-10 h-full w-full cursor-pointer border-0 bg-transparent p-0 text-left focus-visible:outline-none"
+                  className={`absolute inset-0 z-10 h-full w-full border-0 bg-transparent p-0 text-left focus-visible:outline-none ${
+                    isHoveredPast ? 'cursor-not-allowed' : 'cursor-pointer'
+                  }`}
                   aria-label={`Schedule with ${staff.displayName}`}
                 />
 

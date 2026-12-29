@@ -50,7 +50,7 @@ export function CalendarViewsSheet({
       <SheetContent
         side="left"
         hideCloseButton
-        className="w-full max-w-xs p-5 flex flex-col bg-surface border-r border-border shadow-xl space-y-6"
+        className="w-full max-w-xs p-5 flex flex-col bg-surface border-r border-border shadow-lg space-y-6"
       >
         <SheetTitle className="sr-only">Calendar Views Navigation</SheetTitle>
         <SheetDescription className="sr-only">
