@@ -40,6 +40,11 @@ export const acceptInvitationSchema = z
     lastName: z.string().trim().min(1).max(100).optional().openapi({ example: 'Jenkins' }),
     deviceName: z.string().max(100).optional().openapi({ example: 'Chrome on Linux' }),
     deviceType: z.enum(['desktop', 'mobile', 'tablet', 'unknown']).default('unknown'),
+    confirmSessionSwitch: z.boolean().optional().openapi({
+      example: true,
+      description:
+        'Must be true when an authenticated caller accepts an invitation addressed to a different user account (CHECKLIST-02 Task 2.2).',
+    }),
   })
   .openapi('AcceptInvitationDto');
 

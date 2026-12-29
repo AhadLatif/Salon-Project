@@ -564,13 +564,11 @@ export class AuthController {
    */
   acceptInvitation = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { token, password, firstName, lastName, deviceName, deviceType } = validateBody(
-        acceptInvitationSchema,
-        req.body,
-        'Invalid invitation acceptance data',
-      );
+      const { token, password, firstName, lastName, deviceName, deviceType, confirmSessionSwitch } =
+        validateBody(acceptInvitationSchema, req.body, 'Invalid invitation acceptance data');
 
       const authenticatedCaller = tryResolveAuthenticatedUser(req, this.deps.tokenService);
+      const browserRefreshToken: unknown = req.cookies?.[REFRESH_COOKIE_NAME];
 
       const result = await this.deps.acceptStaffInvitationUseCase.execute({
         token,
@@ -578,6 +576,9 @@ export class AuthController {
         firstName,
         lastName,
         authenticatedUserId: authenticatedCaller?.userId,
+        browserRefreshToken:
+          typeof browserRefreshToken === 'string' ? browserRefreshToken : undefined,
+        confirmSessionSwitch,
         deviceName,
         deviceType,
         userAgent: req.get('user-agent'),

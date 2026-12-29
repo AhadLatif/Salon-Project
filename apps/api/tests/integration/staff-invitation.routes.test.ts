@@ -76,6 +76,32 @@ describe('Staff Invitation Routes Integration Tests', () => {
     infoSpy.mockRestore();
   });
 
+  it('requires consent before replacing the shared browser session without a partner bearer', async () => {
+    const created = await createStaff({ displayName: 'Maya Lin', email: 'maya@example.com' });
+    expect(created.status).toBe(201);
+    const token = lastInvitationToken();
+
+    const browser = request.agent(app);
+    const login = await browser.post('/api/v1/auth/login').send({
+      email: 'alice.owner@example.com',
+      password: 'SecurePassword123!',
+    });
+    expect(login.status).toBe(200);
+
+    const payload = { token, password: 'MayaPassword123!' };
+    const beforeConsent = await browser.post('/api/v1/auth/invitations/accept').send(payload);
+    expect(beforeConsent.status).toBe(409);
+    expect(beforeConsent.body.error.code).toBe('ACTIVE_SESSION_CONFLICT');
+    expect(beforeConsent.headers['set-cookie']).toBeUndefined();
+
+    const accepted = await browser.post('/api/v1/auth/invitations/accept').send({
+      ...payload,
+      confirmSessionSwitch: true,
+    });
+    expect(accepted.status).toBe(200);
+    expect(accepted.body.data.user.email).toBe('maya@example.com');
+  });
+
   it('should create a schedule-only member without email, login or invitation', async () => {
     // Act
     const response = await createStaff({ displayName: 'Sam Schedule', email: null });

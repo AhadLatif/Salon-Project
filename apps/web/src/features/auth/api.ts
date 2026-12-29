@@ -32,6 +32,8 @@ export class AuthApiError extends ApiError {
   }
 }
 
+export class InvitationSessionConflictError extends AuthApiError {}
+
 function productMessage(status: number, serverMessage: string | null): string {
   if (serverMessage && (status === 400 || status === 401 || status === 403 || status === 404)) {
     return serverMessage;
@@ -211,6 +213,7 @@ export interface AcceptInvitationPayload {
   firstName?: string;
   lastName?: string;
   deviceName?: string;
+  confirmSessionSwitch?: boolean;
 }
 
 export interface AcceptInvitationResult {
@@ -239,8 +242,12 @@ export async function acceptInvitationRequest(
       lastName: payload.lastName,
       deviceName: payload.deviceName,
       deviceType: 'desktop',
+      confirmSessionSwitch: payload.confirmSessionSwitch,
     },
   });
+  if (res.error?.error?.code === 'ACTIVE_SESSION_CONFLICT') {
+    throw new InvitationSessionConflictError(409, res.error.error.message);
+  }
   const data = unwrap<{
     user: AuthUser;
     businessId: string;

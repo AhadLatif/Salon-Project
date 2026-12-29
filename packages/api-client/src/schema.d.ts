@@ -9318,6 +9318,11 @@ export interface components {
        * @enum {string}
        */
       deviceType: 'desktop' | 'mobile' | 'tablet' | 'unknown';
+      /**
+       * @description Must be true when an authenticated caller accepts an invitation addressed to a different user account (CHECKLIST-02 Task 2.2).
+       * @example true
+       */
+      confirmSessionSwitch?: boolean;
     };
     CreateBusinessDto: {
       name: string;

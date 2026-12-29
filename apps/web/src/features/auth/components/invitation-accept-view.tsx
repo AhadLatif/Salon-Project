@@ -7,8 +7,10 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
+  type AcceptInvitationPayload,
   AuthApiError,
   type InspectedInvitation,
+  InvitationSessionConflictError,
   inspectInvitationRequest,
 } from '@/features/auth/api';
 import { useSession } from '@/features/auth/session';
@@ -31,6 +33,7 @@ export function InvitationAcceptView({
   const [inspectError, setInspectError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [conflictAcknowledged, setConflictAcknowledged] = useState(false);
+  const [serverSessionConflict, setServerSessionConflict] = useState(false);
   const [isSigningOutConflict, setIsSigningOutConflict] = useState(false);
 
   useEffect(() => {
@@ -125,6 +128,21 @@ export function InvitationAcceptView({
       activeSessionUser.email.trim().toLowerCase() !== invitation.email.trim().toLowerCase(),
   );
 
+  async function acceptWithConfirmation(payload: AcceptInvitationPayload) {
+    try {
+      return await acceptInvitation({
+        ...payload,
+        confirmSessionSwitch: conflictAcknowledged || undefined,
+      });
+    } catch (error) {
+      if (error instanceof InvitationSessionConflictError) {
+        setConflictAcknowledged(false);
+        setServerSessionConflict(true);
+      }
+      throw error;
+    }
+  }
+
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-surface p-4 sm:p-6 lg:p-8">
       <div className="w-full max-w-lg space-y-6">
@@ -170,7 +188,7 @@ export function InvitationAcceptView({
         )}
 
         {/* Active Session Conflict Gate (Nov 5 Finding 2 / CHECKLIST-02) */}
-        {hasEmailConflict && activeSessionUser && !conflictAcknowledged ? (
+        {(hasEmailConflict || serverSessionConflict) && !conflictAcknowledged ? (
           <Card
             role="alert"
             className="p-6 sm:p-8 rounded-card border-border bg-surface space-y-5 shadow-sm"
@@ -182,8 +200,9 @@ export function InvitationAcceptView({
               <div className="space-y-1.5">
                 <h2 className="text-base font-bold text-primary">Active session conflict</h2>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  You are currently signed in as{' '}
-                  <span className="font-semibold text-primary">{activeSessionUser.email}</span>.
+                  {hasEmailConflict && activeSessionUser
+                    ? `You are currently signed in as ${activeSessionUser.email}.`
+                    : 'This browser is signed in to another account.'}{' '}
                   This invitation is for{' '}
                   <span className="font-semibold text-primary">{invitation.email}</span>. Accepting
                   this invitation will sign you out of your current workspace and switch this
@@ -244,7 +263,7 @@ export function InvitationAcceptView({
                 defaultFirstName={invitation.firstName}
                 defaultLastName={invitation.lastName}
                 onSubmitError={setSubmitError}
-                onAccept={acceptInvitation}
+                onAccept={acceptWithConfirmation}
                 onSuccess={() => {
                   toast.success(`Welcome to ${invitation.businessName}!`);
                   router.push('/partner/dashboard');
@@ -256,7 +275,7 @@ export function InvitationAcceptView({
                 token={token as string}
                 businessName={invitation.businessName}
                 onSubmitError={setSubmitError}
-                onAccept={acceptInvitation}
+                onAccept={acceptWithConfirmation}
                 onSuccess={() => {
                   toast.success(`Welcome to ${invitation.businessName}!`);
                   router.push('/partner/dashboard');
