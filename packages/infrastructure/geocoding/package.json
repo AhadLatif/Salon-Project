@@ -1,0 +1,30 @@
+{
+  "name": "@salon/geocoding",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@salon/typescript-config": "workspace:*",
+    "typescript": "^6.0.3",
+    "@types/node": "^20.0.0",
+    "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "@salon/shared": "workspace:*",
+    "zod": "^4.4.3"
+  }
+}

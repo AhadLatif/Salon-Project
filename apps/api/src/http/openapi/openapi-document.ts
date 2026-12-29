@@ -4,6 +4,7 @@ import { branchOpenApiRegistry } from '@salon/branch';
 import { businessOpenApiRegistry } from '@salon/business';
 import { customerOpenApiRegistry } from '@salon/customer';
 import { identityOpenApiRegistry } from '@salon/identity';
+import { marketplaceOpenApiRegistry } from '@salon/marketplace';
 import { paymentOpenApiRegistry } from '@salon/payment';
 import { rbacOpenApiRegistry } from '@salon/rbac';
 import { serviceOpenApiRegistry } from '@salon/service';
@@ -28,6 +29,7 @@ export function buildOpenApiDocument(): ReturnType<OpenApiGeneratorV31['generate
     ...customerOpenApiRegistry.definitions,
     ...appointmentOpenApiRegistry.definitions,
     ...paymentOpenApiRegistry.definitions,
+    ...marketplaceOpenApiRegistry.definitions,
   ]);
 
   return generator.generateDocument({

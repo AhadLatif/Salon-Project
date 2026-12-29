@@ -332,4 +332,118 @@ describe('AppointmentAvailabilityGuard', () => {
       }),
     );
   });
+
+  describe('M-12: Domain error codes & UUID scrubbing', () => {
+    async function captureConflict(guard: AppointmentAvailabilityGuard): Promise<ConflictError> {
+      try {
+        await guard.assertBookable({
+          businessId,
+          branchId,
+          bookingChannel: 'marketplace',
+          scheduledStartAt: new Date('2030-06-10T10:00:00.000Z'),
+          scheduledEndAt: new Date('2030-06-10T11:00:00.000Z'),
+          segments: [
+            {
+              serviceId,
+              staffMemberId,
+              startsAt: new Date('2030-06-10T10:00:00.000Z'),
+              endsAt: new Date('2030-06-10T11:00:00.000Z'),
+            },
+          ],
+        });
+      } catch (error) {
+        expect(error).toBeInstanceOf(ConflictError);
+        return error as ConflictError;
+      }
+      throw new Error('Expected ConflictError to be thrown');
+    }
+
+    function expectNoUuidLeakage(message: string) {
+      expect(message).not.toContain(businessId);
+      expect(message).not.toContain(branchId);
+      expect(message).not.toContain(staffMemberId);
+      expect(message).not.toContain(serviceId);
+    }
+
+    it('emits domain error codes and avoids leaking raw UUIDs across all rejection paths', async () => {
+      const unassignedErr = await captureConflict(
+        createGuard({
+          staffValidator: { isStaffMemberAssignedToBranch: vi.fn().mockResolvedValue(false) },
+        }),
+      );
+      expect(unassignedErr.code).toBe('STAFF_NOT_ASSIGNED_TO_BRANCH');
+      expectNoUuidLeakage(unassignedErr.message);
+
+      const unbookableErr = await captureConflict(
+        createGuard({
+          serviceValidator: { isServiceBookableAtBranch: vi.fn().mockResolvedValue(false) },
+        }),
+      );
+      expect(unbookableErr.code).toBe('SERVICE_NOT_OFFERED');
+      expectNoUuidLeakage(unbookableErr.message);
+
+      const closedErr = await captureConflict(
+        createGuard({
+          branchValidator: {
+            getBranchOpeningHoursForDay: vi.fn().mockResolvedValue({
+              dayOfWeek: 1,
+              isClosed: true,
+              opensAt: null,
+              closesAt: null,
+              timezone: 'UTC',
+            }),
+          },
+        }),
+      );
+      expect(closedErr.code).toBe('BRANCH_CLOSED');
+      expectNoUuidLeakage(closedErr.message);
+
+      const outsideHoursErr = await captureConflict(
+        createGuard({
+          branchValidator: {
+            getBranchOpeningHoursForDay: vi.fn().mockResolvedValue({
+              dayOfWeek: 1,
+              isClosed: false,
+              opensAt: '12:00:00',
+              closesAt: '18:00:00',
+              timezone: 'UTC',
+            }),
+          },
+        }),
+      );
+      expect(outsideHoursErr.code).toBe('OUTSIDE_WORKING_HOURS');
+      expectNoUuidLeakage(outsideHoursErr.message);
+
+      const offShiftErr = await captureConflict(
+        createGuard({
+          staffValidator: {
+            getStaffAvailabilitySchedule: vi.fn().mockResolvedValue([]),
+          },
+        }),
+      );
+      expect(offShiftErr.code).toBe('OUTSIDE_WORKING_HOURS');
+      expectNoUuidLeakage(offShiftErr.message);
+
+      const timeOffErr = await captureConflict(
+        createGuard({
+          staffValidator: {
+            getStaffAvailabilitySchedule: vi.fn().mockResolvedValue([
+              {
+                staffMemberId,
+                shifts: [{ startsAt: '08:00:00', endsAt: '18:00:00' }],
+                timeOff: [
+                  {
+                    startsAt: new Date('2030-06-10T09:30:00.000Z'),
+                    endsAt: new Date('2030-06-10T10:30:00.000Z'),
+                  },
+                ],
+              },
+            ]),
+          },
+        }),
+      );
+      expect(timeOffErr.code).toBe('STAFF_TIME_OFF');
+      expectNoUuidLeakage(timeOffErr.message);
+    });
+  });
 });

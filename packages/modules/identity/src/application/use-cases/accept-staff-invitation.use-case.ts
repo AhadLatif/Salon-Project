@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { ConflictError, UnauthorizedError, ValidationError } from '@salon/shared';
+import { isSessionActive } from '../../domain/entities/session.entity.js';
 import type { UserEntity } from '../../domain/entities/user.entity.js';
 import { SESSION_TTL_MS } from '../../domain/session-policy.js';
 import type { IInvitationMembershipActivator } from '../ports/invitation-membership-activator.port.js';
@@ -17,6 +18,8 @@ export interface AcceptStaffInvitationCommand {
   firstName?: string | undefined;
   lastName?: string | undefined;
   authenticatedUserId?: string | undefined;
+  browserRefreshToken?: string | undefined;
+  confirmSessionSwitch?: boolean | undefined;
   deviceName?: string | undefined;
   deviceType: 'desktop' | 'mobile' | 'tablet' | 'unknown';
   userAgent?: string | undefined;
@@ -64,6 +67,29 @@ export class AcceptStaffInvitationUseCase {
       throw new ValidationError('Invitation recipient account is no longer active.', {
         token: 'Recipient account unavailable.',
       });
+    }
+
+    if (!command.confirmSessionSwitch) {
+      const browserSession = command.browserRefreshToken
+        ? await this.sessionRepository.findByTokenHash(
+            this.tokenService.hashRefreshToken(command.browserRefreshToken),
+          )
+        : null;
+      // Cookie identifies a session that would be replaced. Recipient authentication
+      // still requires a matching bearer token or the account password.
+      const hasBrowserConflict =
+        browserSession &&
+        isSessionActive(browserSession.session) &&
+        browserSession.session.userId !== user?.id;
+      if (
+        hasBrowserConflict ||
+        (command.authenticatedUserId && command.authenticatedUserId !== user?.id)
+      ) {
+        throw new ConflictError(
+          `An active session for a different account is currently signed in. Confirm switching accounts or sign out before accepting the invitation for ${invitation.context.email}.`,
+          'ACTIVE_SESSION_CONFLICT',
+        );
+      }
     }
 
     let authProviderId: string | null = null;

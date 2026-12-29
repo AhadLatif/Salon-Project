@@ -1,30 +1,50 @@
-import { ConflictError, ValidationError } from '@salon/shared';
+import { ConflictError, ForbiddenError, ValidationError } from '@salon/shared';
 import type { BusinessCustomerEntity } from '../../domain/entities/customer.entity.js';
 import type { ICustomerRepository } from '../ports/customer-repository.port.js';
+import type { IVerifiedEmailOwner } from '../ports/verified-email-owner.port.js';
 
 export interface GetOrCreateCustomerInput {
   businessId: string;
-  userId?: string | null;
+  userId?: string | null | undefined;
   firstName: string;
-  lastName?: string | null;
-  email?: string | null;
-  phoneNumber?: string | null;
+  lastName?: string | null | undefined;
+  email?: string | null | undefined;
+  phoneNumber?: string | null | undefined;
+}
+
+/**
+ * Result of `GetOrCreateCustomerForUserUseCase.execute`.
+ *
+ * `created` is `true` ONLY when this call fell through and inserted a brand-new
+ * profile. Every other path (existing profile found, email-based claim, or the
+ * M-06 concurrent-insert re-read) returns `created: false`, because those rows
+ * were not minted by this request and must never be compensated away.
+ *
+ * The marketplace booking flow uses `created` to decide whether to run a
+ * compensating `deleteOrphan` when the subsequent atomic reservation fails.
+ */
+export interface GetOrCreateCustomerResult {
+  customer: BusinessCustomerEntity;
+  created: boolean;
 }
 
 /**
  * Dedicated use case for marketplace & booking engine onboarding.
  * Ensures a customer profile exists for the user in the target salon tenant.
  *
- * OWNERSHIP GUARD: A profile matched by email/phone is only returned to the
- * caller when it is already linked to that caller's userId, or when it is an
- * unlinked walk-in/guest profile that we atomically claim (CAS on user_id IS NULL).
- * We NEVER return another user's linked profile — that would leak CRM data
- * across B2C accounts.
+ * OWNERSHIP GUARD (DECISION-010 / The Fresha Model):
+ * 1. Verified email matching claims unlinked walk-in profiles via atomic CAS.
+ * 2. Unverified phone numbers NEVER auto-claim profiles or lock users out;
+ *    they fall through to create a new, isolated customer record.
+ * 3. We NEVER return another user's linked profile to prevent CRM data leaks.
  */
 export class GetOrCreateCustomerForUserUseCase {
-  constructor(private readonly customerRepository: ICustomerRepository) {}
+  constructor(
+    private readonly customerRepository: ICustomerRepository,
+    private readonly verifiedEmailOwner: IVerifiedEmailOwner,
+  ) {}
 
-  async execute(input: GetOrCreateCustomerInput): Promise<BusinessCustomerEntity> {
+  async execute(input: GetOrCreateCustomerInput): Promise<GetOrCreateCustomerResult> {
     const trimmedEmail = input.email ? input.email.trim().toLowerCase() : null;
     const trimmedPhone = input.phoneNumber ? input.phoneNumber.trim() : null;
 
@@ -41,105 +61,114 @@ export class GetOrCreateCustomerForUserUseCase {
         input.userId,
       );
       if (existingUserCustomer) {
-        return existingUserCustomer;
+        return { customer: existingUserCustomer, created: false };
       }
     }
 
-    // 2. Check if a profile exists by email
+    // 2. Check if a profile exists by verified email
     if (trimmedEmail) {
       const existingByEmail = await this.customerRepository.findByEmail(
         input.businessId,
         trimmedEmail,
       );
-
       if (existingByEmail) {
-        // If the profile is already linked to a DIFFERENT user, we must not
-        // return it — the caller would see another account's CRM data.
-        if (existingByEmail.userId && existingByEmail.userId !== input.userId) {
-          // Fall through to phone check / create instead of leaking the profile.
-          return this.findOrCreateByPhoneOrNew(input, trimmedPhone, trimmedEmail);
-        }
-
-        // Claim an anonymous walk-in profile for the authenticated user by
-        // linking the userId. CAS ensures we only win when user_id is STILL NULL.
-        if (input.userId && !existingByEmail.userId) {
-          const claimed = await this.customerRepository.claimForUser(
-            input.businessId,
-            existingByEmail.id,
-            input.userId,
-          );
-          if (claimed) {
-            return claimed;
-          }
-          // Another request claimed the profile concurrently — reload and verify
-          // ownership before falling through.
-          const reloaded = await this.customerRepository.findById(
-            input.businessId,
-            existingByEmail.id,
-          );
-          if (reloaded?.userId === input.userId) {
-            return reloaded;
-          }
-          throw new ConflictError('This customer profile is already linked to another account');
-        }
-
-        // No userId provided: return the unlinked walk-in profile as-is.
-        return existingByEmail;
+        const resolved = await this.resolveExistingEmailProfile(
+          input.businessId,
+          existingByEmail,
+          trimmedEmail,
+          input.userId,
+        );
+        return { customer: resolved, created: false };
       }
     }
 
-    return this.findOrCreateByPhoneOrNew(input, trimmedPhone, trimmedEmail);
-  }
-
-  private async findOrCreateByPhoneOrNew(
-    input: GetOrCreateCustomerInput,
-    trimmedPhone: string | null,
-    trimmedEmail: string | null,
-  ): Promise<BusinessCustomerEntity> {
-    // 3. Check if a profile exists by phone number
-    if (trimmedPhone) {
-      const existingByPhone = await this.customerRepository.findByPhoneOrEmail(input.businessId, {
+    // 3. Fall through: create a new customer record tied to this user.
+    // Unverified phone numbers never claim existing walk-in records.
+    try {
+      const customer = await this.customerRepository.create({
+        businessId: input.businessId,
+        userId: input.userId ?? null,
+        firstName: input.firstName.trim(),
+        lastName: input.lastName ? input.lastName.trim() : null,
+        email: trimmedEmail,
         phoneNumber: trimmedPhone,
       });
-
-      if (existingByPhone) {
-        // Same ownership guard: never return another user's linked profile.
-        if (existingByPhone.userId && existingByPhone.userId !== input.userId) {
-          throw new ConflictError('This customer profile is already linked to another account');
+      // Only this path mints a row this request owns — flagged for the caller so
+      // it can compensate (deleteOrphan) if the downstream reservation fails.
+      return { customer, created: true };
+    } catch (error) {
+      // M-06: two concurrent first-time bookings read `findByUserId` -> null and
+      // both `INSERT`, so the loser hits `uq_bus_customers_user`. A read-after-
+      // failed-write re-fetch returns the winner's row instead of a raw
+      // Postgres error surfacing as an HTTP 500. (A null userId can never
+      // collide on the tenant-scoped `(business_id, user_id)` unique index, so
+      // this guard only applies to authenticated users.)
+      if (typeof input.userId === 'string') {
+        const raced = await this.customerRepository.findByUserId(input.businessId, input.userId);
+        if (raced) {
+          // The winner minted this row, not us — do NOT compensate it away.
+          return { customer: raced, created: false };
         }
-
-        // Claim an unlinked walk-in profile matched by phone.
-        if (input.userId && !existingByPhone.userId) {
-          const claimed = await this.customerRepository.claimForUser(
-            input.businessId,
-            existingByPhone.id,
-            input.userId,
-          );
-          if (claimed) {
-            return claimed;
-          }
-          const reloaded = await this.customerRepository.findById(
-            input.businessId,
-            existingByPhone.id,
-          );
-          if (reloaded?.userId === input.userId) {
-            return reloaded;
-          }
-          throw new ConflictError('This customer profile is already linked to another account');
-        }
-
-        return existingByPhone;
       }
+      throw error;
+    }
+  }
+
+  /**
+   * Resolves an existing profile matched by verified email.
+   */
+  private async resolveExistingEmailProfile(
+    businessId: string,
+    existing: BusinessCustomerEntity,
+    email: string,
+    userId?: string | null,
+  ): Promise<BusinessCustomerEntity> {
+    // Another user already owns this customer profile in this salon
+    if (existing.userId && existing.userId !== userId) {
+      throw new ConflictError('This customer profile is already linked to another account');
     }
 
-    // 4. Create new customer record
-    return this.customerRepository.create({
-      businessId: input.businessId,
-      userId: input.userId ?? null,
-      firstName: input.firstName.trim(),
-      lastName: input.lastName ? input.lastName.trim() : null,
-      email: trimmedEmail,
-      phoneNumber: trimmedPhone,
-    });
+    // Already linked to this user, or guest caller requesting unlinked walk-in
+    if (!userId || existing.userId === userId) {
+      return existing;
+    }
+
+    if (!(await this.verifiedEmailOwner.ownsVerifiedEmail(userId, email))) {
+      throw new ForbiddenError('Verify your account email before continuing with this booking.', {
+        email: 'Email verification required',
+      });
+    }
+
+    // Unlinked walk-in profile: atomically claim for the verified owner (CAS).
+    const claimed = await this.customerRepository.claimForUser(businessId, existing.id, userId);
+    if (claimed) {
+      return claimed;
+    }
+
+    // CAS failed due to concurrent claim: reload and check if this user won
+    const reloaded = await this.customerRepository.findById(businessId, existing.id);
+    if (reloaded?.userId === userId) {
+      return reloaded;
+    }
+
+    throw new ConflictError('This customer profile is already linked to another account');
+  }
+
+  /**
+   * Compensating delete for the M-01 residual race: when a marketplace booking
+   * provisions a customer via `execute` (with `created: true`) and the atomic
+   * appointment reservation then fails, this removes the now-orphaned row so a
+   * failed booking leaves zero CRM mutation.
+   *
+   * SAFETY: only ever call this for a row this request just created (`created:
+   * true`). Never for a found/claimed/raced profile. The underlying delete is
+   * tenant-scoped and FK-protected — if a concurrent booking already claimed the
+   * customer, the `ON DELETE RESTRICT` foreign key blocks the delete and the row
+   * is preserved (returns `false`), so this can never corrupt a real booking.
+   *
+   * @returns `true` if an orphan row was deleted, `false` if nothing was removed.
+   */
+  async deleteProvisionedOrphan(businessId: string, customerId: string): Promise<boolean> {
+    return this.customerRepository.deleteOrphan(businessId, customerId);
   }
 }

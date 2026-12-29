@@ -1,6 +1,7 @@
 'use client';
 
 import { useSession } from '@/features/auth/session';
+import { PAKISTAN_BRANCH_DEFAULTS } from '@/features/branches/location-defaults';
 import { StepBusinessCategories } from './components/step-business-categories';
 import { StepBusinessName } from './components/step-business-name';
 import { StepLaunchSummary } from './components/step-launch-summary';
@@ -67,9 +68,7 @@ export function OnboardingWizard() {
       city: '',
       state: null,
       postalCode: null,
-      countryCode: 'US',
-      timezone: 'America/New_York',
-      currency: 'USD',
+      ...PAKISTAN_BRANCH_DEFAULTS,
       phoneNumber: '+15551234567',
       email: effectiveEmail,
       openingHours: DEFAULT_OPENING_HOURS,

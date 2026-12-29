@@ -56,6 +56,7 @@ describe('GetAvailabilityUseCase Integration Unit Tests', () => {
       deleteAllocations: vi.fn(),
       completeForPayment: vi.fn(),
       findOccupiedAllocations: vi.fn().mockResolvedValue([]),
+      hasActiveUpcomingByBranch: vi.fn().mockResolvedValue(false),
     };
 
     branchValidator = {
@@ -127,6 +128,43 @@ describe('GetAvailabilityUseCase Integration Unit Tests', () => {
     });
 
     expect(slots).toEqual([]);
+  });
+
+  it('fits the complete ordered treatment only with a specialist eligible for every service', async () => {
+    const request = {
+      businessId: 'biz-1',
+      branchId: 'branch-1',
+      serviceId: 'cut',
+      date: '2030-01-02',
+      additionalServiceIds: ['color'],
+      publicBooking: true,
+    };
+    vi.mocked(serviceValidator.getServiceDetails).mockImplementation(async (_businessId, id) =>
+      id === 'cut'
+        ? { ...mockService, id, bufferBeforeMinutes: 15, bufferAfterMinutes: 30 }
+        : {
+            ...mockService,
+            id,
+            defaultDurationMinutes: 90,
+            bufferBeforeMinutes: 30,
+            bufferAfterMinutes: 15,
+          },
+    );
+    vi.mocked(staffValidator.getStaffAvailabilitySchedule).mockImplementation(
+      async (_businessId, criteria) =>
+        criteria.serviceId === 'cut'
+          ? [mockStaffCandidate, { ...mockStaffCandidate, staffMemberId: 'cut-only' }]
+          : [{ ...mockStaffCandidate, overrideDurationMinutes: 120 }],
+    );
+
+    const slots = await useCase.execute(request);
+    expect(slots[0]).toEqual({
+      staffMemberId: 'staff-1',
+      startsAt: new Date('2030-01-02T09:15:00.000Z'),
+      endsAt: new Date('2030-01-02T12:15:00.000Z'),
+    });
+    expect(new Set(slots.map(({ staffMemberId }) => staffMemberId))).toEqual(new Set(['staff-1']));
+    expect(slots.at(-1)?.endsAt).toEqual(new Date('2030-01-02T16:45:00.000Z'));
   });
 
   it('computes available slots and filters out occupied appointment allocations', async () => {

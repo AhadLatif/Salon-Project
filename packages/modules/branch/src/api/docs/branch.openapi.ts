@@ -1,5 +1,11 @@
 import { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import { z } from '@salon/validation';
+import {
+  addressSuggestionSchema,
+  addressSuggestionsQuery,
+  branchLocationAddressSchema,
+  branchLocationLookupBody,
+} from '../dtos/address-suggestions.schema.js';
 import { createBranchSchema, openingHourSchema } from '../dtos/create-branch.schema.js';
 import { updateBranchSchema } from '../dtos/update-branch.schema.js';
 import { updateBranchHoursSchema } from '../dtos/update-branch-hours.schema.js';
@@ -49,11 +55,76 @@ const branchResponseSchema = z
     latitude: z.string().nullable(),
     longitude: z.string().nullable(),
     status: z.enum(['active', 'inactive', 'archived']),
+    isPublished: z.boolean().openapi({ example: false }),
     openingHours: z.array(openingHourSchema),
     createdAt: z.date(),
     updatedAt: z.date(),
   })
   .openapi('Branch');
+
+for (const scope of ['/api/v1/businesses/{businessId}/branches', '/api/v1/onboarding/location']) {
+  const businessParams = scope.includes('{businessId}')
+    ? { params: z.object({ businessId: z.uuid() }) }
+    : {};
+  branchOpenApiRegistry.registerPath({
+    method: 'get',
+    path: `${scope}/address-suggestions`,
+    summary: 'Suggest addresses for branch creation or editing',
+    tags: ['Branch'],
+    security: [{ bearerAuth: [] }],
+    request: { ...businessParams, query: addressSuggestionsQuery },
+    responses: {
+      200: {
+        description: 'Matching addresses',
+        content: {
+          'application/json': {
+            schema: successEnvelopeSchema(
+              z.object({ suggestions: z.array(addressSuggestionSchema) }),
+            ).extend({ error: z.null() }),
+          },
+        },
+      },
+      400: { description: 'Invalid search parameters' },
+      401: { description: 'Authentication required' },
+      ...('params' in businessParams
+        ? { 403: { description: 'Branch create or update permission required' } }
+        : {}),
+      429: { description: 'Address lookup rate limit reached' },
+      503: { description: 'Address lookup unavailable' },
+    },
+  });
+
+  branchOpenApiRegistry.registerPath({
+    method: 'post',
+    path: `${scope}/address-from-location`,
+    summary: 'Find a street address near a branch location',
+    tags: ['Branch'],
+    security: [{ bearerAuth: [] }],
+    request: {
+      ...businessParams,
+      body: { content: { 'application/json': { schema: branchLocationLookupBody } } },
+    },
+    responses: {
+      200: {
+        description: 'Suggested address or no nearby street match',
+        content: {
+          'application/json': {
+            schema: successEnvelopeSchema(
+              z.object({ address: branchLocationAddressSchema.nullable() }),
+            ).extend({ error: z.null() }),
+          },
+        },
+      },
+      400: { description: 'Invalid location' },
+      401: { description: 'Authentication required' },
+      ...('params' in businessParams
+        ? { 403: { description: 'Branch create or update permission required' } }
+        : {}),
+      429: { description: 'Address lookup rate limit reached' },
+      503: { description: 'Address lookup unavailable' },
+    },
+  });
+}
 
 // GET /api/v1/businesses/{id}/branches
 branchOpenApiRegistry.registerPath({
@@ -264,6 +335,10 @@ branchOpenApiRegistry.registerPath({
     },
     404: {
       description: 'Not Found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    409: {
+      description: 'Conflict — branch has active or upcoming appointments',
       content: { 'application/json': { schema: failureEnvelopeSchema } },
     },
   },

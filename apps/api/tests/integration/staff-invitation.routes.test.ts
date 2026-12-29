@@ -76,6 +76,32 @@ describe('Staff Invitation Routes Integration Tests', () => {
     infoSpy.mockRestore();
   });
 
+  it('requires consent before replacing the shared browser session without a partner bearer', async () => {
+    const created = await createStaff({ displayName: 'Maya Lin', email: 'maya@example.com' });
+    expect(created.status).toBe(201);
+    const token = lastInvitationToken();
+
+    const browser = request.agent(app);
+    const login = await browser.post('/api/v1/auth/login').send({
+      email: 'alice.owner@example.com',
+      password: 'SecurePassword123!',
+    });
+    expect(login.status).toBe(200);
+
+    const payload = { token, password: 'MayaPassword123!' };
+    const beforeConsent = await browser.post('/api/v1/auth/invitations/accept').send(payload);
+    expect(beforeConsent.status).toBe(409);
+    expect(beforeConsent.body.error.code).toBe('ACTIVE_SESSION_CONFLICT');
+    expect(beforeConsent.headers['set-cookie']).toBeUndefined();
+
+    const accepted = await browser.post('/api/v1/auth/invitations/accept').send({
+      ...payload,
+      confirmSessionSwitch: true,
+    });
+    expect(accepted.status).toBe(200);
+    expect(accepted.body.data.user.email).toBe('maya@example.com');
+  });
+
   it('should create a schedule-only member without email, login or invitation', async () => {
     // Act
     const response = await createStaff({ displayName: 'Sam Schedule', email: null });
@@ -477,8 +503,8 @@ describe('Staff Invitation Routes Integration Tests', () => {
       (s: { email: string | null }) => s.email === 'alice.owner@example.com',
     );
     expect(refreshedOwnerStaff).toBeDefined();
-    expect(refreshedOwnerStaff.branchIds).toContain(branchId);
-    expect(refreshedOwnerStaff.serviceIds).toContain(serviceId);
+    expect(refreshedOwnerStaff.branchIds).toEqual([]);
+    expect(refreshedOwnerStaff.serviceIds).toEqual([]);
 
     // 5. Qalb (Basic role) can book a walk-in appointment on their own schedule
     const bookByQalbRes = await request(app)
@@ -500,7 +526,21 @@ describe('Staff Invitation Routes Integration Tests', () => {
     expect(bookByQalbRes.status).toBe(201);
     expect(bookByQalbRes.body.data.appointment.segments[0].staffMemberId).toBe(invitedStaffId);
 
-    // 6. Owner can also be booked for the service using their auto-provisioned staff profile
+    // 6. The owner's profile becomes bookable after explicit branch and service setup.
+    const assignOwnerBranch = await request(app)
+      .post(`/api/v1/businesses/${businessId}/staff/${ownerStaff.id}/branches`)
+      .set(auth(ownerToken))
+      .set('x-business-id', businessId)
+      .send({ branchId, isPrimary: true });
+    expect(assignOwnerBranch.status).toBe(201);
+
+    const assignOwnerService = await request(app)
+      .post(`/api/v1/businesses/${businessId}/staff/${ownerStaff.id}/services`)
+      .set(auth(ownerToken))
+      .set('x-business-id', businessId)
+      .send({ serviceId, isBookable: true });
+    expect(assignOwnerService.status).toBe(201);
+
     const bookForOwnerRes = await request(app)
       .post(`/api/v1/businesses/${businessId}/appointments`)
       .set(auth(ownerToken))

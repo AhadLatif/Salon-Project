@@ -17,6 +17,7 @@ interface BranchDeleteDialogProps {
   onOpenChange: (open: boolean) => void;
   onConfirmDelete: () => void;
   isDeleting: boolean;
+  errorMessage?: string | null;
 }
 
 export function BranchDeleteDialog({
@@ -25,6 +26,7 @@ export function BranchDeleteDialog({
   onOpenChange,
   onConfirmDelete,
   isDeleting,
+  errorMessage,
 }: BranchDeleteDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -49,6 +51,14 @@ export function BranchDeleteDialog({
             </div>
           </div>
         </DialogHeader>
+        {errorMessage && (
+          <div
+            role="alert"
+            className="rounded-input border border-danger/30 bg-danger-subtle px-3.5 py-2.5 text-xs font-medium text-danger"
+          >
+            {errorMessage}
+          </div>
+        )}
         <DialogFooter className="gap-2.5 pt-2">
           <Button
             type="button"

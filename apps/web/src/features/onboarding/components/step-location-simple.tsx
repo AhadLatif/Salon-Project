@@ -2,7 +2,20 @@
 
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@salon/ui';
 import { ArrowLeft, ArrowRight, Globe } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { useSession } from '@/features/auth/session';
+import type { AddressSuggestion, BranchLocationAddress } from '@/features/branches/api';
+import { AddressSuggestionInput } from '@/features/branches/components/branch-address-input';
+import { BranchDeviceLocation } from '@/features/branches/components/branch-device-location';
+import { branchAddressKey } from '@/features/branches/components/branch-editor-schema';
+import {
+  BranchPinPicker,
+  type BranchPoint,
+} from '@/features/branches/components/branch-pin-picker';
+import { BranchTimezoneInput } from '@/features/branches/components/branch-timezone-input';
+import { PAKISTAN_BRANCH_DEFAULTS } from '@/features/branches/location-defaults';
+import { useAddressSuggestions } from '@/features/branches/use-branch-address-suggestions';
+import { findOnboardingAddress, suggestOnboardingAddresses } from '../api';
 import { DEFAULT_OPENING_HOURS, type OnboardingBranchData } from '../types';
 
 interface StepLocationSimpleProps {
@@ -14,6 +27,7 @@ interface StepLocationSimpleProps {
 }
 
 const COUNTRY_OPTIONS = [
+  { code: 'PK', label: 'Pakistan (PK)' },
   { code: 'US', label: 'United States (US)' },
   { code: 'GB', label: 'United Kingdom (GB)' },
   { code: 'CA', label: 'Canada (CA)' },
@@ -21,32 +35,16 @@ const COUNTRY_OPTIONS = [
   { code: 'AE', label: 'United Arab Emirates (AE)' },
   { code: 'DE', label: 'Germany (DE)' },
   { code: 'FR', label: 'France (FR)' },
-  { code: 'PK', label: 'Pakistan (PK)' },
 ] as const;
 
 const CURRENCY_OPTIONS = [
+  { code: 'PKR', label: 'PKR — Pakistani Rupee' },
   { code: 'USD', label: 'USD — US Dollar ($)' },
   { code: 'GBP', label: 'GBP — British Pound (£)' },
   { code: 'EUR', label: 'EUR — Euro (€)' },
   { code: 'CAD', label: 'CAD — Canadian Dollar ($)' },
   { code: 'AUD', label: 'AUD — Australian Dollar ($)' },
   { code: 'AED', label: 'AED — UAE Dirham' },
-  { code: 'PKR', label: 'PKR — Pakistani Rupee' },
-] as const;
-
-const PRESET_TIMEZONES = [
-  'America/New_York',
-  'America/Chicago',
-  'America/Denver',
-  'America/Los_Angeles',
-  'America/Toronto',
-  'Europe/London',
-  'Europe/Paris',
-  'Europe/Berlin',
-  'Asia/Dubai',
-  'Asia/Karachi',
-  'Australia/Sydney',
-  'UTC',
 ] as const;
 
 export function StepLocationSimple({
@@ -63,16 +61,63 @@ export function StepLocationSimple({
   const [city, setCity] = useState(initialData.city || '');
   const [state, setState] = useState(initialData.state || '');
   const [postalCode, setPostalCode] = useState(initialData.postalCode || '');
-  const [countryCode, setCountryCode] = useState(initialData.countryCode || 'US');
-  const [timezone, setTimezone] = useState(initialData.timezone || 'America/New_York');
-  const [currency, setCurrency] = useState(initialData.currency || 'USD');
+  const [countryCode, setCountryCode] = useState(
+    initialData.countryCode || PAKISTAN_BRANCH_DEFAULTS.countryCode,
+  );
+  const [timezone, setTimezone] = useState(
+    initialData.timezone || PAKISTAN_BRANCH_DEFAULTS.timezone,
+  );
+  const [currency, setCurrency] = useState(
+    initialData.currency || PAKISTAN_BRANCH_DEFAULTS.currency,
+  );
   const [error, setError] = useState<string | null>(null);
 
-  const timezoneOptions = useMemo(() => {
-    const set = new Set<string>(PRESET_TIMEZONES);
-    if (timezone) set.add(timezone);
-    return Array.from(set);
-  }, [timezone]);
+  const { user } = useSession();
+  const [candidate, setCandidate] = useState<{ point: BranchPoint; addressKey?: string } | null>(
+    null,
+  );
+  const [confirmedPin, setConfirmedPin] = useState(initialData.confirmedPin ?? null);
+  const addressKey = branchAddressKey(addressLine1, city, countryCode);
+  const savedPoint = confirmedPin?.addressKey === addressKey ? confirmedPin.point : null;
+  const initialPoint =
+    candidate && (!candidate.addressKey || candidate.addressKey === addressKey)
+      ? candidate.point
+      : savedPoint;
+  const search = useAddressSuggestions({
+    street: addressLine1,
+    city: city.trim(),
+    countryCode,
+    enabled: Boolean(user),
+    identity: `onboarding:${user?.id}`,
+    lookup: (term, signal) => suggestOnboardingAddresses(term, countryCode, city.trim(), signal),
+  });
+
+  function selectAddress(result: AddressSuggestion, selectedCity: string) {
+    setAddressLine1(result.addressLine1);
+    setCity(selectedCity);
+    if (result.state) setState(result.state);
+    if (result.postalCode) setPostalCode(result.postalCode);
+    setConfirmedPin(null);
+    setCandidate(
+      result.point
+        ? {
+            point: result.point,
+            addressKey: branchAddressKey(result.addressLine1, selectedCity, countryCode),
+          }
+        : null,
+    );
+  }
+
+  function useDeviceLocation(point: BranchPoint, address: BranchLocationAddress | null) {
+    setCandidate({ point });
+    setConfirmedPin(null);
+    if (!address) return;
+    setAddressLine1(address.addressLine1);
+    setCity(address.city);
+    setCountryCode(address.countryCode);
+    if (address.state) setState(address.state);
+    if (address.postalCode) setPostalCode(address.postalCode);
+  }
 
   function handleSubmit(e?: React.FormEvent) {
     if (e) e.preventDefault();
@@ -99,6 +144,13 @@ export function StepLocationSimple({
       return;
     }
 
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: cleanTz });
+    } catch {
+      setError('Choose a valid time zone, such as Asia/Karachi.');
+      return;
+    }
+
     onNext({
       ...initialData,
       name: branchName.trim() || `${defaultSalonName || 'Salon'} (Main)`,
@@ -109,6 +161,7 @@ export function StepLocationSimple({
       postalCode: postalCode.trim() || null,
       countryCode: cleanCountry,
       timezone: cleanTz,
+      confirmedPin: savedPoint ? confirmedPin : null,
       currency: cleanCurrency,
       openingHours: initialData.openingHours?.length
         ? initialData.openingHours
@@ -140,7 +193,7 @@ export function StepLocationSimple({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-5 max-w-xl" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-5 max-w-3xl" noValidate>
         {/* Branch / Location Name */}
         <div className="space-y-1.5">
           <label htmlFor="manual-branch-name" className="block text-xs font-bold text-primary">
@@ -151,32 +204,41 @@ export function StepLocationSimple({
             type="text"
             value={branchName}
             onChange={(e) => setBranchName(e.target.value)}
-            placeholder="e.g. Soho Flagship"
+            placeholder="e.g. Gulberg branch"
             className="w-full h-11 px-3.5 rounded-input border border-border bg-surface text-sm text-primary placeholder:text-muted-foreground shadow-sm transition-[border-color,box-shadow] duration-150 ease-out"
           />
         </div>
 
-        {/* Street Address (Required) */}
-        <div className="space-y-1.5">
-          <label htmlFor="manual-address1" className="block text-xs font-bold text-primary">
-            Street address{' '}
-            <span className="text-danger" aria-hidden="true">
-              *
-            </span>
-            <span className="sr-only">(required)</span>
-          </label>
-          <input
-            id="manual-address1"
-            type="text"
-            required
-            aria-required="true"
-            aria-invalid={Boolean(error && !addressLine1.trim())}
-            value={addressLine1}
-            onChange={(e) => setAddressLine1(e.target.value)}
-            placeholder="Enter your street address"
-            className="w-full h-11 px-3.5 rounded-input border border-border bg-surface text-sm text-primary placeholder:text-muted-foreground shadow-sm transition-[border-color,box-shadow] duration-150 ease-out"
+        <AddressSuggestionInput
+          enabled={Boolean(user)}
+          field={{
+            value: addressLine1,
+            onChange: (event) => setAddressLine1(event.target.value),
+            onBlur: () => {},
+          }}
+          fieldState={{ invalid: Boolean(error && !addressLine1.trim()) }}
+          city={city}
+          search={search}
+          onSelect={selectAddress}
+        />
+        {user && (
+          <BranchDeviceLocation lookupAddress={findOnboardingAddress} onUse={useDeviceLocation} />
+        )}
+        {initialPoint && (
+          <BranchPinPicker
+            key={JSON.stringify(initialPoint)}
+            address={[addressLine1, city].filter(Boolean).join(', ')}
+            initialPoint={initialPoint}
+            confirmedPoint={savedPoint}
+            canConfirm={Boolean(addressLine1.trim() && city.trim() && countryCode)}
+            onConfirm={(point) => {
+              setConfirmedPin({ addressKey, point });
+              if (candidate) setCandidate({ ...candidate, addressKey });
+            }}
+            showOnSelection={Boolean(candidate)}
+            enabled
           />
-        </div>
+        )}
 
         {/* Apt / Suite (Optional) */}
         <div className="space-y-1.5">
@@ -279,21 +341,7 @@ export function StepLocationSimple({
               <label htmlFor="manual-timezone" className="block text-xs font-bold text-primary">
                 Branch timezone <span className="text-danger">*</span>
               </label>
-              <Select value={timezone} onValueChange={setTimezone}>
-                <SelectTrigger
-                  id="manual-timezone"
-                  className="h-11 rounded-input text-xs font-medium"
-                >
-                  <SelectValue placeholder="Select timezone" />
-                </SelectTrigger>
-                <SelectContent>
-                  {timezoneOptions.map((tz) => (
-                    <SelectItem key={tz} value={tz}>
-                      {tz}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <BranchTimezoneInput id="manual-timezone" value={timezone} onChange={setTimezone} />
             </div>
 
             <div className="space-y-1.5">

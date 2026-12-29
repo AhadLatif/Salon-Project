@@ -1,5 +1,9 @@
 import { createAppointmentModule } from '@salon/appointment';
-import { createBranchModule, type IBranchQueryService } from '@salon/branch';
+import {
+  createBranchModule,
+  type IBranchAppointmentGuardPort,
+  type IBranchQueryService,
+} from '@salon/branch';
 import {
   createBusinessModule,
   type IBusinessStaffOnboardingService,
@@ -8,7 +12,9 @@ import {
 import { config } from '@salon/config';
 import { createCustomerModule } from '@salon/customer';
 import { db } from '@salon/database';
+import { GeoapifyAdapter } from '@salon/geocoding';
 import { createIdentityModule, type IInvitationMembershipActivator } from '@salon/identity';
+import { createMarketplaceModule } from '@salon/marketplace';
 import { createPaymentModule } from '@salon/payment';
 import {
   createRbacModule,
@@ -19,6 +25,13 @@ import { createServiceModule } from '@salon/service';
 import { createStaffModule, type IStaffQueryService } from '@salon/staff';
 import type { Express, RequestHandler } from 'express';
 import { Router } from 'express';
+import { addressSuggestionsRateLimiter } from '../middlewares/address-suggestions-rate-limiter.js';
+import {
+  marketplaceBookingRateLimiter,
+  marketplacePlaceIpRateLimiter,
+  marketplaceRateLimiter,
+} from '../middlewares/marketplace-rate-limiter.js';
+import { createOptionalAuthMiddleware } from '../middlewares/optional-auth.middleware.js';
 import { registerHealthRoutes } from './health.route.js';
 
 /**
@@ -46,6 +59,7 @@ import { registerHealthRoutes } from './health.route.js';
  */
 export function initializeModules(app: Express): void {
   registerHealthRoutes(app);
+  const geocoding = new GeoapifyAdapter(config.geocoding.apiKey);
 
   // Forwarding adapter: allows Identity's AcceptStaffInvitationUseCase to activate
   // 'invited' workspace memberships in Business without Identity importing Business.
@@ -126,12 +140,26 @@ export function initializeModules(app: Express): void {
   rbacRequirePermission = rbacModule.requirePermission;
 
   // 4. Initialize Branch Module (Branch Lifecycle & Opening Hours)
+  let hasActiveUpcomingAppointmentsFn:
+    | ((businessId: string, branchId: string) => Promise<boolean>)
+    | undefined;
+  const branchAppointmentGuard: IBranchAppointmentGuardPort = {
+    hasActiveUpcomingAppointments: async (businessId, branchId) =>
+      (await hasActiveUpcomingAppointmentsFn?.(businessId, branchId)) ?? false,
+  };
+
   const branchModule = createBranchModule({
+    addressLookup: geocoding,
+    authorizeAddressLookup: rbacModule.requirePermission({
+      anyOf: ['branch.create', 'branch.update'],
+    }),
+    addressLookupLimiter: addressSuggestionsRateLimiter,
     database: db,
     authMiddleware: identityModule.authMiddleware,
     tenantMiddleware: businessModule.tenantMiddleware,
     requirePermission: rbacModule.requirePermission,
     branchAccessFilter: rbacModule.branchAccessService,
+    appointmentGuard: branchAppointmentGuard,
   });
   //Binding Moment : // We assign the real service to the variable we declared above.
   branchQueryService = branchModule.branchQueryService;
@@ -171,6 +199,12 @@ export function initializeModules(app: Express): void {
     requirePermission: rbacModule.requirePermission,
     businessValidator: businessModule.businessQueryService,
     staffValidator: staffModule.staffQueryService,
+    verifiedEmailOwner: {
+      async ownsVerifiedEmail(userId, email) {
+        const user = await identityModule.userRepository.findById(userId);
+        return Boolean(user?.emailVerifiedAt && user.primaryEmail.trim().toLowerCase() === email);
+      },
+    },
   });
 
   // 8. Initialize Appointment Module (Booking Engine & Allocations)
@@ -185,7 +219,10 @@ export function initializeModules(app: Express): void {
     customerValidator: customerModule.customerQueryService,
     serviceValidator: serviceModule.serviceQueryService,
     staffValidator: staffModule.staffQueryService,
+    customerProvisioner: customerModule.useCases.getOrCreateCustomerForUserUseCase,
   });
+  hasActiveUpcomingAppointmentsFn = (businessId, branchId) =>
+    appointmentModule.branchAppointmentGuard.hasActiveUpcomingAppointments(businessId, branchId);
 
   // 9. Initialize Payment Module (Cash MVP)
   // Cross-module appointment data flows through appointmentModule.paymentService,
@@ -201,6 +238,25 @@ export function initializeModules(app: Express): void {
     businessMemberValidator: businessModule.businessQueryService,
   });
 
+  const optionalAuthMiddleware = createOptionalAuthMiddleware(identityModule.tokenService);
+
+  // 10. Initialize Appointment Booking Adapter (public availability + booking).
+  const appointmentBookingService = appointmentModule.appointmentBookingService;
+
+  // M7: public availability + booking (CONVERSION / BOOKING CHANNELS).
+  const marketPlaceModule = createMarketplaceModule({
+    authMiddleware: identityModule.authMiddleware,
+    optionalAuth: optionalAuthMiddleware,
+    appointmentBookingPort: appointmentBookingService,
+    database: db,
+    discoveryRateLimiter: marketplaceRateLimiter,
+    bookingRateLimiter: marketplaceBookingRateLimiter,
+    places: {
+      lookup: geocoding,
+      rateLimiter: marketplacePlaceIpRateLimiter,
+    },
+  });
+
   // 9. Mount Module Routers onto API Pipeline (/api/v1)
   const v1Router = Router();
 
@@ -210,6 +266,7 @@ export function initializeModules(app: Express): void {
   v1Router.use('/businesses', businessModule.businessRouter);
   v1Router.use('/businesses', rbacModule.rbacRouter);
   v1Router.use('/businesses/:businessId/branches', branchModule.branchRouter);
+  v1Router.use('/onboarding/location', branchModule.onboardingLocationRouter);
   v1Router.use('/businesses/:businessId/staff', staffModule.staffRouter);
   v1Router.use('/businesses/:businessId', serviceModule.serviceRouter);
   v1Router.use('/businesses/:businessId/customers', customerModule.customerRouter);
@@ -222,6 +279,7 @@ export function initializeModules(app: Express): void {
     paymentModule.appointmentPaymentRouter,
   );
   v1Router.use('/favorites', customerModule.favoriteRouter);
+  v1Router.use('/marketplace', marketPlaceModule.marketplaceRouter);
 
   app.use('/api/v1', v1Router);
 }

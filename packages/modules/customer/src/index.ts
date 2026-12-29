@@ -5,6 +5,7 @@ import { CustomerFavoriteController } from './api/controllers/customer-favorite.
 import { CustomerTagController } from './api/controllers/customer-tag.controller.js';
 import type { IBusinessValidator } from './application/ports/business-validator.port.js';
 import type { IStaffValidator } from './application/ports/staff-validator.port.js';
+import type { IVerifiedEmailOwner } from './application/ports/verified-email-owner.port.js';
 import {
   CustomerQueryService,
   type ICustomerQueryService,
@@ -37,6 +38,7 @@ export * from './api/dtos/index.js';
 export * from './application/ports/business-validator.port.js';
 export * from './application/ports/customer-repository.port.js';
 export * from './application/ports/staff-validator.port.js';
+export * from './application/ports/verified-email-owner.port.js';
 export * from './application/services/customer-query.service.js';
 export * from './application/use-cases/index.js';
 export * from './domain/entities/index.js';
@@ -52,6 +54,7 @@ export interface CustomerModuleDependencies {
   requirePermission: (permissionCode: string) => RequestHandler;
   businessValidator: IBusinessValidator;
   staffValidator: IStaffValidator;
+  verifiedEmailOwner: IVerifiedEmailOwner;
 }
 
 export interface CustomerModule {
@@ -98,6 +101,7 @@ export function createCustomerModule(deps: CustomerModuleDependencies): Customer
   const archiveCustomerUseCase = new ArchiveCustomerUseCase(customerRepository);
   const getOrCreateCustomerForUserUseCase = new GetOrCreateCustomerForUserUseCase(
     customerRepository,
+    deps.verifiedEmailOwner,
   );
 
   const addCustomerNoteUseCase = new AddCustomerNoteUseCase(

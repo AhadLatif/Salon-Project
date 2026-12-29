@@ -39,7 +39,13 @@ export class JwtService implements ITokenService {
   verifyToken(token: string): TokenPayload {
     try {
       return jwt.verify(token, this.secret) as TokenPayload;
-    } catch (_error) {
+    } catch (error) {
+      if (
+        error instanceof jwt.TokenExpiredError ||
+        (error instanceof Error && error.name === 'TokenExpiredError')
+      ) {
+        throw new UnauthorizedError('Authentication token expired', 'TOKEN_EXPIRED');
+      }
       throw new UnauthorizedError('Invalid or expired authentication token');
     }
   }

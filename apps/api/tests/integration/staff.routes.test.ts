@@ -407,7 +407,7 @@ describe('Staff Routes Integration Tests', () => {
         status: 'active',
       });
 
-      // 4. Elena can update Bob's bio (permitted under staff.update)
+      // 4. Elena can update Bob's bio with staff.update when the payload omits the role.
       const updateBioRes = await request(app)
         .patch(`/api/v1/businesses/${businessId}/staff/${bobStaffId}`)
         .set('Authorization', `Bearer ${elenaToken}`)
@@ -416,6 +416,13 @@ describe('Staff Routes Integration Tests', () => {
           biography: 'Great haircut specialist',
         });
       expect(updateBioRes.status).toBe(200);
+
+      const unchangedRole = await request(app)
+        .patch(`/api/v1/businesses/${businessId}/staff/${bobStaffId}`)
+        .set('Authorization', `Bearer ${elenaToken}`)
+        .set('x-business-id', businessId)
+        .send({ roleId: createStaffRes.body.data.staff.roleId });
+      expect(unchangedRole.status).toBe(403);
 
       // 5. Elena tries to change Bob's role to High (requires business.roles.manage) -> 403 Forbidden
       const updateRoleRes = await request(app)

@@ -3306,6 +3306,29 @@ export interface paths {
             };
           };
         };
+        /** @description Conflict — branch has active or upcoming appointments */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
       };
     };
     options?: never;
@@ -3335,6 +3358,7 @@ export interface paths {
             city?: string;
             state?: string | null;
             postalCode?: string | null;
+            isPublished?: boolean;
             countryCode?: string;
             latitude?: string | null;
             longitude?: string | null;
@@ -7759,6 +7783,1505 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/businesses/{businessId}/branches/address-suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Suggest addresses for branch creation or editing */
+    get: {
+      parameters: {
+        query: {
+          query: string;
+          countryCode: string;
+          city?: string;
+        };
+        header?: never;
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Matching addresses */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                suggestions: components['schemas']['BranchAddressSuggestion'][];
+              };
+              meta: Record<string, never>;
+              error: null;
+            };
+          };
+        };
+        /** @description Invalid search parameters */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Branch create or update permission required */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup rate limit reached */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup unavailable */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/branches/address-from-location': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Find a street address near a branch location */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            latitude: number;
+            longitude: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Suggested address or no nearby street match */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                address: components['schemas']['BranchLocationAddress'];
+              };
+              meta: Record<string, never>;
+              error: null;
+            };
+          };
+        };
+        /** @description Invalid location */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Branch create or update permission required */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup rate limit reached */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup unavailable */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/onboarding/location/address-suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Suggest addresses for branch creation or editing */
+    get: {
+      parameters: {
+        query: {
+          query: string;
+          countryCode: string;
+          city?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Matching addresses */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                suggestions: components['schemas']['BranchAddressSuggestion'][];
+              };
+              meta: Record<string, never>;
+              error: null;
+            };
+          };
+        };
+        /** @description Invalid search parameters */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup rate limit reached */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup unavailable */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/onboarding/location/address-from-location': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Find a street address near a branch location */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            latitude: number;
+            longitude: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Suggested address or no nearby street match */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                address: components['schemas']['BranchLocationAddress'];
+              };
+              meta: Record<string, never>;
+              error: null;
+            };
+          };
+        };
+        /** @description Invalid location */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup rate limit reached */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup unavailable */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/marketplace/starting-city': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Suggest a starting city from the visitor network */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Approximate supported city, or null if unavailable */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                city: {
+                  id: string;
+                  name: string;
+                } | null;
+              };
+              error?: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Lookup budget reached */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/marketplace/place-suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Suggest areas and landmarks for marketplace search */
+    get: {
+      parameters: {
+        query: {
+          query: string;
+          cityId?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Matching places */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                suggestions: components['schemas']['MarketplacePlace'][];
+              };
+              error?: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Invalid search term or city */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Lookup limit reached */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Place suggestions unavailable */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/marketplace/ping': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Marketplace public ping
+     * @description Anonymous ping endpoint to test marketplace ingress and optional auth.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Successful ping */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                /** @example Pong! Welcome anonymous guest */
+                message: string;
+              };
+              error?: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Too many requests */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/marketplace/businesses/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get public business profile
+     * @description Fetches the public profile of a salon, including active branches, by its URL slug.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description The unique slug of the business */
+          slug: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Business profile successfully retrieved */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: string;
+                description: string | null;
+                socialLinks: {
+                  [key: string]: string;
+                } | null;
+                branches: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  addressLine1: string;
+                  addressLine2: string | null;
+                  city: string;
+                  state: string | null;
+                  postalCode: string | null;
+                  countryCode: string;
+                  latitude: string | null;
+                  longitude: string | null;
+                  timezone: string;
+                  currency: string;
+                  openingHours?: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    branchId: string;
+                    dayOfWeek: number;
+                    isClosed: boolean;
+                    opensAt: string | null;
+                    closesAt: string | null;
+                  }[];
+                }[];
+                services?: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  description: string | null;
+                  durationMinutes: number;
+                  defaultPrice: string;
+                  /** Format: uuid */
+                  categoryId: string | null;
+                  categoryName: string | null;
+                }[];
+                staff?: {
+                  /** Format: uuid */
+                  id: string;
+                  displayName: string;
+                  jobTitle: string | null;
+                  biography: string | null;
+                }[];
+              };
+              error?: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Invalid business slug format */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Salon not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Too many requests */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/marketplace/businesses': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List public businesses
+     * @description Fetches a paginated list of all active, published salons.
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Max items per page (hard cap 50) */
+          limit?: number;
+          /** @description Number of items to skip (hard cap 10000) */
+          offset?: number | null;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Paginated list of businesses */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: string;
+                description: string | null;
+                socialLinks: {
+                  [key: string]: string;
+                } | null;
+                branches: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  addressLine1: string;
+                  addressLine2: string | null;
+                  city: string;
+                  state: string | null;
+                  postalCode: string | null;
+                  countryCode: string;
+                  latitude: string | null;
+                  longitude: string | null;
+                  timezone: string;
+                  currency: string;
+                  openingHours?: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    branchId: string;
+                    dayOfWeek: number;
+                    isClosed: boolean;
+                    opensAt: string | null;
+                    closesAt: string | null;
+                  }[];
+                }[];
+                services?: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  description: string | null;
+                  durationMinutes: number;
+                  defaultPrice: string;
+                  /** Format: uuid */
+                  categoryId: string | null;
+                  categoryName: string | null;
+                }[];
+                staff?: {
+                  /** Format: uuid */
+                  id: string;
+                  displayName: string;
+                  jobTitle: string | null;
+                  biography: string | null;
+                }[];
+              }[];
+              error?: null;
+              meta: {
+                /** @description Total published businesses */
+                total: number;
+                /** @description Max items per page (hard cap 50) */
+                limit: number;
+                /** @description Number of items skipped */
+                offset: number;
+              };
+            };
+          };
+        };
+        /** @description Invalid pagination parameters */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Too many requests */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/marketplace/search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search public salons
+     * @description Geo-radius or bounded map search combined with trigram text and city filters. Only active, published businesses and branches are returned.
+     */
+    get: {
+      parameters: {
+        query?: {
+          west?: number | null;
+          south?: number | null;
+          east?: number | null;
+          north?: number | null;
+          /** @description Search origin latitude (requires lng) */
+          lat?: number | null;
+          /** @description Search origin longitude (requires lat) */
+          lng?: number | null;
+          /** @description Radius in metres (default 10 km); ignored without coordinates */
+          radius?: number;
+          /** @description Trigram text search on business and branch names (minimum 3 characters) */
+          q?: string;
+          /** @description Exact city filter */
+          city?: string;
+          /** @description Sort order; 'distance' requires lat+lng. Defaults to distance when coordinates are present, else newest */
+          sort?: 'distance' | 'newest';
+          /** @description Page number (maximum 10) */
+          page?: number;
+          /** @description Items per page (hard cap 50) */
+          limit?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Search results */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                /** Format: uuid */
+                businessId: string;
+                businessName: string;
+                businessSlug: string;
+                /** Format: uuid */
+                branchId: string;
+                branchName: string;
+                city: string;
+                addressLine1: string;
+                latitude: string | null;
+                longitude: string | null;
+                distanceMeters: number | null;
+              }[];
+              error?: null;
+              meta: {
+                /** @description Total matching branches */
+                total: number;
+                /** @description Items per page */
+                limit: number;
+                /** @description Items skipped */
+                offset: number;
+              };
+            };
+          };
+        };
+        /** @description Invalid search parameters */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Too many requests */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/marketplace/public/businesses/{businessId}/services/{serviceId}/availability': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Check service availability slots
+     * @description Anonymous query for real-time available booking slots for a service at a branch on a given date.
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description Target branch ID */
+          branchId: string;
+          /** @description Date in YYYY-MM-DD */
+          date: string;
+          /** @description Optional specific staff member ID */
+          staffMemberId?: string;
+          /** @description Up to four additional service IDs, comma-separated in booking order. */
+          additionalServiceIds?: string;
+        };
+        header?: never;
+        path: {
+          /** @description Target business ID */
+          businessId: string;
+          /** @description Target service ID */
+          serviceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Available slots */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                slots: {
+                  /** Format: uuid */
+                  staffMemberId: string;
+                  /** Format: date-time */
+                  startsAt: string;
+                  /** Format: date-time */
+                  endsAt: string;
+                }[];
+              };
+              error?: null;
+              meta: {
+                totalSlots: number;
+                date: string;
+              };
+            };
+          };
+        };
+        /** @description Invalid query parameters */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Salon location not found or unavailable for public booking */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/marketplace/public/appointments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List authenticated client appointments
+     * @description Returns the authenticated marketplace client’s upcoming and past appointments ordered newest first.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Client appointments list */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                appointments: {
+                  /** Format: uuid */
+                  id: string;
+                  /** Format: uuid */
+                  businessId: string;
+                  /** Format: uuid */
+                  branchId: string;
+                  /** Format: uuid */
+                  businessCustomerId: string | null;
+                  status: string;
+                  bookingChannel: string;
+                  /** Format: date-time */
+                  scheduledStartAt: string;
+                  /** Format: date-time */
+                  scheduledEndAt: string;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                  businessName: string;
+                  businessSlug: string;
+                  branchName: string;
+                  branchCity: string;
+                  branchAddressLine1: string;
+                }[];
+              };
+              error?: null;
+              meta: {
+                total: number;
+              };
+            };
+          };
+        };
+        /** @description Unauthorized - authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Create public appointment
+     * @description Creates a pending appointment via marketplace channel with concurrency protection. Requires authentication.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            /**
+             * Format: uuid
+             * @description Business ID
+             */
+            businessId: string;
+            /**
+             * Format: uuid
+             * @description Branch ID
+             */
+            branchId: string;
+            customerFirstName: string;
+            customerLastName?: string | null;
+            customerPhoneNumber?: string | null;
+            /** Format: date-time */
+            scheduledStartAt: string;
+            segments: {
+              /** Format: uuid */
+              serviceId: string;
+              /** Format: uuid */
+              staffMemberId: string;
+              notes?: string | null;
+            }[];
+          };
+        };
+      };
+      responses: {
+        /** @description Appointment created successfully */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                appointment: {
+                  /** Format: uuid */
+                  id: string;
+                  /** Format: uuid */
+                  businessId: string;
+                  /** Format: uuid */
+                  branchId: string;
+                  /** Format: uuid */
+                  businessCustomerId: string;
+                  status: string;
+                  bookingChannel: string;
+                  /** Format: date-time */
+                  scheduledStartAt: string;
+                  /** Format: date-time */
+                  scheduledEndAt: string;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                };
+              };
+              error?: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Validation error */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Unauthorized - authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Account email must be verified before linking an existing customer record */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Salon location not found or unavailable for public booking */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Slot conflict or double-booking */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Pending booking cap or rate limit exceeded */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/marketplace/cities': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List supported marketplace destinations */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Supported cities */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                cities: components['schemas']['MarketplaceCity'][];
+              };
+              error?: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Too many requests */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example TOO_MANY_REQUESTS */
+                code: string;
+                /** @example Too many requests */
+                message: string;
+                details?: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7795,6 +9318,11 @@ export interface components {
        * @enum {string}
        */
       deviceType: 'desktop' | 'mobile' | 'tablet' | 'unknown';
+      /**
+       * @description Must be true when an authenticated caller accepts an invitation addressed to a different user account (CHECKLIST-02 Task 2.2).
+       * @example true
+       */
+      confirmSessionSwitch?: boolean;
     };
     CreateBusinessDto: {
       name: string;
@@ -7827,6 +9355,8 @@ export interface components {
       longitude: string | null;
       /** @enum {string} */
       status: 'active' | 'inactive' | 'archived';
+      /** @example false */
+      isPublished: boolean;
       openingHours: {
         dayOfWeek: number;
         shiftName?: string | null;
@@ -8222,6 +9752,37 @@ export interface components {
       paidAt: string | null;
       /** Format: date-time */
       createdAt: string;
+    };
+    BranchAddressSuggestion: {
+      label: string;
+      addressLine1: string;
+      city: string | null;
+      state: string | null;
+      postalCode: string | null;
+      point: {
+        latitude: number;
+        longitude: number;
+      } | null;
+    };
+    BranchLocationAddress: {
+      label: string;
+      addressLine1: string;
+      city: string;
+      state: string | null;
+      postalCode: string | null;
+      countryCode: string;
+    } | null;
+    MarketplaceCity: {
+      id: string;
+      name: string;
+      countryCode: string;
+    };
+    MarketplacePlace: {
+      label: string;
+      cityId: string;
+      cityName: string;
+      lat: number;
+      lng: number;
     };
   };
   responses: never;

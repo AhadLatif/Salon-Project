@@ -13,6 +13,7 @@ import { AuthApiError } from '@/features/auth/api';
 import { type LoginValues, loginSchema } from '@/features/auth/schemas';
 import { useSession } from '@/features/auth/session';
 import { fetchMyBusinesses, resolvePostLoginDestination } from '@/features/business';
+import { bookingReturnPath } from '@/features/marketplace/booking-handoff';
 import { applyServerValidationErrors } from '@/lib/form-draft';
 
 export const LOGIN_SERVER_TO_FORM: ReadonlyMap<string, FieldPath<LoginValues>> = new Map([
@@ -30,7 +31,14 @@ export function LoginForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [hasCredentialError, setHasCredentialError] = useState(false);
   const [loginIntent, setLoginIntent] = useState<string | null>(null);
+  const [bookingReturnTo, setBookingReturnTo] = useState<string | null>(null);
   const portal = initialPortal;
+  const registerHref =
+    portal === 'partner'
+      ? '/partner/register'
+      : bookingReturnTo
+        ? `/register?redirect=${encodeURIComponent(bookingReturnTo)}`
+        : '/register';
 
   const {
     register,
@@ -49,6 +57,7 @@ export function LoginForm({
     const params = new URLSearchParams(window.location.search);
     const emailParam = params.get('email');
     const intentParam = params.get('intent');
+    setBookingReturnTo(bookingReturnPath(params.get('redirect')));
     if (emailParam) {
       setValue('email', emailParam);
     }
@@ -82,10 +91,8 @@ export function LoginForm({
             membershipCheckFailed,
           }),
         );
-      } else {
-        router.push('/');
+        router.refresh();
       }
-      router.refresh();
     } catch (error) {
       if (error instanceof AuthApiError && error.details && Object.keys(error.details).length > 0) {
         const { summaryMessage } = applyServerValidationErrors({
@@ -255,7 +262,7 @@ export function LoginForm({
           <div className="mt-6 text-center text-xs text-muted-foreground">
             Don&apos;t have an account?{' '}
             <Link
-              href={portal === 'partner' ? '/partner/register' : '/register'}
+              href={registerHref}
               className="font-semibold text-primary hover:underline underline-offset-4"
             >
               Sign up

@@ -1,5 +1,13 @@
+import {
+  type AddressSuggestion,
+  BranchApiError,
+  type BranchLocationAddress,
+} from '@/features/branches/api';
+import { confirmedPinPayload } from '@/features/branches/components/branch-editor-schema';
+import type { BranchPoint } from '@/features/branches/components/branch-pin-picker';
 import type { BusinessSummary } from '@/features/business/api';
-import { partnerApi, setActiveBusinessId } from '@/lib/api-client';
+import { partnerApi, setActiveBusinessId, unwrap } from '@/lib/api-client';
+import { withLookupDeadline } from '@/lib/metered-lookup';
 import {
   DEFAULT_OPENING_HOURS,
   type OnboardingFormData,
@@ -134,6 +142,29 @@ export async function createBusinessTenant(data: {
   return envelope.data.business;
 }
 
+export function suggestOnboardingAddresses(
+  query: string,
+  countryCode: string,
+  city: string,
+  signal: AbortSignal,
+) {
+  return withLookupDeadline(signal, async (requestSignal) => {
+    const res = await partnerApi.GET('/api/v1/onboarding/location/address-suggestions', {
+      params: { query: { query, countryCode, ...(city && { city }) } },
+      signal: requestSignal,
+    });
+    return unwrap<{ suggestions: AddressSuggestion[] }>(res, BranchApiError).suggestions;
+  });
+}
+
+export async function findOnboardingAddress(point: BranchPoint, signal: AbortSignal) {
+  const res = await partnerApi.POST('/api/v1/onboarding/location/address-from-location', {
+    body: point,
+    signal,
+  });
+  return unwrap<{ address: BranchLocationAddress | null }>(res, BranchApiError).address;
+}
+
 export async function createBranchLocation(
   businessId: string,
   data: OnboardingFormData['branch'],
@@ -189,6 +220,7 @@ export async function createBranchLocation(
       phoneNumber: cleanPhone,
       email: cleanEmail,
       openingHours: formattedOpeningHours,
+      ...confirmedPinPayload({ ...data, confirmedPin: data.confirmedPin ?? null }),
     },
   });
 

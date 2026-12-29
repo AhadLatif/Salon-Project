@@ -25,6 +25,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/supertest": "^6.0.2",
+    "drizzle-orm": "^0.45.2",
     "rimraf": "^5.0.1",
     "supertest": "^7.0.0",
     "tsx": "^4.23.1",
@@ -39,8 +40,10 @@
     "@salon/config": "workspace:*",
     "@salon/customer": "workspace:*",
     "@salon/database": "workspace:*",
+    "@salon/geocoding": "workspace:*",
     "@salon/identity": "workspace:*",
     "@salon/logger": "workspace:*",
+    "@salon/marketplace": "workspace:*",
     "@salon/payment": "workspace:*",
     "@salon/rbac": "workspace:*",
     "@salon/service": "workspace:*",
@@ -53,6 +56,7 @@
     "dotenv": "^16.4.1",
     "dotenv-expand": "^13.0.0",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.0",
     "pino-http": "^11.0.0"
   }
 }

@@ -30,10 +30,27 @@ export class GetAvailabilityUseCase {
   ) {}
 
   async execute(data: GetAvailabilityData): Promise<AvailableSlot[]> {
-    // 1. Fetch and validate service
-    const service = await this.serviceValidator.getServiceDetails(data.businessId, data.serviceId);
-    if (!service?.isActive) {
-      throw new ResourceNotFoundError(`Service ${data.serviceId} not found in this business`);
+    const serviceIds = [data.serviceId, ...(data.additionalServiceIds ?? [])];
+    const services = await Promise.all(
+      serviceIds.map(async (serviceId) => {
+        const service = await this.serviceValidator.getServiceDetails(data.businessId, serviceId);
+        if (!service?.isActive) {
+          throw new ResourceNotFoundError(`Service ${serviceId} not found in this business`);
+        }
+        return service;
+      }),
+    );
+    if (data.publicBooking) {
+      const bookable = await Promise.all(
+        serviceIds.map((serviceId) =>
+          this.serviceValidator.isServiceBookableAtBranch(
+            data.businessId,
+            serviceId,
+            data.branchId,
+          ),
+        ),
+      );
+      if (bookable.some((available) => !available)) return [];
     }
 
     // 2. Determine day of week for the target date (1 = Monday ... 7 = Sunday)
@@ -59,20 +76,27 @@ export class GetAvailabilityUseCase {
     const dayStart = zonedTimeToUtc(data.date, '00:00:00', branchTz);
     const dayEnd = new Date(zonedTimeToUtc(data.date, '23:59:59', branchTz).getTime() + 999);
 
-    // 4. Query eligible candidate staff, shifts, and time off from staff module
-    const candidates = await this.staffValidator.getStaffAvailabilitySchedule(data.businessId, {
-      branchId: data.branchId,
-      serviceId: data.serviceId,
-      date: data.date,
-      dayOfWeek,
-      dayStartUtc: dayStart,
-      dayEndUtc: dayEnd,
-      ...(data.staffMemberId ? { staffMemberId: data.staffMemberId } : {}),
-    });
+    const schedules = await Promise.all(
+      serviceIds.map((serviceId) =>
+        this.staffValidator.getStaffAvailabilitySchedule(data.businessId, {
+          branchId: data.branchId,
+          serviceId,
+          date: data.date,
+          dayOfWeek,
+          dayStartUtc: dayStart,
+          dayEndUtc: dayEnd,
+          ...(data.staffMemberId ? { staffMemberId: data.staffMemberId } : {}),
+        }),
+      ),
+    );
 
-    if (candidates.length === 0) {
-      return [];
-    }
+    const otherSchedules = schedules
+      .slice(1)
+      .map((rows) => new Map(rows.map((row) => [row.staffMemberId, row])));
+    const candidates = (schedules[0] ?? []).filter((candidate) =>
+      otherSchedules.every((rows) => rows.has(candidate.staffMemberId)),
+    );
+    if (candidates.length === 0) return [];
 
     // 5. Query occupied allocations for candidate staff on this date from appointment repository
     const candidateStaffIds = candidates.map((c) => c.staffMemberId);
@@ -95,7 +119,11 @@ export class GetAvailabilityUseCase {
 
     // 6. Compute available slots for each candidate staff member
     for (const candidate of candidates) {
-      const durationMinutes = candidate.overrideDurationMinutes ?? service.defaultDurationMinutes;
+      const durationMinutes = services.reduce((total, service, index) => {
+        const assignment =
+          index === 0 ? candidate : otherSchedules[index - 1]?.get(candidate.staffMemberId);
+        return total + (assignment?.overrideDurationMinutes ?? service.defaultDurationMinutes);
+      }, 0);
 
       // Intersect candidate's shifts with branch opening hours
       const workingIntervals: TimeInterval[] = [];
@@ -136,8 +164,9 @@ export class GetAvailabilityUseCase {
         workingIntervals,
         busyIntervals,
         durationMinutes,
-        bufferBeforeMinutes: service.bufferBeforeMinutes,
-        bufferAfterMinutes: service.bufferAfterMinutes,
+        // Booking collapses internal buffers between consecutive services for one specialist.
+        bufferBeforeMinutes: services[0]?.bufferBeforeMinutes ?? 0,
+        bufferAfterMinutes: services.at(-1)?.bufferAfterMinutes ?? 0,
       });
 
       allSlots.push(...slots);

@@ -5,8 +5,13 @@ import {
   appointments,
   type Database,
 } from '@salon/database';
-import { ConflictError, handleExclusionViolation, ResourceNotFoundError } from '@salon/shared';
-import { and, count, desc, eq, gte, lte, sql } from 'drizzle-orm';
+import {
+  ConflictError,
+  handleExclusionViolation,
+  ResourceNotFoundError,
+  TooManyRequestsError,
+} from '@salon/shared';
+import { and, count, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, sql } from 'drizzle-orm';
 import type {
   AppointmentFilters,
   CancelAppointmentData,
@@ -26,6 +31,8 @@ import {
   canTransitionStatus,
 } from '../../domain/entities/appointment.entity.js';
 import { computeTimedSegments } from '../../domain/services/segment-timing.js';
+
+const MAX_PENDING_MARKETPLACE_BOOKINGS = 3;
 
 /**
  * Drizzle implementation of `IAppointmentRepository`.
@@ -48,6 +55,43 @@ export class AppointmentRepository implements IAppointmentRepository {
     try {
       // ── Fast Atomic Write Transaction (INSIDE TX, <2ms duration) ─────────
       return await this.db.transaction(async (tx) => {
+        // M-07: Serialize concurrent reservations for the same customer so two requests
+        // targeting different staff members cannot both pass the self-overlap check simultaneously.
+        if (data.businessCustomerId) {
+          await tx.execute(
+            sql`SELECT pg_advisory_xact_lock(hashtext(${data.businessId}), hashtext(${data.businessCustomerId}))`,
+          );
+        }
+
+        if (
+          data.bookingChannel === 'marketplace' &&
+          data.createdByUserId &&
+          !data.createdByBusinessMemberId
+        ) {
+          if (!data.businessCustomerId) {
+            throw new Error('Public marketplace reservations require a customer.');
+          }
+          // The customer lock also makes the pending count and reservation one operation.
+          const [pending] = await tx
+            .select({ total: count() })
+            .from(appointments)
+            .where(
+              and(
+                eq(appointments.businessId, data.businessId),
+                eq(appointments.createdByUserId, data.createdByUserId),
+                eq(appointments.bookingChannel, 'marketplace'),
+                isNull(appointments.createdByBusinessMemberId),
+                eq(appointments.status, 'pending'),
+                gt(appointments.scheduledEndAt, new Date()),
+              ),
+            );
+          if ((pending?.total ?? 0) >= MAX_PENDING_MARKETPLACE_BOOKINGS) {
+            throw new TooManyRequestsError(
+              'You have reached the maximum number of pending bookings for this salon.',
+            );
+          }
+        }
+
         // 1. Insert parent appointment
         const [appt] = await tx
           .insert(appointments)
@@ -108,6 +152,31 @@ export class AppointmentRepository implements IAppointmentRepository {
             };
           }),
         );
+
+        // 3b. M-07: Reject customer self-overlap after staff GiST check so staff-slot conflicts
+        // preserve their existing error message while double-booked customers roll back atomically.
+        if (data.businessCustomerId) {
+          const overlappingCustomerAppts = await tx
+            .select({ id: appointments.id })
+            .from(appointments)
+            .where(
+              and(
+                eq(appointments.businessId, data.businessId),
+                eq(appointments.businessCustomerId, data.businessCustomerId),
+                ne(appointments.id, appt.id),
+                inArray(appointments.status, Array.from(BLOCKING_STATUSES)),
+                lt(appointments.scheduledStartAt, data.scheduledEndAt),
+                gt(appointments.scheduledEndAt, data.scheduledStartAt),
+              ),
+            )
+            .limit(1);
+
+          if (overlappingCustomerAppts.length > 0) {
+            throw new ConflictError(
+              'Customer already has an overlapping appointment during the selected time.',
+            );
+          }
+        }
 
         // 4. Insert status history audit log
         await tx.insert(appointmentStatusHistory).values({
@@ -665,6 +734,47 @@ export class AppointmentRepository implements IAppointmentRepository {
       occupiedStart: new Date(r.occupied_start),
       occupiedEnd: new Date(r.occupied_end),
     }));
+  }
+
+  async listByClientUserId(userId: string, limit = 50): Promise<AppointmentEntity[]> {
+    const rows = await this.db
+      .select()
+      .from(appointments)
+      .where(eq(appointments.createdByUserId, userId))
+      .orderBy(desc(appointments.scheduledStartAt))
+      .limit(limit);
+
+    if (rows.length === 0) return [];
+
+    const apptIds = rows.map((r) => r.id);
+    const serviceRows = await this.db
+      .select()
+      .from(appointmentServices)
+      .where(inArray(appointmentServices.appointmentId, apptIds));
+
+    return rows.map((appt) =>
+      this.toDomainEntity(
+        appt,
+        serviceRows.filter((s) => s.appointmentId === appt.id),
+      ),
+    );
+  }
+
+  async hasActiveUpcomingByBranch(businessId: string, branchId: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: appointments.id })
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.businessId, businessId),
+          eq(appointments.branchId, branchId),
+          inArray(appointments.status, Array.from(BLOCKING_STATUSES)),
+          gt(appointments.scheduledEndAt, new Date()),
+        ),
+      )
+      .limit(1);
+
+    return rows.length > 0;
   }
 
   async deleteAllocations(businessId: string, appointmentId: string): Promise<void> {

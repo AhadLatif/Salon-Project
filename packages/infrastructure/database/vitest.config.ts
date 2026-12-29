@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config';
 // as @salon/testing for consistency.
 const defaultTestDb =
   process.env.TEST_DATABASE_URL ||
-  'postgres://salon_admin:super_secret_password_123@127.0.0.1:5432/salon_test';
+  `postgres://salon_admin:super_secret_password_123@127.0.0.1:${process.env.POSTGRES_PORT || '5433'}/salon_test`;
 
 export default defineConfig({
   test: {

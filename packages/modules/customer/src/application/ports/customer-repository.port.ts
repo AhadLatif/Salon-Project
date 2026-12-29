@@ -67,6 +67,19 @@ export interface ICustomerRepository {
     customerId: string,
     userId: string,
   ): Promise<BusinessCustomerEntity | null>;
+  /**
+   * Compensating hard-delete for a customer row that was provisioned during a
+   * marketplace booking which then failed at the atomic reservation step (M-01
+   * residual race). Scoped to `(businessId, customerId)`.
+   *
+   * Returns `true` when a row was deleted, `false` when nothing matched or the
+   * row is protected by a foreign key (`appointments.business_customer_id` is
+   * `ON DELETE RESTRICT`, so a customer a concurrent booking already owns is
+   * never deleted — the FK violation is swallowed and reported as `false`).
+   * Must only be called for rows the current request itself created; it never
+   * touches pre-existing or claimed walk-in profiles.
+   */
+  deleteOrphan(businessId: string, customerId: string): Promise<boolean>;
   findAll(businessId: string, filter?: GetCustomersFilter): Promise<PaginatedCustomers>;
   update(
     businessId: string,

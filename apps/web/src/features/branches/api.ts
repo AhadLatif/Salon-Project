@@ -1,4 +1,5 @@
 import { ApiError, partnerApi, unwrap } from '@/lib/api-client';
+import { withLookupDeadline } from '@/lib/metered-lookup';
 import type { Branch, BranchOpeningHour, CreateBranchInput, UpdateBranchInput } from './types';
 
 export class BranchApiError extends ApiError {
@@ -91,4 +92,45 @@ export async function deleteBranch(businessId: string, branchId: string): Promis
     params: { path: { id: businessId, branchId } },
   });
   unwrap<void>(res, BranchApiError);
+}
+
+export type AddressSuggestion =
+  import('@salon/api-client').components['schemas']['BranchAddressSuggestion'];
+
+export async function fetchAddressSuggestions(
+  businessId: string,
+  query: string,
+  countryCode: string,
+  city: string,
+  signal: AbortSignal,
+) {
+  return withLookupDeadline(signal, async (requestSignal) => {
+    const res = await partnerApi.GET(
+      '/api/v1/businesses/{businessId}/branches/address-suggestions',
+      {
+        params: { path: { businessId }, query: { query, countryCode, ...(city && { city }) } },
+        signal: requestSignal,
+      },
+    );
+    return unwrap<{ suggestions: AddressSuggestion[] }>(res, BranchApiError).suggestions;
+  });
+}
+
+export type BranchLocationAddress =
+  import('@salon/api-client').components['schemas']['BranchLocationAddress'];
+
+export async function fetchBranchAddressFromLocation(
+  businessId: string,
+  point: { latitude: number; longitude: number },
+  signal: AbortSignal,
+) {
+  const res = await partnerApi.POST(
+    '/api/v1/businesses/{businessId}/branches/address-from-location',
+    {
+      params: { path: { businessId } },
+      body: point,
+      signal,
+    },
+  );
+  return unwrap<{ address: BranchLocationAddress | null }>(res, BranchApiError).address;
 }

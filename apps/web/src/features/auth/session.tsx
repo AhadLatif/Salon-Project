@@ -190,12 +190,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
   }, [clearAllPortalSessions, queryClient]);
 
-  // Restore the in-memory access token for a portal, or clear the session when
-  // the credential is terminally rejected (`FE-03`, `FE-04`).
   const restorePortal = useCallback(
     async (portal: PortalMode) => {
       const startEpoch = getSessionEpoch();
-      const outcome = await refreshAccessTokenWithOutcome(portal);
+      const hadSession = Boolean(
+        getPortalAccessToken('client') ||
+          getPortalAccessToken('partner') ||
+          readCachedUser(STORAGE_KEYS.clientUser) ||
+          readCachedUser(STORAGE_KEYS.partnerUser),
+      );
+      const outcome = await refreshAccessTokenWithOutcome(portal, { notifyOnUnauthorized: false });
       if (getSessionEpoch() !== startEpoch) return;
 
       const setSession = portal === 'partner' ? setPartnerSession : setClientSession;
@@ -203,7 +207,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
       if (outcome.status === 'unauthorized') {
         clearAllPortalSessions();
-        await teardownSessionCache(queryClient, { clearPartnerTenant: true });
+        // A first-time guest has no private session to evict. Clearing the cache
+        // here cancels public pages' initial requests as they mount.
+        if (hadSession) await teardownSessionCache(queryClient, { clearPartnerTenant: true });
         return;
       }
 

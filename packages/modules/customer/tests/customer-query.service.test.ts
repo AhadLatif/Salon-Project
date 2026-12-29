@@ -19,7 +19,9 @@ describe('CustomerQueryService & GetOrCreateCustomerForUser Integration Tests', 
     await truncateAllTables(db);
     customerRepo = new CustomerRepository(db);
     queryService = new CustomerQueryService(customerRepo);
-    getOrCreateUseCase = new GetOrCreateCustomerForUserUseCase(customerRepo);
+    getOrCreateUseCase = new GetOrCreateCustomerForUserUseCase(customerRepo, {
+      ownsVerifiedEmail: async () => true,
+    });
   });
 
   it('isCustomerInBusiness should return true for active customer and false for archived or unknown customer', async () => {
@@ -66,7 +68,7 @@ describe('CustomerQueryService & GetOrCreateCustomerForUser Integration Tests', 
     const user = await createTestUser(db);
 
     // 1. Create on first encounter
-    const customer1 = await getOrCreateUseCase.execute({
+    const { customer: customer1 } = await getOrCreateUseCase.execute({
       businessId: business.id,
       userId: user.id,
       firstName: 'Jane',
@@ -79,7 +81,7 @@ describe('CustomerQueryService & GetOrCreateCustomerForUser Integration Tests', 
     expect(customer1.firstName).toBe('Jane');
 
     // 2. Return existing profile on subsequent calls
-    const customer2 = await getOrCreateUseCase.execute({
+    const { customer: customer2 } = await getOrCreateUseCase.execute({
       businessId: business.id,
       userId: user.id,
       firstName: 'Jane Updated',

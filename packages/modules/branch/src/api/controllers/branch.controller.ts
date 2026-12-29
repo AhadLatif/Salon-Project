@@ -1,12 +1,24 @@
-import { getTenantContext, getUuidParam, respondOk, validateBody } from '@salon/shared';
+import {
+  getTenantContext,
+  getUuidParam,
+  respondOk,
+  validateBody,
+  validateQuery,
+} from '@salon/shared';
 import type { Request, Response } from 'express';
 import { toBranchResponse } from '../../application/presenters/branch.presenter.js';
 import type { CreateBranchUseCase } from '../../application/use-cases/create-branch.use-case.js';
 import type { DeleteBranchUseCase } from '../../application/use-cases/delete-branch.use-case.js';
+import type { FindBranchAddressUseCase } from '../../application/use-cases/find-branch-address.use-case.js';
 import type { GetBranchByIdUseCase } from '../../application/use-cases/get-branch-by-id.use-case.js';
 import type { GetBusinessBranchesUseCase } from '../../application/use-cases/get-business-branches.use-case.js';
 import type { ReplaceBranchOpeningHoursUseCase } from '../../application/use-cases/replace-branch-opening-hours.use-case.js';
+import type { SuggestBranchAddressesUseCase } from '../../application/use-cases/suggest-branch-addresses.use-case.js';
 import type { UpdateBranchUseCase } from '../../application/use-cases/update-branch.use-case.js';
+import {
+  addressSuggestionsQuery,
+  branchLocationLookupBody,
+} from '../dtos/address-suggestions.schema.js';
 import { createBranchSchema } from '../dtos/create-branch.schema.js';
 import { updateBranchSchema } from '../dtos/update-branch.schema.js';
 import { updateBranchHoursSchema } from '../dtos/update-branch-hours.schema.js';
@@ -19,7 +31,49 @@ export class BranchController {
     private readonly getBranchByIdUseCase: GetBranchByIdUseCase,
     private readonly getBusinessBranchesUseCase: GetBusinessBranchesUseCase,
     private readonly deleteBranchUseCase: DeleteBranchUseCase,
+    private readonly suggestAddressesUseCase: SuggestBranchAddressesUseCase,
+    private readonly findBranchAddress: FindBranchAddressUseCase,
   ) {}
+
+  public suggestAddresses = async (req: Request, res: Response): Promise<void> => {
+    getTenantContext(req);
+    await this.suggestOnboardingAddresses(req, res);
+  };
+
+  public suggestOnboardingAddresses = async (req: Request, res: Response): Promise<void> => {
+    const query = validateQuery(addressSuggestionsQuery, req.query);
+    await this.respondToLookup(res, async (signal) => ({
+      suggestions: await this.suggestAddressesUseCase.execute(query, signal),
+    }));
+  };
+
+  public findAddressFromLocation = async (req: Request, res: Response): Promise<void> => {
+    getTenantContext(req);
+    await this.findOnboardingAddress(req, res);
+  };
+
+  public findOnboardingAddress = async (req: Request, res: Response): Promise<void> => {
+    const point = validateBody(branchLocationLookupBody, req.body, 'Invalid branch location');
+    await this.respondToLookup(res, async (signal) => ({
+      address: await this.findBranchAddress.execute(point, signal),
+    }));
+  };
+
+  private async respondToLookup(res: Response, lookup: (signal: AbortSignal) => Promise<object>) {
+    res.set('Cache-Control', 'private, no-store');
+    if (res.destroyed) return;
+    const request = new AbortController();
+    const cancelLookup = () => request.abort();
+    res.once('close', cancelLookup);
+    try {
+      const data = await lookup(request.signal);
+      if (!request.signal.aborted) respondOk(res, 200, data);
+    } catch (error) {
+      if (!request.signal.aborted) throw error;
+    } finally {
+      res.off('close', cancelLookup);
+    }
+  }
 
   /**
    * Returns all salon branches belonging to the authenticated business tenant.
@@ -159,11 +213,14 @@ export class BranchController {
    * @throws 404 Not Found
    */
   public updateBranch = async (req: Request, res: Response): Promise<void> => {
-    const { businessId } = getTenantContext(req);
+    const { businessId, memberId, roleId } = getTenantContext(req);
     const branchId = getUuidParam(req, 'branchId');
     const data = validateBody(updateBranchSchema, req.body, 'Invalid branch update data');
 
-    const branch = await this.updateBranchUseCase.execute(businessId, branchId, data);
+    const branch = await this.updateBranchUseCase.execute(businessId, branchId, data, {
+      memberId,
+      roleId,
+    });
 
     respondOk(res, 200, { branch: toBranchResponse(branch) });
   };
@@ -193,7 +250,7 @@ export class BranchController {
    * @throws 404 Not Found
    */
   public updateBranchHours = async (req: Request, res: Response): Promise<void> => {
-    const { businessId } = getTenantContext(req);
+    const { businessId, memberId, roleId } = getTenantContext(req);
     const branchId = getUuidParam(req, 'branchId');
     const data = validateBody(updateBranchHoursSchema, req.body, 'Invalid branch hours data');
 
@@ -204,6 +261,7 @@ export class BranchController {
         ...h,
         shiftName: h.shiftName ?? null,
       })),
+      { memberId, roleId },
     );
 
     respondOk(res, 200, { branch: toBranchResponse(branch) });

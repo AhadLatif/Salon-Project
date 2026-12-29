@@ -69,6 +69,7 @@ describe('RescheduleAppointmentUseCase', () => {
       })),
       reserve: vi.fn(),
       findOccupiedAllocations: vi.fn(),
+      hasActiveUpcomingByBranch: vi.fn().mockResolvedValue(false),
       findAll: vi.fn(),
       cancel: vi.fn(),
       transitionStatus: vi.fn(),

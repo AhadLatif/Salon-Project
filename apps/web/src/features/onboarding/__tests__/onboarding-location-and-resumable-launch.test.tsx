@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { partnerApi, setPortalAccessToken } from '@/lib/api-client';
@@ -19,6 +20,7 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/features/auth/session', () => ({
   useSession: () => ({
+    user: { id: 'user-1' },
     partnerSession: {
       user: { id: 'user-1', fullName: 'Elena Vance', email: 'elena@salon.test' },
       status: 'authenticated',
@@ -46,20 +48,22 @@ describe('Onboarding Location Honesty & Resumable Launch (FE-16 & FE-17)', () =>
 
   it('FE-16: StepLocationSimple has no hardcoded Soho/NY addresses and renders required address fields', () => {
     const html = renderToStaticMarkup(
-      <StepLocationSimple
-        defaultSalonName="Atelier Vance"
-        initialData={{
-          name: 'Atelier Vance (Main)',
-          addressLine1: '',
-          city: '',
-          countryCode: 'US',
-          timezone: 'America/New_York',
-          currency: 'USD',
-          openingHours: DEFAULT_OPENING_HOURS,
-        }}
-        onNext={vi.fn()}
-        onBack={vi.fn()}
-      />,
+      <QueryClientProvider client={new QueryClient()}>
+        <StepLocationSimple
+          defaultSalonName="Atelier Vance"
+          initialData={{
+            name: 'Atelier Vance (Main)',
+            addressLine1: '',
+            city: '',
+            countryCode: 'US',
+            timezone: 'America/New_York',
+            currency: 'USD',
+            openingHours: DEFAULT_OPENING_HOURS,
+          }}
+          onNext={vi.fn()}
+          onBack={vi.fn()}
+        />
+      </QueryClientProvider>,
     );
 
     // Must not contain fabricated Soho/Broadway strings
@@ -97,6 +101,40 @@ describe('Onboarding Location Honesty & Resumable Launch (FE-16 & FE-17)', () =>
         openingHours: DEFAULT_OPENING_HOURS,
       }),
     ).rejects.toThrow(/street address and city are required/i);
+  });
+
+  it('includes a confirmed first-branch pin only for the address it belongs to', async () => {
+    const post = vi.spyOn(partnerApi, 'POST').mockResolvedValue({
+      response: { ok: true },
+      data: { success: true, data: { branch: { id: 'branch-1', name: 'Main' } } },
+    } as Awaited<ReturnType<typeof partnerApi.POST>>);
+    const branch = {
+      name: 'Main',
+      addressLine1: 'MM Alam Road',
+      city: 'Lahore',
+      countryCode: 'PK',
+      timezone: 'Asia/Karachi',
+      currency: 'PKR',
+      openingHours: DEFAULT_OPENING_HOURS,
+      confirmedPin: {
+        addressKey: JSON.stringify(['MM Alam Road', 'lahore', 'PK']),
+        point: { latitude: 31.52, longitude: 74.36 },
+      },
+    };
+    await createBranchLocation('biz-1', branch);
+    expect(post).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        body: expect.objectContaining({
+          city: 'Lahore',
+          latitude: '31.520000',
+          longitude: '74.360000',
+        }),
+      }),
+    );
+    await createBranchLocation('biz-1', { ...branch, addressLine1: 'Liberty Market' });
+    expect(post.mock.lastCall?.[1]?.body).not.toHaveProperty('latitude');
+    expect(post.mock.lastCall?.[1]?.body).not.toHaveProperty('longitude');
   });
 
   it('FE-17: completeBusinessOnboarding checkpoints progress and reuses created business & branch on retry without duplicating records', async () => {

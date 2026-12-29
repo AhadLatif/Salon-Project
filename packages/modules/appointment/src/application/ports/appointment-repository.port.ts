@@ -109,6 +109,8 @@ export interface GetAvailabilityData {
   serviceId: string;
   date: string; // YYYY-MM-DD
   staffMemberId?: string | undefined;
+  additionalServiceIds?: readonly string[] | undefined;
+  publicBooking?: boolean;
 }
 
 export interface ResolvedAppointmentSegment {
@@ -183,6 +185,12 @@ export interface IAppointmentRepository {
     start: Date,
     end: Date,
   ): Promise<OccupiedAllocationInterval[]>;
+
+  /** Lists appointments created by a marketplace client user across businesses, newest first. */
+  listByClientUserId(userId: string, limit?: number): Promise<AppointmentEntity[]>;
+
+  /** Checks if a branch has any active (`pending`, `confirmed`, `checked_in`, `in_progress`) upcoming appointments (Track 7). */
+  hasActiveUpcomingByBranch(businessId: string, branchId: string): Promise<boolean>;
 
   /** Deletes all allocations for an appointment (used by lifecycle actions). */
   deleteAllocations(businessId: string, appointmentId: string): Promise<void>;

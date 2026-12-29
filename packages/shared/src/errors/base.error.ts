@@ -101,20 +101,20 @@ export class ValidationError extends AppError {
 }
 
 export class UnauthorizedError extends AppError {
-  constructor(message = 'Unauthorized') {
-    super(message, { code: 'UNAUTHORIZED' });
+  constructor(message = 'Unauthorized', code = 'UNAUTHORIZED') {
+    super(message, { code });
   }
 }
 
 export class ForbiddenError extends AppError {
-  constructor(message = 'Forbidden') {
-    super(message, { code: 'FORBIDDEN' });
+  constructor(message = 'Forbidden', details?: unknown) {
+    super(message, { code: 'FORBIDDEN', details });
   }
 }
 
 export class ConflictError extends AppError {
-  constructor(message = 'Conflict detected') {
-    super(message, { code: 'CONFLICT' });
+  constructor(message = 'Conflict detected', code = 'CONFLICT') {
+    super(message, { code });
   }
 }
 
@@ -142,8 +142,19 @@ export class ExternalServiceError extends AppError {
   }
 }
 
+export class ServiceUnavailableError extends AppError {
+  constructor(message = 'Service is temporarily unavailable.', cause?: unknown) {
+    super(message, { code: 'SERVICE_UNAVAILABLE', cause });
+  }
+}
+
 export class InternalServerError extends AppError {
   constructor(message = 'Internal server error', cause?: unknown) {
     super(message, { code: 'INTERNAL_SERVER_ERROR', cause, isOperational: false });
+  }
+}
+export class TooManyRequestsError extends AppError {
+  constructor(message = 'Too many requests. Please try again later.') {
+    super(message, { code: 'TOO_MANY_REQUESTS' });
   }
 }

@@ -35,7 +35,7 @@ declare global {
  *   - Passes `ForbiddenError` (403) to `next(error)` if `req.tenant` is missing or permission is denied.
  */
 export function createRequirePermissionMiddleware(rbacRepository: IRbacRepository) {
-  return (permissionCode: string) => {
+  return (permissionCode: string | { anyOf: readonly [string, ...string[]] }) => {
     return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
       try {
         if (!req.user) {
@@ -48,19 +48,16 @@ export function createRequirePermissionMiddleware(rbacRepository: IRbacRepositor
           );
         }
 
-        const isAllowed = await rbacRepository.hasPermission(
-          req.tenant.roleId,
-          req.tenant.businessId,
-          permissionCode,
-        );
-
-        if (!isAllowed) {
-          throw new ForbiddenError(
-            `Access denied: Missing required permission '${permissionCode}'.`,
-          );
+        const codes = typeof permissionCode === 'string' ? [permissionCode] : permissionCode.anyOf;
+        for (const code of codes) {
+          if (await rbacRepository.hasPermission(req.tenant.roleId, req.tenant.businessId, code)) {
+            next();
+            return;
+          }
         }
-
-        next();
+        throw new ForbiddenError(
+          `Access denied: Missing required permission '${codes.join("' or '")}'.`,
+        );
       } catch (error) {
         next(error);
       }

@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@salon/ui';
-import { Building2, LogOut, MapPin, Scissors } from 'lucide-react';
+import { Building2, LogOut, Scissors } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -30,11 +30,6 @@ export default function MarketplaceLayout({ children }: { children: ReactNode })
                 Salon Platform
               </span>
             </Link>
-
-            <div className="hidden md:flex items-center gap-1.5 rounded-pill border border-border bg-surface-faded px-3 py-1 text-xs text-muted-foreground">
-              <MapPin className="h-3.5 w-3.5 text-primary" />
-              <span>All Locations</span>
-            </div>
           </div>
 
           {/* Center Nav Links */}
@@ -65,14 +60,18 @@ export default function MarketplaceLayout({ children }: { children: ReactNode })
 
             {status === 'authenticated' && user ? (
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 rounded-pill border border-border bg-surface-faded py-1 pl-1.5 pr-3 text-xs">
+                <Link
+                  href="/profile"
+                  className="flex items-center gap-2 rounded-pill border border-border bg-surface-faded py-1 pl-1.5 pr-3 text-xs hover:bg-gray-100 transition-colors"
+                  aria-label="Open customer profile"
+                >
                   <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-2xs font-semibold text-primary-foreground">
                     {user.fullName?.charAt(0).toUpperCase() || 'U'}
                   </div>
                   <span className="max-w-[120px] truncate font-medium text-primary">
                     {user.fullName || user.email}
                   </span>
-                </div>
+                </Link>
 
                 <Button
                   variant="ghost"

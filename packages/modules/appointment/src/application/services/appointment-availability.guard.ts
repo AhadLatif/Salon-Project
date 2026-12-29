@@ -53,7 +53,8 @@ export class AppointmentAvailabilityGuard {
         );
         if (!isAssigned) {
           throw new ConflictError(
-            `Staff member ${staffMemberId} is not assigned to branch ${input.branchId}.`,
+            'Selected staff member is not assigned to this branch.',
+            'STAFF_NOT_ASSIGNED_TO_BRANCH',
           );
         }
       }),
@@ -70,7 +71,8 @@ export class AppointmentAvailabilityGuard {
         );
         if (!isBookable) {
           throw new ConflictError(
-            `Service ${serviceId} is not bookable at branch ${input.branchId}.`,
+            'Selected service is not bookable at this branch.',
+            'SERVICE_NOT_OFFERED',
           );
         }
       }),
@@ -111,7 +113,10 @@ export class AppointmentAvailabilityGuard {
     // ── 3. Branch operating hours enforcement (marketplace only) ───────────
     if (input.bookingChannel === 'marketplace') {
       if (!branchHours || branchHours.isClosed || !branchHours.opensAt || !branchHours.closesAt) {
-        throw new ConflictError('Cannot book appointment: branch is closed on the selected date.');
+        throw new ConflictError(
+          'Cannot book appointment: branch is closed on the selected date.',
+          'BRANCH_CLOSED',
+        );
       }
 
       const branchOpenUtc = zonedTimeToUtc(dateStr, branchHours.opensAt, branchTz);
@@ -120,6 +125,7 @@ export class AppointmentAvailabilityGuard {
       if (input.scheduledStartAt < branchOpenUtc || input.scheduledEndAt > branchCloseUtc) {
         throw new ConflictError(
           `Cannot book appointment: appointment time falls outside branch operating hours (${branchHours.opensAt}-${branchHours.closesAt}).`,
+          'OUTSIDE_WORKING_HOURS',
         );
       }
     }
@@ -151,7 +157,8 @@ export class AppointmentAvailabilityGuard {
       if (input.bookingChannel === 'marketplace') {
         if (!candidate) {
           throw new ConflictError(
-            `Staff member ${seg.staffMemberId} is not scheduled to work at the selected time.`,
+            'Selected staff member is not scheduled to work at the selected time.',
+            'OUTSIDE_WORKING_HOURS',
           );
         }
         const segStartStr = utcToZonedTimeString(seg.startsAt, branchTz);
@@ -161,7 +168,8 @@ export class AppointmentAvailabilityGuard {
         );
         if (!hasShift) {
           throw new ConflictError(
-            `Staff member ${seg.staffMemberId} is not scheduled to work at the selected time.`,
+            'Selected staff member is not scheduled to work at the selected time.',
+            'OUTSIDE_WORKING_HOURS',
           );
         }
       }
@@ -173,7 +181,8 @@ export class AppointmentAvailabilityGuard {
         );
         if (hasTimeOff) {
           throw new ConflictError(
-            `Staff member ${seg.staffMemberId} has approved time off during the requested slot.`,
+            'Selected staff member has approved time off during the requested slot.',
+            'STAFF_TIME_OFF',
           );
         }
       }

@@ -4,7 +4,7 @@ import {
   customerTags,
   type Database,
 } from '@salon/database';
-import { handleUniqueConstraint } from '@salon/shared';
+import { extractPostgresError, handleUniqueConstraint } from '@salon/shared';
 import { and, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import type {
   CreateCustomerData,
@@ -44,11 +44,16 @@ export class CustomerRepository implements ICustomerRepository {
 
       return inserted as BusinessCustomerEntity;
     } catch (error: unknown) {
-      // Race-condition guard: a concurrent insert can violate the unique email
-      // index between the use-case's read-before-write check and the flush.
+      // Race-condition guard: a concurrent insert can violate a unique index
+      // between the use-case's read-before-write check and the flush. Both
+      // unique indexes here are tenant-scoped, so we map every one of them.
       handleUniqueConstraint(error, {
         uq_bus_customers_email:
           'A customer with this email address already exists in this salon directory',
+        // A first-time booking by a user can race with itself: both requests read
+        // `findByUserId` -> null, both `INSERT` -> the loser hits this unique index
+        // and must re-read and return the winner's row (M-06), not 500.
+        uq_bus_customers_user: 'This user already has a customer profile in this salon',
       });
     }
   }
@@ -203,6 +208,37 @@ export class CustomerRepository implements ICustomerRepository {
       .returning();
 
     return (claimed as BusinessCustomerEntity) ?? null;
+  }
+
+  /**
+   * Compensating hard-delete for a customer row provisioned during a marketplace
+   * booking that subsequently failed at the atomic reservation step (M-01
+   * residual race). Scoped strictly to `(businessId, customerId)`.
+   *
+   * The `appointments.business_customer_id` FK is `ON DELETE RESTRICT`, so if a
+   * concurrent booking already claimed this customer, Postgres refuses the delete
+   * (SQLSTATE 23503). We swallow that specific violation and report `false` —
+   * the row is no longer an orphan, so leaving it is correct. Any other error is
+   * re-thrown. Returns `true` only when a row was actually deleted.
+   */
+  async deleteOrphan(businessId: string, customerId: string): Promise<boolean> {
+    try {
+      const deleted = await this.db
+        .delete(businessCustomers)
+        .where(
+          and(eq(businessCustomers.businessId, businessId), eq(businessCustomers.id, customerId)),
+        )
+        .returning({ id: businessCustomers.id });
+
+      return deleted.length > 0;
+    } catch (error: unknown) {
+      // 23503 foreign_key_violation: a concurrent booking already references this
+      // customer. It is not an orphan anymore — keep it and report no-op.
+      if (extractPostgresError(error)?.code === '23503') {
+        return false;
+      }
+      throw error;
+    }
   }
 
   /**
