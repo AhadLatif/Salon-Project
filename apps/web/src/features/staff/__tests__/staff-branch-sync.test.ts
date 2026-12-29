@@ -269,4 +269,41 @@ describe('Staff Branch Synchronization & Partial Recovery Contract (FE-12)', () 
     expect(html).not.toContain('checked=""');
     expect(html).not.toContain('>Primary<');
   });
+
+  it('omits roleId from PATCH payload when roleId is unchanged so managers without business.roles.manage can save profile and branch updates', async () => {
+    const updateMutation = {
+      mutateAsync: vi.fn(async () => mockCreatedStaff),
+    };
+    const noopMutation = { mutateAsync: vi.fn(async () => ({})) };
+
+    await syncStaffMember({
+      data: { ...DEFAULT_STAFF_VALUES, displayName: 'Zainab Ali', jobTitle: 'Senior Stylist' },
+      isEditing: true,
+      staffMemberId: 'staff-1',
+      selectedRoleId: 'role-high',
+      currentRoleId: 'role-high',
+      selectedServiceIds: new Set(),
+      selectedBranchIds: new Set(['branch-a']),
+      primaryBranchId: 'branch-a',
+      serverServiceIds: new Set(),
+      serverBranchIds: new Set(['branch-a']),
+      serverPrimaryBranchId: 'branch-a',
+      createMutation: { mutateAsync: vi.fn() },
+      updateMutation,
+      assignServiceMutation: noopMutation,
+      unassignServiceMutation: noopMutation,
+      assignBranchMutation: noopMutation,
+      unassignBranchMutation: noopMutation,
+    });
+
+    expect(updateMutation.mutateAsync).toHaveBeenCalledTimes(1);
+    expect(updateMutation.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        staffMemberId: 'staff-1',
+        payload: expect.objectContaining({
+          roleId: undefined,
+        }),
+      }),
+    );
+  });
 });

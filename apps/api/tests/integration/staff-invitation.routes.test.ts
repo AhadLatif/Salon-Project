@@ -477,8 +477,8 @@ describe('Staff Invitation Routes Integration Tests', () => {
       (s: { email: string | null }) => s.email === 'alice.owner@example.com',
     );
     expect(refreshedOwnerStaff).toBeDefined();
-    expect(refreshedOwnerStaff.branchIds).toContain(branchId);
-    expect(refreshedOwnerStaff.serviceIds).toContain(serviceId);
+    expect(refreshedOwnerStaff.branchIds).toEqual([]);
+    expect(refreshedOwnerStaff.serviceIds).toEqual([]);
 
     // 5. Qalb (Basic role) can book a walk-in appointment on their own schedule
     const bookByQalbRes = await request(app)
@@ -500,7 +500,21 @@ describe('Staff Invitation Routes Integration Tests', () => {
     expect(bookByQalbRes.status).toBe(201);
     expect(bookByQalbRes.body.data.appointment.segments[0].staffMemberId).toBe(invitedStaffId);
 
-    // 6. Owner can also be booked for the service using their auto-provisioned staff profile
+    // 6. The owner's profile becomes bookable after explicit branch and service setup.
+    const assignOwnerBranch = await request(app)
+      .post(`/api/v1/businesses/${businessId}/staff/${ownerStaff.id}/branches`)
+      .set(auth(ownerToken))
+      .set('x-business-id', businessId)
+      .send({ branchId, isPrimary: true });
+    expect(assignOwnerBranch.status).toBe(201);
+
+    const assignOwnerService = await request(app)
+      .post(`/api/v1/businesses/${businessId}/staff/${ownerStaff.id}/services`)
+      .set(auth(ownerToken))
+      .set('x-business-id', businessId)
+      .send({ serviceId, isBookable: true });
+    expect(assignOwnerService.status).toBe(201);
+
     const bookForOwnerRes = await request(app)
       .post(`/api/v1/businesses/${businessId}/appointments`)
       .set(auth(ownerToken))

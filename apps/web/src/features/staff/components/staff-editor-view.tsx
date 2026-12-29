@@ -191,7 +191,7 @@ export function StaffEditorView({ staffMemberId }: StaffEditorViewProps) {
         isEditing,
         staffMemberId: effectiveStaffId,
         member,
-        selectedRoleId,
+        selectedRoleId: canManageRoles ? selectedRoleId : undefined,
         currentRoleId,
         selectedServiceIds,
         selectedBranchIds,
@@ -205,7 +205,7 @@ export function StaffEditorView({ staffMemberId }: StaffEditorViewProps) {
         unassignServiceMutation,
         assignBranchMutation,
         unassignBranchMutation,
-        assignRoleMutation,
+        assignRoleMutation: canManageRoles ? assignRoleMutation : undefined,
       });
 
       commitPersistedBaseline({

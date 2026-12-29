@@ -120,8 +120,6 @@ export function createStaffModule(deps: StaffModuleDependencies): StaffModule {
   const getStaffMembersUseCase = new GetStaffMembersUseCase(
     staffRepository,
     deps.staffOnboardingService,
-    deps.branchValidator,
-    deps.serviceValidator,
   );
   const assignStaffToBranchUseCase = new AssignStaffToBranchUseCase(
     staffRepository,

@@ -180,12 +180,16 @@ export async function syncStaffMember({
           : undefined
       : undefined;
 
+    const isRoleChanging = Boolean(
+      selectedRoleId && selectedRoleId !== (currentRoleId ?? member?.roleId ?? undefined),
+    );
+
     await updateMutation.mutateAsync({
       staffMemberId,
       payload: {
         displayName: data.displayName.trim(),
         email: targetEmail,
-        roleId: selectedRoleId || undefined,
+        roleId: isRoleChanging ? selectedRoleId : undefined,
         jobTitle: data.jobTitle?.trim() || null,
         employmentType: data.employmentType,
         hireDate: data.hireDate || null,

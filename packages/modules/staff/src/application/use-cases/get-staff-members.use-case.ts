@@ -1,6 +1,4 @@
 import type { StaffMemberEntity } from '../../domain/entities/staff-member.entity.js';
-import type { IBranchValidator } from '../ports/branch-validator.port.js';
-import type { IServiceValidator } from '../ports/service-validator.port.js';
 import type { IStaffOnboardingPort } from '../ports/staff-onboarding.port.js';
 import type { IStaffRepository, StaffMembersFilter } from '../ports/staff-repository.port.js';
 import type { EnrichedStaffMember } from '../presenters/staff-member.presenter.js';
@@ -9,19 +7,9 @@ export class GetStaffMembersUseCase {
   constructor(
     private readonly staffRepository: IStaffRepository,
     private readonly staffOnboardingPort?: IStaffOnboardingPort,
-    private readonly branchValidator?: IBranchValidator,
-    private readonly serviceValidator?: IServiceValidator,
   ) {}
 
-  /**
-   * Idempotently ensures the business Owner has an active `staff_members` profile so the creator
-   * of a salon automatically appears in Team Members, can be assigned to services, and can be
-   * booked on the calendar without manual self-onboarding.
-   *
-   * If the auto-provisioned Owner profile has no branch or service allocations yet (e.g. right
-   * after completing the onboarding wizard where branches and starter services are created after
-   * the business), links the Owner to the business's active branches and starter services.
-   */
+  /** Provisions the owner's staff profile during business creation. Assignments are explicit. */
   async ensureOwnerStaffProfile(businessId: string): Promise<void> {
     if (
       !this.staffOnboardingPort?.getOwnerStaffBootstrap ||
@@ -30,73 +18,29 @@ export class GetStaffMembersUseCase {
       return;
     }
 
-    const ownerBootstrap = await this.staffOnboardingPort.getOwnerStaffBootstrap(businessId);
-    if (!ownerBootstrap) return;
+    const owner = await this.staffOnboardingPort.getOwnerStaffBootstrap(businessId);
+    if (!owner) return;
 
-    let ownerStaff = await this.staffRepository.findAnyByBusinessMemberId(
+    const existing = await this.staffRepository.findAnyByBusinessMemberId(
       businessId,
-      ownerBootstrap.businessMemberId,
+      owner.businessMemberId,
     );
+    if (existing) return;
 
-    if (!ownerStaff) {
-      try {
-        ownerStaff = await this.staffRepository.create({
-          businessId,
-          businessMemberId: ownerBootstrap.businessMemberId,
-          displayName: ownerBootstrap.displayName,
-          jobTitle: 'Owner',
-          employmentType: 'full_time',
-        });
-      } catch {
-        ownerStaff = await this.staffRepository.findAnyByBusinessMemberId(
-          businessId,
-          ownerBootstrap.businessMemberId,
-        );
-      }
-    }
-
-    if (ownerStaff?.status !== 'active' || ownerStaff.jobTitle !== 'Owner') {
-      return;
-    }
-
-    // Seed initial branch & service allocations for the auto-provisioned Owner profile
-    // if none exist yet so both the Team Editor and Service Editor reflect the Owner's assignments.
-    if (this.branchValidator?.getActiveBranchIds) {
-      const existingBranches = await this.staffRepository.getBranchAssignments(
+    try {
+      await this.staffRepository.create({
         businessId,
-        ownerStaff.id,
-      );
-      if (existingBranches.length === 0) {
-        const activeBranchIds = await this.branchValidator.getActiveBranchIds(businessId);
-        for (let i = 0; i < activeBranchIds.length; i++) {
-          const branchId = activeBranchIds[i];
-          if (!branchId) continue;
-          try {
-            await this.staffRepository.assignToBranch(businessId, ownerStaff.id, branchId, i === 0);
-          } catch {
-            // Ignore concurrent branch assignment race
-          }
-        }
-      }
-    }
-
-    if (this.serviceValidator?.getActiveServiceIds) {
-      const existingServices = await this.staffRepository.getServiceAssignments(
+        businessMemberId: owner.businessMemberId,
+        displayName: owner.displayName,
+        jobTitle: 'Owner',
+        employmentType: 'full_time',
+      });
+    } catch (error) {
+      const concurrentProfile = await this.staffRepository.findAnyByBusinessMemberId(
         businessId,
-        ownerStaff.id,
+        owner.businessMemberId,
       );
-      if (existingServices.length === 0) {
-        const activeServiceIds = await this.serviceValidator.getActiveServiceIds(businessId);
-        for (const serviceId of activeServiceIds) {
-          try {
-            await this.staffRepository.assignService(businessId, ownerStaff.id, serviceId, {
-              isBookable: true,
-            });
-          } catch {
-            // Ignore concurrent service assignment race
-          }
-        }
-      }
+      if (!concurrentProfile) throw error;
     }
   }
 
@@ -111,8 +55,6 @@ export class GetStaffMembersUseCase {
   }
 
   async execute(businessId: string, filter?: StaffMembersFilter): Promise<EnrichedStaffMember[]> {
-    await this.ensureOwnerStaffProfile(businessId);
-
     const [staffList, assignments] = await Promise.all([
       this.staffRepository.findAllByBusinessId(businessId, filter),
       this.staffRepository.getStaffAssignmentsSummary

@@ -1,7 +1,11 @@
 import { ConflictError, ResourceNotFoundError } from '@salon/shared';
+import type { NextFunction, Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRequireRoleManageIfRolePresentMiddleware } from '../src/api/middlewares/require-role-manage-if-role-present.middleware.js';
 import type { IStaffOnboardingPort } from '../src/application/ports/staff-onboarding.port.js';
 import type { IStaffRepository } from '../src/application/ports/staff-repository.port.js';
+import { GetStaffMemberDetailsUseCase } from '../src/application/use-cases/get-staff-member-details.use-case.js';
+import { GetStaffMembersUseCase } from '../src/application/use-cases/get-staff-members.use-case.js';
 import { ResendStaffInvitationUseCase } from '../src/application/use-cases/resend-staff-invitation.use-case.js';
 import { RevokeStaffInvitationUseCase } from '../src/application/use-cases/revoke-staff-invitation.use-case.js';
 import { UpdateStaffMemberUseCase } from '../src/application/use-cases/update-staff-member.use-case.js';
@@ -145,6 +149,83 @@ describe('Staff Lifecycle Security Guards', () => {
         businessId,
         businessMemberId,
       );
+    });
+  });
+
+  describe('Staff role permissions and read-only profiles', () => {
+    it.each([
+      [{ displayName: 'Ahad Latif' }, false],
+      [{ displayName: 'Ahad Latif', roleId: 'role-high-123' }, true],
+    ])('requires roles.manage only for role-bearing profile updates (%j)', (body, requiresRole) => {
+      const requireRolesManage = vi.fn();
+      const middleware = createRequireRoleManageIfRolePresentMiddleware(requireRolesManage);
+      const next = vi.fn();
+
+      middleware({ body } as Request, {} as Response, next as NextFunction);
+
+      expect(requireRolesManage).toHaveBeenCalledTimes(requiresRole ? 1 : 0);
+      expect(next).toHaveBeenCalledTimes(requiresRole ? 0 : 1);
+    });
+
+    it('reads the public job title and access role without writing profile or assignments', async () => {
+      mockStaffRepository.findAllByBusinessId = vi.fn().mockResolvedValue([
+        {
+          id: staffMemberId,
+          businessId,
+          businessMemberId,
+          displayName: 'Ahad Latif',
+          jobTitle: 'Owner',
+          status: 'active',
+        },
+      ]);
+      mockStaffRepository.findById = vi.fn().mockResolvedValue({
+        id: staffMemberId,
+        businessId,
+        businessMemberId,
+        displayName: 'Ahad Latif',
+        jobTitle: 'Owner',
+        status: 'active',
+      });
+      mockStaffRepository.getBranchAssignments = vi.fn().mockResolvedValue([]);
+      mockStaffRepository.getServiceAssignments = vi.fn().mockResolvedValue([]);
+      mockStaffRepository.getWorkSchedules = vi.fn().mockResolvedValue([]);
+      mockStaffRepository.create = vi.fn();
+      mockStaffRepository.assignToBranch = vi.fn();
+      mockStaffRepository.assignService = vi.fn();
+      mockStaffOnboardingPort.getOwnerStaffBootstrap = vi.fn();
+
+      mockStaffOnboardingPort.getMembersAccessMetadata = vi.fn().mockResolvedValue(
+        new Map([
+          [
+            businessMemberId,
+            {
+              email: 'ahadlatif2004@gmail.com',
+              invitationStatus: 'active',
+              roleId: 'role-high-id',
+              roleName: 'High',
+            },
+          ],
+        ]),
+      );
+
+      const listUseCase = new GetStaffMembersUseCase(
+        mockStaffRepository as IStaffRepository,
+        mockStaffOnboardingPort as IStaffOnboardingPort,
+      );
+      const listResult = await listUseCase.execute(businessId);
+      expect(listResult[0]).toMatchObject({ jobTitle: 'Owner', access: { roleName: 'High' } });
+
+      const detailsUseCase = new GetStaffMemberDetailsUseCase(
+        mockStaffRepository as IStaffRepository,
+        mockStaffOnboardingPort as IStaffOnboardingPort,
+      );
+      const detailResult = await detailsUseCase.execute(businessId, staffMemberId);
+      expect(detailResult).toMatchObject({ jobTitle: 'Owner', access: { roleName: 'High' } });
+      expect(mockStaffOnboardingPort.getOwnerStaffBootstrap).not.toHaveBeenCalled();
+      expect(mockStaffRepository.create).not.toHaveBeenCalled();
+      expect(mockStaffRepository.assignToBranch).not.toHaveBeenCalled();
+      expect(mockStaffRepository.assignService).not.toHaveBeenCalled();
+      expect(mockStaffRepository.update).not.toHaveBeenCalled();
     });
   });
 });

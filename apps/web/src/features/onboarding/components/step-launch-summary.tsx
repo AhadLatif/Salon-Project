@@ -317,7 +317,8 @@ export function StepLaunchSummary({
             <div>
               <h3 className="text-sm font-bold text-primary">{teamLabel}</h3>
               <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
-                Calendar and appointment rotas initialized.
+                Before taking bookings, assign staff to a branch and treatments, then add their
+                working hours in Team.
               </p>
             </div>
           </div>
@@ -327,7 +328,7 @@ export function StepLaunchSummary({
             <span>
               {formData.checkpoint?.business?.id
                 ? 'Business checkpoint saved'
-                : 'Ready for bookings'}
+                : 'Staff setup after launch'}
             </span>
           </div>
         </div>
