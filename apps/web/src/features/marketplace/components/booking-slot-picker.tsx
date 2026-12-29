@@ -14,6 +14,7 @@ interface BookingSlotPickerProps {
   additionalServiceIds?: string | undefined;
   timezone: string;
   staffMemberId?: string;
+  initialStartsAt?: string | undefined;
   selectedSlot?: MarketplaceAvailableSlot | null;
   onSelectSlot: (slot: MarketplaceAvailableSlot | null) => void;
 }
@@ -25,6 +26,7 @@ export function BookingSlotPicker({
   additionalServiceIds,
   timezone,
   staffMemberId,
+  initialStartsAt,
   selectedSlot,
   onSelectSlot,
 }: BookingSlotPickerProps) {
@@ -47,9 +49,11 @@ export function BookingSlotPicker({
     return list;
   }, [today]);
 
-  const [selectedDay, setSelectedDay] = useState(() =>
-    selectedSlot ? branchDate(new Date(selectedSlot.startsAt), timezone) : today,
-  );
+  const [selectedDay, setSelectedDay] = useState(() => {
+    const startsAt = selectedSlot?.startsAt ?? initialStartsAt;
+    const savedDay = startsAt ? branchDate(new Date(startsAt), timezone) : today;
+    return days.some((day) => day.dateStr === savedDay) ? savedDay : today;
+  });
 
   // Fetch real-time available slots for the selected date
   const {

@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { useSession } from '@/features/auth/session';
+import { bookingReturnPath } from '@/features/marketplace/booking-handoff';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   const { clientSession } = useSession();
@@ -19,9 +20,13 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
     // For client auth routes (/login, /register), ONLY redirect if client is already authenticated
     if (clientSession.status === 'authenticated') {
-      router.replace('/');
+      const redirect =
+        pathname === '/login' || pathname === '/register'
+          ? bookingReturnPath(new URLSearchParams(window.location.search).get('redirect'))
+          : null;
+      router.replace(redirect ?? '/');
     }
-  }, [clientSession.status, isExemptPage, router]);
+  }, [clientSession.status, isExemptPage, pathname, router]);
 
   // Exempt auth routes should render immediately without blocking
   if (isChoosePage) {

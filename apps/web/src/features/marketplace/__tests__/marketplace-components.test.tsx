@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { branchDate, formatBranchTime } from '../booking-time';
+import { BookingCheckoutForm } from '../components/booking-checkout-form';
 import { MarketplaceCategoryRail } from '../components/marketplace-category-rail';
 import { MarketplaceHeroSearch } from '../components/marketplace-hero-search';
 import { VenueCard } from '../components/venue-card';
@@ -75,6 +76,40 @@ describe('Marketplace Components UI & Contract Tests', () => {
       },
     ],
   };
+
+  it('keeps the booking summary and blocks reservation when the restored time check fails', () => {
+    const noop = () => {};
+    const markup = renderToStaticMarkup(
+      <BookingCheckoutForm
+        salon={mockBusiness}
+        selectedServices={mockBusiness.services ?? []}
+        selectedStaff={null}
+        selectedSlot={{
+          staffMemberId: 'staff-1',
+          startsAt: '2030-01-02T10:00:00Z',
+          endsAt: '2030-01-02T11:00:00Z',
+        }}
+        timezone="Asia/Karachi"
+        firstName="Guest"
+        onChangeFirstName={noop}
+        lastName=""
+        onChangeLastName={noop}
+        phoneNumber=""
+        onChangePhoneNumber={noop}
+        notes=""
+        onChangeNotes={noop}
+        onSubmit={noop}
+        isPending={false}
+        slotCheck="failed"
+        onRetrySlotCheck={noop}
+      />,
+    );
+
+    expect(markup).toContain('Jan 2, 3:00 PM');
+    expect(markup).toContain('Balayage Color');
+    expect(markup).toContain('Retry time check');
+    expect(markup).toMatch(/<button[^>]* disabled=""[^>]*>Confirm &amp; Reserve Appointment/);
+  });
 
   it('shows a real salon and branch without implying a rating or a time slot', () => {
     const html = renderToStaticMarkup(<VenueCard business={mockBusiness} />);

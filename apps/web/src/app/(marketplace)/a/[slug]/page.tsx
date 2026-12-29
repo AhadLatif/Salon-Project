@@ -3,8 +3,10 @@
 import { Button } from '@salon/ui';
 import { MapPin, Scissors } from 'lucide-react';
 import Link from 'next/link';
-import { use, useState } from 'react';
+import { use, useEffect, useState } from 'react';
+import { useSession } from '@/features/auth/session';
 import { usePublicSalon } from '@/features/marketplace/api';
+import { type BookingDraft, takeBookingDraft } from '@/features/marketplace/booking-handoff';
 import { BookingFunnelSheet } from '@/features/marketplace/components/booking-funnel-sheet';
 import { SalonHeader } from '@/features/marketplace/components/salon-header';
 import { SalonOpeningHours } from '@/features/marketplace/components/salon-opening-hours';
@@ -16,15 +18,36 @@ export default function PublicSalonProfilePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ branchId?: string | string[] }>;
+  searchParams: Promise<{ branchId?: string | string[]; resume?: string | string[] }>;
 }) {
   const resolvedParams = use(params);
   const slug = resolvedParams.slug;
-  const { branchId } = use(searchParams);
+  const { branchId, resume } = use(searchParams);
 
   const { data: salon, isLoading, isError } = usePublicSalon(slug);
   const [selectedServiceForBooking, setSelectedServiceForBooking] =
     useState<MarketplaceService | null>(null);
+
+  const { status, user } = useSession();
+  const userId = user?.id;
+  const [restored, setRestored] = useState<{ path: string; userId: string; draft: BookingDraft }>();
+  const resumePath =
+    typeof resume === 'string' && typeof branchId === 'string'
+      ? `/a/${slug}?branchId=${branchId}&resume=${resume}`
+      : undefined;
+  const draft =
+    status === 'authenticated' &&
+    restored &&
+    restored.path === resumePath &&
+    restored.userId === userId
+      ? restored.draft
+      : undefined;
+
+  useEffect(() => {
+    if (status !== 'authenticated' || !resumePath || !userId) return;
+    const draft = takeBookingDraft(resumePath);
+    if (draft) setRestored({ path: resumePath, userId, draft });
+  }, [status, resumePath, userId]);
 
   if (isLoading) {
     return (
@@ -165,11 +188,15 @@ export default function PublicSalonProfilePage({
       </div>
 
       {/* 4-Step Interactive Booking Funnel Sheet */}
-      {selectedServiceForBooking && (
+      {(selectedServiceForBooking || draft) && (
         <BookingFunnelSheet
-          key={primaryBranch?.id}
-          isOpen={Boolean(selectedServiceForBooking)}
-          onClose={() => setSelectedServiceForBooking(null)}
+          key={draft ? resumePath : primaryBranch?.id}
+          isOpen
+          onClose={() => {
+            setSelectedServiceForBooking(null);
+            setRestored(undefined);
+          }}
+          draft={draft}
           salon={salon}
           primaryBranch={primaryBranch}
           initialService={selectedServiceForBooking}

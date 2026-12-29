@@ -1,22 +1,25 @@
 'use client';
 
 import { Button, cn, Sheet, SheetContent, SheetDescription, SheetTitle } from '@salon/ui';
-import { ArrowLeft, CheckCircle2, X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useSession } from '@/features/auth/session';
 import { MarketplaceApiError, useCreatePublicAppointment } from '../api';
+import { type BookingDraft, startBookingHandoff } from '../booking-handoff';
 import type {
   MarketplaceAvailableSlot,
   MarketplaceService,
   MarketplaceStaff,
   PublicBusinessDetail,
 } from '../types';
+import { useBookingHandoffCheck } from '../use-booking-handoff-check';
 import { BookingCheckoutForm } from './booking-checkout-form';
 import { BookingEmailVerification } from './booking-email-verification';
 import { BookingSlotPicker } from './booking-slot-picker';
 import { BookingProfessionalStep, BookingServicesStep } from './booking-step-panels';
+import { BookingSuccess } from './booking-success';
 
 type BookingStep = 'services' | 'professional' | 'time' | 'confirm' | 'success';
 
@@ -57,6 +60,7 @@ interface BookingFunnelSheetProps {
   onClose: () => void;
   salon: PublicBusinessDetail;
   primaryBranch: PublicBusinessDetail['branches'][number] | undefined;
+  draft?: BookingDraft | undefined;
   initialService?: MarketplaceService | null;
 }
 
@@ -66,22 +70,35 @@ export function BookingFunnelSheet({
   salon,
   primaryBranch,
   initialService,
+  draft,
 }: BookingFunnelSheetProps) {
   const router = useRouter();
   const { user, status } = useSession();
   const createAppointmentMutation = useCreatePublicAppointment();
 
-  const [currentStep, setCurrentStep] = useState<BookingStep>('services');
-  const [selectedServices, setSelectedServices] = useState<MarketplaceService[]>(
-    initialService ? [initialService] : salon.services?.[0] ? [salon.services[0]] : [],
+  const [currentStep, setCurrentStep] = useState<BookingStep>(draft ? 'confirm' : 'services');
+  const [selectedServices, setSelectedServices] = useState<MarketplaceService[]>(() =>
+    draft
+      ? draft.serviceIds.flatMap((id) => salon.services?.find((service) => service.id === id) ?? [])
+      : initialService
+        ? [initialService]
+        : salon.services?.[0]
+          ? [salon.services[0]]
+          : [],
   );
-  const [selectedStaff, setSelectedStaff] = useState<MarketplaceStaff | null>(null);
-  const [selectedSlot, setSelectedSlot] = useState<MarketplaceAvailableSlot | null>(null);
+  const [selectedStaff, setSelectedStaff] = useState<MarketplaceStaff | null>(
+    () => salon.staff?.find(({ id }) => id === draft?.staffId) ?? null,
+  );
+  const [selectedSlot, setSelectedSlot] = useState<MarketplaceAvailableSlot | null>(
+    draft?.slot ?? null,
+  );
 
-  const [firstName, setFirstName] = useState(user?.fullName?.split(' ')[0] || '');
-  const [lastName, setLastName] = useState(user?.fullName?.split(' ')[1] || '');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [notes, setNotes] = useState('');
+  const [firstName, setFirstName] = useState(
+    draft?.firstName ?? user?.fullName?.split(' ')[0] ?? '',
+  );
+  const [lastName, setLastName] = useState(draft?.lastName ?? user?.fullName?.split(' ')[1] ?? '');
+  const [phoneNumber, setPhoneNumber] = useState(draft?.phoneNumber ?? '');
+  const [notes, setNotes] = useState(draft?.notes ?? '');
   const [emailToVerify, setEmailToVerify] = useState<string | null>(null);
 
   const allServices = salon.services ?? [];
@@ -90,6 +107,14 @@ export function BookingFunnelSheet({
   const activeStepIndex = BOOKING_STEPS.findIndex((s) => s.id === currentStep);
   const stepNumber = activeStepIndex >= 0 ? activeStepIndex + 1 : BOOKING_STEPS.length;
   const activeStepMeta = BOOKING_STEPS[activeStepIndex >= 0 ? activeStepIndex : 0];
+
+  const { slotCheck, retrySlotCheck } = useBookingHandoffCheck(
+    draft,
+    primaryBranch,
+    salon,
+    setSelectedSlot,
+    setCurrentStep,
+  );
 
   const handleToggleService = (service: MarketplaceService) => {
     if (selectedServices.some((s) => s.id === service.id)) {
@@ -104,7 +129,8 @@ export function BookingFunnelSheet({
   };
 
   const handleBack = () => {
-    if (currentStep === 'confirm') setCurrentStep('time');
+    if (slotCheck !== 'done') onClose();
+    else if (currentStep === 'confirm') setCurrentStep('time');
     else if (currentStep === 'time') setCurrentStep('professional');
     else if (currentStep === 'professional') setCurrentStep('services');
     else onClose();
@@ -129,6 +155,7 @@ export function BookingFunnelSheet({
   };
 
   const handleConfirmBooking = async () => {
+    if (slotCheck !== 'done') return;
     if (!firstName.trim()) {
       toast.error('Please enter your first name');
       return;
@@ -139,6 +166,21 @@ export function BookingFunnelSheet({
     }
     if (!selectedSlot) {
       toast.error('Please select a time slot');
+      return;
+    }
+
+    if (status === 'loading') return;
+    if (status !== 'authenticated') {
+      const returnTo = startBookingHandoff(salon.slug, primaryBranch.id, {
+        serviceIds: selectedServices.map(({ id }) => id),
+        staffId: selectedStaff?.id,
+        slot: selectedSlot,
+        firstName,
+        lastName,
+        phoneNumber,
+        notes,
+      });
+      router.push(`/login?redirect=${encodeURIComponent(returnTo)}`);
       return;
     }
 
@@ -160,12 +202,6 @@ export function BookingFunnelSheet({
       setCurrentStep('success');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to reserve appointment';
-      if (status !== 'authenticated') {
-        toast.error('Please sign in or create an account to finalize your reservation');
-        const returnTo = window.location.pathname + window.location.search;
-        router.push(`/login?redirect=${encodeURIComponent(returnTo)}`);
-        return;
-      }
       if (
         err instanceof MarketplaceApiError &&
         err.status === 403 &&
@@ -191,7 +227,6 @@ export function BookingFunnelSheet({
           Select services, specialist, date, time, and confirm your appointment.
         </SheetDescription>
 
-        {/* 1. Edge-to-Edge Onboarding-Style Header & Stepper */}
         <header className="w-full border-b border-border bg-surface shrink-0">
           <div className="w-full px-4 sm:px-6 md:px-12 pt-3 pb-2 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -248,7 +283,6 @@ export function BookingFunnelSheet({
           )}
         </header>
 
-        {/* 2. Centered Content Canvas (Matching OnboardingWizard) */}
         <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 sm:py-12">
           <div
             key={currentStep}
@@ -265,7 +299,6 @@ export function BookingFunnelSheet({
               </div>
             )}
 
-            {/* Step 1: Select Services */}
             {currentStep === 'services' && (
               <BookingServicesStep
                 services={allServices}
@@ -275,7 +308,6 @@ export function BookingFunnelSheet({
               />
             )}
 
-            {/* Step 2: Select Professional */}
             {currentStep === 'professional' && (
               <BookingProfessionalStep
                 staff={allStaff}
@@ -288,7 +320,6 @@ export function BookingFunnelSheet({
               />
             )}
 
-            {/* Step 3: Select Date & Time */}
             {currentStep === 'time' && primaryBranch && selectedServices[0] && (
               <div className="space-y-6">
                 <BookingSlotPicker
@@ -303,6 +334,7 @@ export function BookingFunnelSheet({
                   }
                   timezone={primaryBranch.timezone}
                   staffMemberId={selectedStaff?.id}
+                  initialStartsAt={draft?.slot.startsAt}
                   selectedSlot={selectedSlot}
                   onSelectSlot={(slot) => {
                     setSelectedSlot(slot);
@@ -320,7 +352,6 @@ export function BookingFunnelSheet({
               </div>
             )}
 
-            {/* Step 4: Confirm Booking & Customer Details Form */}
             {currentStep === 'confirm' && emailToVerify && (
               <BookingEmailVerification
                 key={emailToVerify}
@@ -345,41 +376,20 @@ export function BookingFunnelSheet({
                 onChangeNotes={setNotes}
                 onSubmit={handleConfirmBooking}
                 isPending={createAppointmentMutation.isPending}
+                slotCheck={slotCheck}
+                onRetrySlotCheck={retrySlotCheck}
               />
             )}
 
-            {/* Success Screen */}
             {currentStep === 'success' && (
-              <div className="py-12 text-center space-y-4">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/15 text-success mx-auto">
-                  <CheckCircle2 className="h-9 w-9" />
-                </div>
-                <h3 className="text-2xl font-bold text-primary">Appointment Reserved!</h3>
-                <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                  Your reservation at {salon.name} has been submitted. The salon will confirm your
-                  appointment shortly.
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    onClick={() => {
-                      onClose();
-                      router.push('/profile?tab=activity');
-                    }}
-                    className="rounded-btn px-6 h-11 text-sm font-semibold cursor-pointer"
-                  >
-                    View my bookings
-                  </Button>
-                  <Button
-                    size="lg"
-                    onClick={onClose}
-                    className="rounded-btn bg-primary text-primary-foreground px-8 h-11 text-sm font-semibold cursor-pointer"
-                  >
-                    Done
-                  </Button>
-                </div>
-              </div>
+              <BookingSuccess
+                salonName={salon.name}
+                onClose={onClose}
+                onViewBookings={() => {
+                  onClose();
+                  router.push('/profile?tab=activity');
+                }}
+              />
             )}
           </div>
         </div>

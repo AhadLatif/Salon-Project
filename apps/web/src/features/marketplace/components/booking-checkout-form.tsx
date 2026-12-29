@@ -8,6 +8,7 @@ import type {
   MarketplaceStaff,
   PublicBusinessDetail,
 } from '../types';
+import type { SlotCheckStatus } from '../use-booking-handoff-check';
 
 interface BookingCheckoutFormProps {
   salon: PublicBusinessDetail;
@@ -25,6 +26,8 @@ interface BookingCheckoutFormProps {
   onChangeNotes: (val: string) => void;
   onSubmit: () => void;
   isPending: boolean;
+  slotCheck: SlotCheckStatus;
+  onRetrySlotCheck: () => void;
 }
 
 export function BookingCheckoutForm({
@@ -43,6 +46,8 @@ export function BookingCheckoutForm({
   onChangeNotes,
   onSubmit,
   isPending,
+  slotCheck,
+  onRetrySlotCheck,
 }: BookingCheckoutFormProps) {
   return (
     <div className="mt-4 space-y-4">
@@ -108,10 +113,19 @@ export function BookingCheckoutForm({
         </div>
       </div>
 
+      {slotCheck === 'checking' && <p role="status">Checking your selected time…</p>}
+      {slotCheck === 'failed' && (
+        <div className="space-y-2">
+          <p role="status">Could not check your selected time. Your selection is still here.</p>
+          <Button variant="outline" onClick={onRetrySlotCheck}>
+            Retry time check
+          </Button>
+        </div>
+      )}
       <div className="pt-2">
         <Button
           size="lg"
-          disabled={isPending}
+          disabled={slotCheck !== 'done' || isPending}
           onClick={onSubmit}
           className="w-full rounded-btn bg-primary text-primary-foreground hover:bg-gray-800 font-bold text-xs h-11"
         >

@@ -235,8 +235,10 @@ export function RegisterForm({
         portal,
       );
 
-      router.push(portal === 'partner' ? '/partner/onboarding' : '/');
-      router.refresh();
+      if (portal === 'partner') {
+        router.push('/partner/onboarding');
+        router.refresh();
+      }
     } catch (error) {
       if (error instanceof AuthApiError && error.details && Object.keys(error.details).length > 0) {
         const { summaryMessage } = applyServerValidationErrors({
