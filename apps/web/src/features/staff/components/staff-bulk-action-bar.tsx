@@ -18,7 +18,7 @@ export function StaffBulkActionBar({
 
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-xl w-[calc(100%-2rem)] sm:w-auto animate-dock-enter">
-      <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4 px-4 py-2.5 rounded-pill bg-gray-900 text-white shadow-xl border border-gray-800">
+      <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4 px-4 py-2.5 rounded-pill bg-gray-900 text-white shadow-lg border border-gray-800">
         <div className="flex items-center gap-2">
           <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/20 px-1.5 text-2xs font-bold text-white">
             {selectedCount}
