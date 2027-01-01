@@ -1,4 +1,22 @@
 import type { ServiceEntity } from '../../domain/entities/service.entity.js';
+import type {
+  ServiceMediaEntity,
+  ServiceMediaPurpose,
+} from '../../domain/entities/service-media.entity.js';
+
+export interface AttachServiceMediaData {
+  mediaFileId: string;
+  purpose: ServiceMediaPurpose;
+  sortOrder: number;
+  isPrimary: boolean;
+}
+
+export interface ReorderServiceMediaItemData {
+  mediaFileId: string;
+  purpose?: ServiceMediaPurpose | undefined;
+  sortOrder: number;
+  isPrimary: boolean;
+}
 
 export interface CreateServiceData {
   businessId: string;
@@ -88,4 +106,24 @@ export interface IServiceRepository {
     serviceId: string,
     branchId: string,
   ): Promise<boolean>;
+
+  // --- Service Media (service_media) ---
+
+  listServiceMedia(businessId: string, serviceId: string): Promise<ServiceMediaEntity[]>;
+
+  countServiceMedia(businessId: string, serviceId: string): Promise<number>;
+
+  attachServiceMedia(
+    businessId: string,
+    serviceId: string,
+    input: AttachServiceMediaData,
+  ): Promise<ServiceMediaEntity>;
+
+  reorderServiceMedia(
+    businessId: string,
+    serviceId: string,
+    items: ReorderServiceMediaItemData[],
+  ): Promise<ServiceMediaEntity[]>;
+
+  detachServiceMedia(businessId: string, serviceId: string, mediaFileId: string): Promise<boolean>;
 }

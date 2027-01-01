@@ -5,7 +5,7 @@ import {
   type Database,
 } from '@salon/database';
 import { extractPostgresError, handleUniqueConstraint } from '@salon/shared';
-import { and, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import type {
   CreateCustomerData,
   GetCustomersFilter,
@@ -71,6 +71,29 @@ export class CustomerRepository implements ICustomerRepository {
       .limit(1);
 
     return (customer as BusinessCustomerEntity) ?? null;
+  }
+
+  /**
+   * Batch-fetches only name columns for allow-listed public display formatting,
+   * strictly scoped to the tenant.
+   */
+  async findNamesByIds(
+    businessId: string,
+    customerIds: string[],
+  ): Promise<Array<{ id: string; firstName: string; lastName: string | null }>> {
+    const uniqueIds = [...new Set(customerIds)];
+    if (uniqueIds.length === 0) return [];
+
+    return this.db
+      .select({
+        id: businessCustomers.id,
+        firstName: businessCustomers.firstName,
+        lastName: businessCustomers.lastName,
+      })
+      .from(businessCustomers)
+      .where(
+        and(eq(businessCustomers.businessId, businessId), inArray(businessCustomers.id, uniqueIds)),
+      );
   }
 
   /**

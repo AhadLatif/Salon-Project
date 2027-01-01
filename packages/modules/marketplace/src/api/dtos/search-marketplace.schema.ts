@@ -1,5 +1,6 @@
 import { z } from '@salon/validation';
 import { marketplaceCities } from '../../application/marketplace-cities.js';
+import { branchRatingFields } from './public-business.schema.js';
 
 const coordinate = (min: number, max: number) =>
   z.preprocess((value: string | number | undefined) => {
@@ -84,11 +85,14 @@ export const searchMarketplaceQuerySchema = z
 
 // Serialized coordinates are formatted as decimal strings matching numeric(9,6) database columns.
 export const searchItemSchema = z.object({
+  ...branchRatingFields,
   businessId: z.uuid(),
   businessName: z.string(),
   businessSlug: z.string(),
+  logoUrl: z.string().nullable(),
   branchId: z.uuid(),
   branchName: z.string(),
+  coverImageUrl: z.string().nullable(),
   city: z.string(),
   addressLine1: z.string(),
   latitude: z.string().nullable(),

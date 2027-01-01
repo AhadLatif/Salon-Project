@@ -50,6 +50,10 @@ export interface PaginatedCustomers {
 export interface ICustomerRepository {
   create(data: CreateCustomerData): Promise<BusinessCustomerEntity>;
   findById(businessId: string, customerId: string): Promise<BusinessCustomerEntity | null>;
+  findNamesByIds(
+    businessId: string,
+    customerIds: string[],
+  ): Promise<Array<{ id: string; firstName: string; lastName: string | null }>>;
   findDetailsById(businessId: string, customerId: string): Promise<CustomerWithTagsEntity | null>;
   findByEmail(businessId: string, email: string): Promise<BusinessCustomerEntity | null>;
   findByPhoneOrEmail(

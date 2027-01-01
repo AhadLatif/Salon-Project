@@ -1,5 +1,5 @@
 import type { db } from '@salon/database';
-import { Router } from 'express';
+import { type RequestHandler, Router } from 'express';
 import { AuthController } from './api/controllers/auth.controller.js';
 import {
   buildClearedRefreshCookieOptions,
@@ -7,9 +7,14 @@ import {
   type RuntimeEnvironment,
 } from './api/cookies/refresh-cookie.js';
 import { createAuthMiddleware } from './api/middlewares/auth.middleware.js';
+import {
+  createFailClosedMiddleware,
+  createRequireConfiguredDependencyMiddleware,
+} from './api/middlewares/avatar-upload-guard.middleware.js';
 import type { IEmailService } from './application/ports/email-service.port.js';
 import type { IInvitationMembershipActivator } from './application/ports/invitation-membership-activator.port.js';
 import type { ITokenVerifier } from './application/ports/token-service.port.js';
+import type { IUserAvatarMediaPort } from './application/ports/user-avatar-media.port.js';
 import type { IUserRepository } from './application/ports/user-repository.port.js';
 import {
   IdentityStaffInvitationService,
@@ -24,8 +29,10 @@ import { LoginUseCase } from './application/use-cases/login.use-case.js';
 import { LogoutUseCase } from './application/use-cases/logout.use-case.js';
 import { RefreshTokenUseCase } from './application/use-cases/refresh-token.use-case.js';
 import { RegisterUserUseCase } from './application/use-cases/register-user.use-case.js';
+import { RemoveUserAvatarUseCase } from './application/use-cases/remove-user-avatar.use-case.js';
 import { SendVerificationOtpUseCase } from './application/use-cases/send-verification-otp.use-case.js';
 import { UpdateProfileUseCase } from './application/use-cases/update-profile.use-case.js';
+import { UploadUserAvatarUseCase } from './application/use-cases/upload-user-avatar.use-case.js';
 import { VerifyEmailOtpUseCase } from './application/use-cases/verify-email-otp.use-case.js';
 import { SESSION_TTL_MS } from './domain/session-policy.js';
 import { InvitationTokenRepository } from './infrastructure/repositories/invitation-token.repository.js';
@@ -49,6 +56,7 @@ export * from './api/dtos/otp.schema.js';
 export * from './api/dtos/register-user.schema.js';
 export * from './api/dtos/update-profile.schema.js';
 export * from './api/middlewares/auth.middleware.js';
+export * from './api/middlewares/avatar-upload-guard.middleware.js';
 export * from './application/ports/email-service.port.js';
 export * from './application/ports/invitation-membership-activator.port.js';
 export * from './application/ports/invitation-token-repository.port.js';
@@ -56,7 +64,9 @@ export * from './application/ports/otp-repository.port.js';
 export * from './application/ports/password-service.port.js';
 export * from './application/ports/session-repository.port.js';
 export * from './application/ports/token-service.port.js';
+export * from './application/ports/user-avatar-media.port.js';
 export * from './application/ports/user-repository.port.js';
+export * from './application/presenters/auth.presenter.js';
 export * from './application/services/identity-staff-invitation.service.js';
 export * from './application/use-cases/accept-staff-invitation.use-case.js';
 export * from './application/use-cases/change-password.use-case.js';
@@ -67,11 +77,14 @@ export * from './application/use-cases/login.use-case.js';
 export * from './application/use-cases/logout.use-case.js';
 export * from './application/use-cases/refresh-token.use-case.js';
 export * from './application/use-cases/register-user.use-case.js';
+export * from './application/use-cases/remove-user-avatar.use-case.js';
 export * from './application/use-cases/send-verification-otp.use-case.js';
 export * from './application/use-cases/update-profile.use-case.js';
+export * from './application/use-cases/upload-user-avatar.use-case.js';
 export * from './application/use-cases/verify-email-otp.use-case.js';
 export * from './domain/entities/session.entity.js';
 export * from './domain/entities/user.entity.js';
+export * from './domain/policies/user-avatar.policy.js';
 export * from './domain/session-policy.js';
 export * from './infrastructure/repositories/invitation-token.repository.js';
 export * from './infrastructure/repositories/otp.repository.js';
@@ -100,6 +113,19 @@ export interface IdentityModuleDependencies {
    * Narrow consumer port used to activate `'invited'` workspace memberships upon acceptance.
    */
   invitationMembershipActivator?: IInvitationMembershipActivator | undefined;
+  /**
+   * Narrow consumer port used to store and clean up personal user profile avatars.
+   * Structurally satisfied by `@salon/media`'s `MediaQueryService`.
+   */
+  avatarMediaPort?: IUserAvatarMediaPort | undefined;
+  /**
+   * Multipart upload middleware for `POST /api/v1/auth/me/avatar`.
+   */
+  avatarUploadMiddleware?: RequestHandler | undefined;
+  /**
+   * Dedicated rate limiter middleware for `POST /api/v1/auth/me/avatar`.
+   */
+  avatarUploadRateLimiter?: RequestHandler | undefined;
   /**
    * Optional pre-constructed email service. If omitted, BrevoEmailService is initialized
    * using brevoConfig (or ConsoleEmailService fallback in dev/test).
@@ -138,6 +164,8 @@ export interface IdentityModule {
     inspectStaffInvitationUseCase: InspectStaffInvitationUseCase;
     acceptStaffInvitationUseCase: AcceptStaffInvitationUseCase;
     updateProfileUseCase: UpdateProfileUseCase;
+    uploadUserAvatarUseCase: UploadUserAvatarUseCase;
+    removeUserAvatarUseCase: RemoveUserAvatarUseCase;
     changePasswordUseCase: ChangePasswordUseCase;
   };
 }
@@ -145,6 +173,19 @@ export interface IdentityModule {
 const noopMembershipActivator: IInvitationMembershipActivator = {
   async activateInvitedMember() {
     throw new Error('IInvitationMembershipActivator was not wired into createIdentityModule.');
+  },
+};
+
+const unconfiguredAvatarMediaPort: IUserAvatarMediaPort = {
+  async uploadPersonalImage() {
+    throw new Error(
+      'Security misconfiguration: avatarMediaPort was not wired into createIdentityModule.',
+    );
+  },
+  async deletePersonalImage() {
+    throw new Error(
+      'Security misconfiguration: avatarMediaPort was not wired into createIdentityModule.',
+    );
   },
 };
 
@@ -225,7 +266,10 @@ export function createIdentityModule(deps: IdentityModuleDependencies): Identity
     sessionRepository,
     deps.invitationMembershipActivator ?? noopMembershipActivator,
   );
-  const updateProfileUseCase = new UpdateProfileUseCase(userRepository);
+  const avatarMediaPort = deps.avatarMediaPort ?? unconfiguredAvatarMediaPort;
+  const updateProfileUseCase = new UpdateProfileUseCase(userRepository, deps.avatarMediaPort);
+  const uploadUserAvatarUseCase = new UploadUserAvatarUseCase(userRepository, avatarMediaPort);
+  const removeUserAvatarUseCase = new RemoveUserAvatarUseCase(userRepository, avatarMediaPort);
   const changePasswordUseCase = new ChangePasswordUseCase(
     userRepository,
     passwordService,
@@ -245,12 +289,26 @@ export function createIdentityModule(deps: IdentityModuleDependencies): Identity
     inspectStaffInvitationUseCase,
     acceptStaffInvitationUseCase,
     updateProfileUseCase,
+    uploadUserAvatarUseCase,
+    removeUserAvatarUseCase,
     changePasswordUseCase,
     tokenService: jwtService,
     refreshCookieOptions: buildRefreshCookieOptions(deps.environment, SESSION_TTL_MS),
     clearedRefreshCookieOptions: buildClearedRefreshCookieOptions(deps.environment, SESSION_TTL_MS),
   });
   const authMiddleware = createAuthMiddleware(jwtService);
+  const avatarMediaGuard = createRequireConfiguredDependencyMiddleware(
+    Boolean(deps.avatarMediaPort),
+    'avatarMediaPort',
+  );
+  const avatarUploadRateLimiter = createFailClosedMiddleware(
+    deps.avatarUploadRateLimiter,
+    'avatarUploadRateLimiter',
+  );
+  const avatarUploadMiddleware = createFailClosedMiddleware(
+    deps.avatarUploadMiddleware,
+    'avatarUploadMiddleware',
+  );
   const authRouter = Router();
 
   authRouter.post('/register', authController.register);
@@ -259,6 +317,15 @@ export function createIdentityModule(deps: IdentityModuleDependencies): Identity
   authRouter.post('/logout', authController.logout);
   authRouter.get('/me', authMiddleware, authController.me);
   authRouter.patch('/me', authMiddleware, authController.updateProfile);
+  authRouter.post(
+    '/me/avatar',
+    authMiddleware,
+    avatarMediaGuard,
+    avatarUploadRateLimiter,
+    avatarUploadMiddleware,
+    authController.uploadAvatar,
+  );
+  authRouter.delete('/me/avatar', authMiddleware, avatarMediaGuard, authController.removeAvatar);
   authRouter.post('/change-password', authMiddleware, authController.changePassword);
   authRouter.post('/check-email', authController.checkEmail);
   authRouter.post('/request-otp', authController.requestVerificationOtp);
@@ -285,6 +352,8 @@ export function createIdentityModule(deps: IdentityModuleDependencies): Identity
       inspectStaffInvitationUseCase,
       acceptStaffInvitationUseCase,
       updateProfileUseCase,
+      uploadUserAvatarUseCase,
+      removeUserAvatarUseCase,
       changePasswordUseCase,
     },
   };

@@ -135,7 +135,7 @@ export interface UpdateProfilePayload {
   firstName: string;
   lastName: string;
   phone?: string | null;
-  avatarUrl?: string | null;
+  avatarUrl?: null;
 }
 
 export async function updateProfileRequest(

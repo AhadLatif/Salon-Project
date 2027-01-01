@@ -1,4 +1,5 @@
 import type { StaffMemberEntity } from '../../domain/entities/staff-member.entity.js';
+import type { IStaffMediaPort } from '../ports/staff-media.port.js';
 import type { IStaffOnboardingPort } from '../ports/staff-onboarding.port.js';
 import type { IStaffRepository, StaffMembersFilter } from '../ports/staff-repository.port.js';
 import type { EnrichedStaffMember } from '../presenters/staff-member.presenter.js';
@@ -7,6 +8,7 @@ export class GetStaffMembersUseCase {
   constructor(
     private readonly staffRepository: IStaffRepository,
     private readonly staffOnboardingPort?: IStaffOnboardingPort,
+    private readonly staffMediaPort?: IStaffMediaPort,
   ) {}
 
   /** Provisions the owner's staff profile during business creation. Assignments are explicit. */
@@ -66,15 +68,29 @@ export class GetStaffMembersUseCase {
       return [];
     }
 
-    const metadataMap = this.staffOnboardingPort
-      ? await this.staffOnboardingPort.getMembersAccessMetadata(
-          businessId,
-          staffList.map((member) => member.businessMemberId),
-        )
-      : undefined;
+    const avatarMediaIds = Array.from(
+      new Set(
+        staffList
+          .map((member) => member.avatarMediaId)
+          .filter((id): id is string => typeof id === 'string'),
+      ),
+    );
+
+    const [metadataMap, mediaMap] = await Promise.all([
+      this.staffOnboardingPort
+        ? this.staffOnboardingPort.getMembersAccessMetadata(
+            businessId,
+            staffList.map((member) => member.businessMemberId),
+          )
+        : Promise.resolve(undefined),
+      this.staffMediaPort && avatarMediaIds.length > 0
+        ? this.staffMediaPort.getTenantMediaByIds(businessId, avatarMediaIds)
+        : Promise.resolve(undefined),
+    ]);
 
     return staffList.map((member) => ({
       ...member,
+      avatarUrl: member.avatarMediaId ? (mediaMap?.get(member.avatarMediaId)?.url ?? null) : null,
       access: metadataMap?.get(member.businessMemberId),
       branchIds: assignments?.branchIdsByStaff.get(member.id) ?? [],
       serviceIds: assignments?.serviceIdsByStaff.get(member.id) ?? [],

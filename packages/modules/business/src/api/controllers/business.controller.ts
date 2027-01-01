@@ -5,8 +5,11 @@ import { toBusinessResponse } from '../../application/presenters/business.presen
 import type { CreateBusinessUseCase } from '../../application/use-cases/create-business.use-case.js';
 import type { GetBusinessByIdUseCase } from '../../application/use-cases/get-business-by-id.use-case.js';
 import type { GetMyBusinessesUseCase } from '../../application/use-cases/get-my-businesses.use-case.js';
+import type { RemoveBusinessLogoUseCase } from '../../application/use-cases/remove-business-logo.use-case.js';
+import type { SetBusinessLogoUseCase } from '../../application/use-cases/set-business-logo.use-case.js';
 import type { UpdateBusinessUseCase } from '../../application/use-cases/update-business.use-case.js';
 import { createBusinessSchema } from '../dtos/create-business.schema.js';
+import { setBusinessLogoSchema } from '../dtos/set-business-logo.schema.js';
 import { updateBusinessSchema } from '../dtos/update-business.schema.js';
 
 // Augment Express Request to include the authenticated user from the identity module's auth middleware.
@@ -25,6 +28,8 @@ export class BusinessController {
     private readonly getMyBusinessesUseCase: GetMyBusinessesUseCase,
     private readonly getBusinessByIdUseCase: GetBusinessByIdUseCase,
     private readonly updateBusinessUseCase: UpdateBusinessUseCase,
+    private readonly setBusinessLogoUseCase: SetBusinessLogoUseCase,
+    private readonly removeBusinessLogoUseCase: RemoveBusinessLogoUseCase,
   ) {}
 
   /**
@@ -188,6 +193,47 @@ export class BusinessController {
       const updatedBusiness = await this.updateBusinessUseCase.execute(businessId, data);
 
       respondOk(res, 200, { business: toBusinessResponse(updatedBusiness) });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Attaches or replaces the brand logo for a business tenant.
+   *
+   * @http PUT /api/v1/businesses/:businessId/logo
+   * @returns 200 OK { success: true, data: { businessId, logoMediaId, logoUrl }, error: null, meta: {} }
+   */
+  setLogo = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { businessId } = getTenantContext(req);
+      const { mediaFileId } = validateBody(
+        setBusinessLogoSchema,
+        req.body,
+        'Invalid business logo data',
+      );
+
+      const result = await this.setBusinessLogoUseCase.execute(businessId, mediaFileId);
+
+      respondOk(res, 200, result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Removes the brand logo from a business tenant (idempotent).
+   *
+   * @http DELETE /api/v1/businesses/:businessId/logo
+   * @returns 200 OK { success: true, data: { businessId, logoMediaId: null, logoUrl: null }, error: null, meta: {} }
+   */
+  removeLogo = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { businessId } = getTenantContext(req);
+
+      const result = await this.removeBusinessLogoUseCase.execute(businessId);
+
+      respondOk(res, 200, result);
     } catch (error) {
       next(error);
     }

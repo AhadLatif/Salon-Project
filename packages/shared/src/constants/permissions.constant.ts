@@ -177,6 +177,34 @@ export const PERMISSION_CATALOG = [
     name: 'Refund Payment',
     description: 'Allows issuing refunds against captured payments.',
   },
+
+  // --- REVIEW ---
+  {
+    code: 'review.read',
+    module: 'Review',
+    name: 'View Reviews',
+    description: 'Allows viewing customer reviews and salon responses.',
+  },
+  {
+    code: 'review.respond',
+    module: 'Review',
+    name: 'Respond to Reviews',
+    description: 'Allows posting, editing, and deleting salon responses to customer reviews.',
+  },
+
+  // --- MEDIA ---
+  {
+    code: 'media.read',
+    module: 'Media',
+    name: 'View Media Library',
+    description: 'Allows viewing uploaded salon media assets and metadata.',
+  },
+  {
+    code: 'media.manage',
+    module: 'Media',
+    name: 'Upload & Delete Media',
+    description: 'Allows uploading new salon media files and deleting unreferenced media assets.',
+  },
 ] as const satisfies readonly PermissionDefinition[];
 
 export type PermissionCode = (typeof PERMISSION_CATALOG)[number]['code'];
@@ -226,6 +254,10 @@ export const DEFAULT_SYSTEM_ROLES: readonly DefaultRolePreset[] = [
       'payment.read',
       'payment.capture',
       'payment.refund',
+      'review.read',
+      'review.respond',
+      'media.read',
+      'media.manage',
     ],
   },
   {
@@ -249,6 +281,10 @@ export const DEFAULT_SYSTEM_ROLES: readonly DefaultRolePreset[] = [
       'payment.read',
       'payment.capture',
       'payment.refund',
+      'review.read',
+      'review.respond',
+      'media.read',
+      'media.manage',
     ],
   },
   {
@@ -265,6 +301,8 @@ export const DEFAULT_SYSTEM_ROLES: readonly DefaultRolePreset[] = [
       'customer.create',
       'payment.read',
       'payment.capture',
+      'review.read',
+      'media.read',
     ],
   },
   {
@@ -277,6 +315,8 @@ export const DEFAULT_SYSTEM_ROLES: readonly DefaultRolePreset[] = [
       'appointment.create',
       'appointment.update',
       'customer.read',
+      'review.read',
+      'media.read',
     ],
   },
   {

@@ -56,7 +56,12 @@ describe('Branch Access Scoping Use Cases (Multi-Branch Staff Isolation)', () =>
       findById: vi.fn(async (_bizId, branchId) => branches.find((b) => b.id === branchId) ?? null),
       findAllByBusinessId: vi.fn(async () => branches),
       delete: vi.fn(),
-      existsInBusiness: vi.fn(),
+      isBranchInBusiness: vi.fn(),
+      listBranchMedia: vi.fn(),
+      countBranchMedia: vi.fn(),
+      attachBranchMedia: vi.fn(),
+      reorderBranchMedia: vi.fn(),
+      detachBranchMedia: vi.fn(),
     };
 
     branchAccessFilter = {

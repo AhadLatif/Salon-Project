@@ -2,6 +2,7 @@ import {
   type db,
   staffBranchAssignments,
   staffMembers,
+  staffPortfolio,
   staffScheduleShifts,
   staffServices,
   staffTimeOff,
@@ -10,6 +11,7 @@ import {
 import { ConflictError, handleUniqueConstraint, ValidationError } from '@salon/shared';
 import { and, asc, desc, eq, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import type {
+  AddStaffPortfolioItemData,
   CreateStaffMemberData,
   IStaffRepository,
   StaffBookingSnapshot,
@@ -20,8 +22,10 @@ import type {
   StaffServiceAssignment,
   StaffWorkSchedule,
   UpdateStaffMemberData,
+  UpdateStaffPortfolioItemData,
 } from '../../application/ports/staff-repository.port.js';
 import type { StaffMemberEntity } from '../../domain/entities/staff-member.entity.js';
+import type { StaffPortfolioEntity } from '../../domain/entities/staff-portfolio.entity.js';
 import { assertValidStaffMember } from '../../domain/policies/staff-member.policy.js';
 import { isScheduleActiveOnDate } from '../../domain/services/schedule-recurrence.js';
 
@@ -1080,5 +1084,153 @@ export class StaffRepository implements IStaffRepository {
     }
 
     return candidates;
+  }
+
+  // --- Staff Portfolio (staff_portfolio) ---
+
+  private toPortfolioEntity(row: typeof staffPortfolio.$inferSelect): StaffPortfolioEntity {
+    return {
+      businessId: row.businessId,
+      staffMemberId: row.staffMemberId,
+      mediaFileId: row.mediaFileId,
+      serviceId: row.serviceId,
+      caption: row.caption,
+      displayOrder: row.displayOrder,
+    };
+  }
+
+  async listPortfolio(businessId: string, staffMemberId: string): Promise<StaffPortfolioEntity[]> {
+    const rows = await this.database
+      .select()
+      .from(staffPortfolio)
+      .where(
+        and(
+          eq(staffPortfolio.businessId, businessId),
+          eq(staffPortfolio.staffMemberId, staffMemberId),
+        ),
+      )
+      .orderBy(asc(staffPortfolio.displayOrder), asc(staffPortfolio.mediaFileId));
+
+    return rows.map((row) => this.toPortfolioEntity(row));
+  }
+
+  async countPortfolio(businessId: string, staffMemberId: string): Promise<number> {
+    const [row] = await this.database
+      .select({ count: sql<number>`count(*)::int` })
+      .from(staffPortfolio)
+      .where(
+        and(
+          eq(staffPortfolio.businessId, businessId),
+          eq(staffPortfolio.staffMemberId, staffMemberId),
+        ),
+      );
+
+    return row?.count ?? 0;
+  }
+
+  async addPortfolioItem(
+    businessId: string,
+    staffMemberId: string,
+    input: AddStaffPortfolioItemData,
+  ): Promise<StaffPortfolioEntity> {
+    try {
+      const [inserted] = await this.database
+        .insert(staffPortfolio)
+        .values({
+          businessId,
+          staffMemberId,
+          mediaFileId: input.mediaFileId,
+          serviceId: input.serviceId,
+          caption: input.caption,
+          displayOrder: input.displayOrder,
+        })
+        .returning();
+
+      if (!inserted) {
+        throw new Error('Failed to insert staff portfolio item.');
+      }
+
+      return this.toPortfolioEntity(inserted);
+    } catch (error: unknown) {
+      handleUniqueConstraint(
+        error,
+        {
+          staff_portfolio_pkey: 'This media file is already in the staff portfolio.',
+          staff_portfolio: 'This media file is already in the staff portfolio.',
+        },
+        'This media file is already in the staff portfolio.',
+      );
+    }
+  }
+
+  async updatePortfolioItem(
+    businessId: string,
+    staffMemberId: string,
+    mediaFileId: string,
+    input: UpdateStaffPortfolioItemData,
+  ): Promise<StaffPortfolioEntity | null> {
+    const updateValues: Partial<typeof staffPortfolio.$inferInsert> = {};
+    if (input.serviceId !== undefined) {
+      updateValues.serviceId = input.serviceId;
+    }
+    if (input.caption !== undefined) {
+      updateValues.caption = input.caption;
+    }
+    if (input.displayOrder !== undefined) {
+      updateValues.displayOrder = input.displayOrder;
+    }
+
+    if (Object.keys(updateValues).length === 0) {
+      const [existing] = await this.database
+        .select()
+        .from(staffPortfolio)
+        .where(
+          and(
+            eq(staffPortfolio.businessId, businessId),
+            eq(staffPortfolio.staffMemberId, staffMemberId),
+            eq(staffPortfolio.mediaFileId, mediaFileId),
+          ),
+        )
+        .limit(1);
+
+      return existing ? this.toPortfolioEntity(existing) : null;
+    }
+
+    const [updated] = await this.database
+      .update(staffPortfolio)
+      .set(updateValues)
+      .where(
+        and(
+          eq(staffPortfolio.businessId, businessId),
+          eq(staffPortfolio.staffMemberId, staffMemberId),
+          eq(staffPortfolio.mediaFileId, mediaFileId),
+        ),
+      )
+      .returning();
+
+    if (!updated) {
+      return null;
+    }
+
+    return this.toPortfolioEntity(updated);
+  }
+
+  async removePortfolioItem(
+    businessId: string,
+    staffMemberId: string,
+    mediaFileId: string,
+  ): Promise<boolean> {
+    const [deleted] = await this.database
+      .delete(staffPortfolio)
+      .where(
+        and(
+          eq(staffPortfolio.businessId, businessId),
+          eq(staffPortfolio.staffMemberId, staffMemberId),
+          eq(staffPortfolio.mediaFileId, mediaFileId),
+        ),
+      )
+      .returning({ mediaFileId: staffPortfolio.mediaFileId });
+
+    return Boolean(deleted);
   }
 }

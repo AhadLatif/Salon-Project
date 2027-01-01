@@ -1,6 +1,7 @@
 import type { IBusinessRepository } from '../ports/business-repository.port.js';
 
 export interface IBusinessQueryService {
+  isUserActiveMemberOfBusiness(businessId: string, userId: string): Promise<boolean>;
   isBusinessMemberInBusiness(businessId: string, businessMemberId: string): Promise<boolean>;
   businessExists(businessId: string): Promise<boolean>;
   isSoleOwner(businessId: string, businessMemberId: string): Promise<boolean>;
@@ -12,6 +13,10 @@ export interface IBusinessQueryService {
  */
 export class BusinessQueryService implements IBusinessQueryService {
   constructor(private readonly businessRepository: IBusinessRepository) {}
+
+  async isUserActiveMemberOfBusiness(businessId: string, userId: string): Promise<boolean> {
+    return (await this.businessRepository.getMembership(userId, businessId)) !== null;
+  }
 
   /**
    * Verifies that a business member exists and belongs to the specified business tenant.

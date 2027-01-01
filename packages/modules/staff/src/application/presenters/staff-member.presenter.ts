@@ -10,12 +10,14 @@ import type {
 
 export type EnrichedStaffMember = StaffMemberEntity & {
   access?: StaffAccessMetadata | undefined;
+  avatarUrl?: string | null | undefined;
   branchIds?: string[] | undefined;
   serviceIds?: string[] | undefined;
 };
 
 export type EnrichedStaffMemberDetails = StaffMemberWithRelations & {
   access?: StaffAccessMetadata | undefined;
+  avatarUrl?: string | null | undefined;
 };
 
 /**
@@ -34,6 +36,7 @@ export interface StaffMemberResponse {
   jobTitle: string | null;
   biography: string | null;
   avatarMediaId: string | null;
+  avatarUrl: string | null;
   employmentType: string;
   hireDate: string | null;
   excludeFromAutoAssignment: boolean;
@@ -65,6 +68,7 @@ export function toStaffMemberResponse(staff: EnrichedStaffMember): StaffMemberRe
     jobTitle: staff.jobTitle,
     biography: staff.biography,
     avatarMediaId: staff.avatarMediaId,
+    avatarUrl: staff.avatarUrl ?? null,
     employmentType: staff.employmentType,
     hireDate: staff.hireDate,
     excludeFromAutoAssignment: staff.excludeFromAutoAssignment,

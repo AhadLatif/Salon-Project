@@ -1,6 +1,7 @@
 import { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import { z } from '@salon/validation';
 import { createBusinessSchema } from '../dtos/create-business.schema.js';
+import { setBusinessLogoSchema } from '../dtos/set-business-logo.schema.js';
 import { updateBusinessSchema } from '../dtos/update-business.schema.js';
 
 export const businessOpenApiRegistry = new OpenAPIRegistry();
@@ -35,10 +36,24 @@ const businessResponseSchema = z.object({
     status: z.string().openapi({ example: 'pending' }),
     isPublished: z.boolean().openapi({ example: false }),
     socialLinks: z.record(z.string(), z.string()).nullable(),
+    logoMediaId: z.uuid().nullable().openapi({ example: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d' }),
+    logoUrl: z
+      .string()
+      .nullable()
+      .openapi({ example: 'https://cdn.example.com/tenants/biz/logo.webp' }),
     verifiedAt: z.date().nullable(),
     createdAt: z.date(),
     updatedAt: z.date(),
   }),
+});
+
+const businessLogoResponseSchema = z.object({
+  businessId: z.uuid().openapi({ example: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d' }),
+  logoMediaId: z.uuid().nullable().openapi({ example: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d' }),
+  logoUrl: z
+    .string()
+    .nullable()
+    .openapi({ example: 'https://cdn.example.com/tenants/biz/logo.webp' }),
 });
 
 businessOpenApiRegistry.registerPath({
@@ -204,6 +219,85 @@ businessOpenApiRegistry.registerPath({
     },
     404: {
       description: 'Business not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+businessOpenApiRegistry.registerPath({
+  method: 'put',
+  path: '/api/v1/businesses/{businessId}/logo',
+  summary: 'Set or replace business brand logo',
+  description: 'Attaches an available tenant media asset as the business brand logo.',
+  tags: ['Business'],
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: z.object({
+      businessId: z.uuid().openapi({ example: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d' }),
+    }),
+    body: {
+      content: {
+        'application/json': {
+          schema: setBusinessLogoSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Business logo updated successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(businessLogoResponseSchema),
+        },
+      },
+    },
+    400: {
+      description: 'Validation Error',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    403: {
+      description: 'Forbidden',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    404: {
+      description: 'Media file not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+businessOpenApiRegistry.registerPath({
+  method: 'delete',
+  path: '/api/v1/businesses/{businessId}/logo',
+  summary: 'Remove business brand logo',
+  description: 'Detaches the business brand logo if set (idempotent).',
+  tags: ['Business'],
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: z.object({
+      businessId: z.uuid().openapi({ example: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d' }),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Business logo removed successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(businessLogoResponseSchema),
+        },
+      },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    403: {
+      description: 'Forbidden',
       content: { 'application/json': { schema: failureEnvelopeSchema } },
     },
   },

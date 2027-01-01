@@ -12,6 +12,10 @@ import {
   BranchAccessService,
   type IBranchAccessService,
 } from './application/services/branch-access.service.js';
+import {
+  type IRbacQueryService,
+  RbacQueryService,
+} from './application/services/rbac-query.service.js';
 import { AssignMemberRoleUseCase } from './application/use-cases/assign-member-role.use-case.js';
 import { CreateCustomRoleUseCase } from './application/use-cases/create-custom-role.use-case.js';
 import { DeleteCustomRoleUseCase } from './application/use-cases/delete-custom-role.use-case.js';
@@ -36,6 +40,7 @@ export * from './application/ports/branch-validator.port.js';
 export * from './application/ports/rbac-repository.port.js';
 export * from './application/ports/staff-branch-access-validator.port.js';
 export * from './application/services/branch-access.service.js';
+export * from './application/services/rbac-query.service.js';
 export * from './application/use-cases/assign-member-role.use-case.js';
 export * from './application/use-cases/create-custom-role.use-case.js';
 export * from './application/use-cases/delete-custom-role.use-case.js';
@@ -60,6 +65,7 @@ export interface RbacModule {
   requirePermission: ReturnType<typeof createRequirePermissionMiddleware>;
   requireBranchContext: RequireBranchContextHandler;
   branchAccessService: IBranchAccessService;
+  rbacQueryService: IRbacQueryService;
   useCases: {
     getPermissionsCatalogUseCase: GetPermissionsCatalogUseCase;
     getBusinessRolesUseCase: GetBusinessRolesUseCase;
@@ -93,6 +99,7 @@ export function createRbacModule(deps: RbacModuleDependencies): RbacModule {
     deps.staffBranchValidator,
   );
   const branchAccessService = new BranchAccessService(rbacRepository, deps.staffBranchValidator);
+  const rbacQueryService = new RbacQueryService(rbacRepository);
 
   const rbacController = new RbacController(
     getPermissionsCatalogUseCase,
@@ -178,6 +185,7 @@ export function createRbacModule(deps: RbacModuleDependencies): RbacModule {
     requirePermission,
     requireBranchContext,
     branchAccessService,
+    rbacQueryService,
     useCases: {
       getPermissionsCatalogUseCase,
       getBusinessRolesUseCase,

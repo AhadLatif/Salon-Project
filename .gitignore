@@ -60,10 +60,11 @@ tmp/
 temp/
 
 # -----------------------------------------------------------------------------
-# Local Database Backups (never version-controlled)
+# Local Database Backups & Uploads (never version-controlled)
 # -----------------------------------------------------------------------------
 
 .local-backups/
+.local-uploads/
 
 # -----------------------------------------------------------------------------
 # Documentation (Local Working Files)

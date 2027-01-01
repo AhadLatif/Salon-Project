@@ -5,6 +5,10 @@ import { assignServiceToStaffSchema } from '../dtos/assign-service-to-staff.sche
 import { assignStaffToBranchSchema } from '../dtos/assign-staff-to-branch.schema.js';
 import { createStaffMemberSchema } from '../dtos/create-staff-member.schema.js';
 import { createStaffWorkScheduleSchema } from '../dtos/create-staff-work-schedule.schema.js';
+import {
+  addStaffPortfolioItemSchema,
+  updateStaffPortfolioItemSchema,
+} from '../dtos/staff-portfolio.schema.js';
 import { updateStaffMemberSchema } from '../dtos/update-staff-member.schema.js';
 
 export const staffOpenApiRegistry = new OpenAPIRegistry();
@@ -48,6 +52,7 @@ const staffResponseSchema = z
     jobTitle: z.string().nullable(),
     biography: z.string().nullable(),
     avatarMediaId: z.string().nullable(),
+    avatarUrl: z.string().nullable(),
     employmentType: z.enum(['full_time', 'part_time', 'contractor']),
     hireDate: z.string().nullable(),
     excludeFromAutoAssignment: z.boolean(),
@@ -110,6 +115,17 @@ const staffWorkScheduleWithShiftsSchema = staffWorkScheduleSchema.extend({
   shifts: z.array(staffScheduleShiftSchema),
 });
 
+const staffDetailResponseSchema = staffResponseSchema
+  .extend({
+    branchAssignments: z.array(staffBranchAssignmentSchema).optional(),
+    serviceAssignments: z.array(staffServiceAssignmentSchema).optional(),
+  })
+  .openapi('StaffMemberDetail');
+
+const createStaffMemberRequestBodySchema = createStaffMemberSchema
+  .omit({ businessId: true })
+  .openapi('CreateStaffMemberRequest');
+
 // GET /api/v1/businesses/{businessId}/staff
 staffOpenApiRegistry.registerPath({
   method: 'get',
@@ -132,7 +148,7 @@ staffOpenApiRegistry.registerPath({
       description: 'Staff retrieved successfully',
       content: {
         'application/json': {
-          schema: successEnvelopeSchema(z.array(staffResponseSchema)),
+          schema: successEnvelopeSchema(z.object({ staff: z.array(staffResponseSchema) })),
         },
       },
     },
@@ -165,7 +181,7 @@ staffOpenApiRegistry.registerPath({
       description: 'Staff retrieved successfully',
       content: {
         'application/json': {
-          schema: successEnvelopeSchema(staffResponseSchema), // Add populated schema if needed later
+          schema: successEnvelopeSchema(z.object({ staff: staffDetailResponseSchema })),
         },
       },
     },
@@ -188,7 +204,7 @@ staffOpenApiRegistry.registerPath({
   tags: ['Staff'],
   request: {
     params: z.object({ businessId: z.string().uuid() }),
-    body: { content: { 'application/json': { schema: createStaffMemberSchema } } },
+    body: { content: { 'application/json': { schema: createStaffMemberRequestBodySchema } } },
   },
   security: [{ bearerAuth: [] }],
   responses: {
@@ -196,7 +212,7 @@ staffOpenApiRegistry.registerPath({
       description: 'Staff member created successfully',
       content: {
         'application/json': {
-          schema: successEnvelopeSchema(staffResponseSchema),
+          schema: successEnvelopeSchema(z.object({ staff: staffResponseSchema })),
         },
       },
     },
@@ -223,7 +239,7 @@ staffOpenApiRegistry.registerPath({
       description: 'Staff updated successfully',
       content: {
         'application/json': {
-          schema: successEnvelopeSchema(staffResponseSchema),
+          schema: successEnvelopeSchema(z.object({ staff: staffResponseSchema })),
         },
       },
     },
@@ -493,6 +509,159 @@ staffOpenApiRegistry.registerPath({
           schema: successEnvelopeSchema(staffScheduleShiftSchema),
         },
       },
+    },
+  },
+});
+
+const staffPortfolioItemSchema = z
+  .object({
+    staffMemberId: z.uuid(),
+    mediaFileId: z.uuid(),
+    serviceId: z.uuid().nullable(),
+    caption: z.string().nullable(),
+    displayOrder: z.number().int().min(0),
+    url: z.string().nullable(),
+    mimeType: z.string().nullable(),
+    fileSizeBytes: z.number().int().positive().nullable(),
+  })
+  .openapi('StaffPortfolioItem');
+
+// GET /api/v1/businesses/{businessId}/staff/{staffMemberId}/portfolio
+staffOpenApiRegistry.registerPath({
+  method: 'get',
+  path: '/api/v1/businesses/{businessId}/staff/{staffMemberId}/portfolio',
+  summary: 'List portfolio items for a staff member',
+  tags: ['Staff Portfolio'],
+  request: {
+    params: z.object({ businessId: z.uuid(), staffMemberId: z.uuid() }),
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Portfolio retrieved successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(z.object({ portfolio: z.array(staffPortfolioItemSchema) })),
+        },
+      },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    403: {
+      description: 'Forbidden',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    404: {
+      description: 'Staff member not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+// POST /api/v1/businesses/{businessId}/staff/{staffMemberId}/portfolio
+staffOpenApiRegistry.registerPath({
+  method: 'post',
+  path: '/api/v1/businesses/{businessId}/staff/{staffMemberId}/portfolio',
+  summary: 'Add a media asset to a staff member portfolio',
+  tags: ['Staff Portfolio'],
+  request: {
+    params: z.object({ businessId: z.uuid(), staffMemberId: z.uuid() }),
+    body: { content: { 'application/json': { schema: addStaffPortfolioItemSchema } } },
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    201: {
+      description: 'Portfolio item added successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(z.object({ item: staffPortfolioItemSchema })),
+        },
+      },
+    },
+    400: {
+      description: 'Validation Error',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    404: {
+      description: 'Staff member, media file, or tagged service not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    409: {
+      description: 'Conflict (Duplicate media or portfolio limit of 30 reached)',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+// PATCH /api/v1/businesses/{businessId}/staff/{staffMemberId}/portfolio/{mediaFileId}
+staffOpenApiRegistry.registerPath({
+  method: 'patch',
+  path: '/api/v1/businesses/{businessId}/staff/{staffMemberId}/portfolio/{mediaFileId}',
+  summary: 'Update caption, service tag, or display order of a staff portfolio item',
+  tags: ['Staff Portfolio'],
+  request: {
+    params: z.object({
+      businessId: z.uuid(),
+      staffMemberId: z.uuid(),
+      mediaFileId: z.uuid(),
+    }),
+    body: { content: { 'application/json': { schema: updateStaffPortfolioItemSchema } } },
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Portfolio item updated successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(z.object({ item: staffPortfolioItemSchema })),
+        },
+      },
+    },
+    400: {
+      description: 'Validation Error',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    404: {
+      description: 'Staff member, portfolio item, or tagged service not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+// DELETE /api/v1/businesses/{businessId}/staff/{staffMemberId}/portfolio/{mediaFileId}
+staffOpenApiRegistry.registerPath({
+  method: 'delete',
+  path: '/api/v1/businesses/{businessId}/staff/{staffMemberId}/portfolio/{mediaFileId}',
+  summary: 'Remove a media item from a staff member portfolio',
+  tags: ['Staff Portfolio'],
+  request: {
+    params: z.object({
+      businessId: z.uuid(),
+      staffMemberId: z.uuid(),
+      mediaFileId: z.uuid(),
+    }),
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Portfolio item removed successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(
+            z.object({
+              staffMemberId: z.uuid(),
+              mediaFileId: z.uuid(),
+              removed: z.literal(true),
+            }),
+          ),
+        },
+      },
+    },
+    404: {
+      description: 'Staff member or portfolio item not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
     },
   },
 });

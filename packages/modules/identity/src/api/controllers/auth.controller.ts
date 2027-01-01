@@ -1,7 +1,16 @@
-import { respondOk, UnauthorizedError, validateBody, validateQuery } from '@salon/shared';
+import {
+  respondOk,
+  UnauthorizedError,
+  ValidationError,
+  validateBody,
+  validateQuery,
+} from '@salon/shared';
 import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import type { ITokenService } from '../../application/ports/token-service.port.js';
-import { toAuthUserResponse } from '../../application/presenters/auth.presenter.js';
+import {
+  toAuthUserResponse,
+  toUserAvatarResponse,
+} from '../../application/presenters/auth.presenter.js';
 import type { AcceptStaffInvitationUseCase } from '../../application/use-cases/accept-staff-invitation.use-case.js';
 import type { ChangePasswordUseCase } from '../../application/use-cases/change-password.use-case.js';
 import type { CheckEmailUseCase } from '../../application/use-cases/check-email.use-case.js';
@@ -11,8 +20,10 @@ import type { LoginUseCase } from '../../application/use-cases/login.use-case.js
 import type { LogoutUseCase } from '../../application/use-cases/logout.use-case.js';
 import type { RefreshTokenUseCase } from '../../application/use-cases/refresh-token.use-case.js';
 import type { RegisterUserUseCase } from '../../application/use-cases/register-user.use-case.js';
+import type { RemoveUserAvatarUseCase } from '../../application/use-cases/remove-user-avatar.use-case.js';
 import type { SendVerificationOtpUseCase } from '../../application/use-cases/send-verification-otp.use-case.js';
 import type { UpdateProfileUseCase } from '../../application/use-cases/update-profile.use-case.js';
+import type { UploadUserAvatarUseCase } from '../../application/use-cases/upload-user-avatar.use-case.js';
 import type { VerifyEmailOtpUseCase } from '../../application/use-cases/verify-email-otp.use-case.js';
 import { REFRESH_COOKIE_NAME } from '../cookies/refresh-cookie.js';
 import { loginSchema, refreshTokenSchema } from '../dtos/auth.schema.js';
@@ -42,6 +53,8 @@ export interface AuthControllerDependencies {
   inspectStaffInvitationUseCase: InspectStaffInvitationUseCase;
   acceptStaffInvitationUseCase: AcceptStaffInvitationUseCase;
   updateProfileUseCase: UpdateProfileUseCase;
+  uploadUserAvatarUseCase: UploadUserAvatarUseCase;
+  removeUserAvatarUseCase: RemoveUserAvatarUseCase;
   changePasswordUseCase: ChangePasswordUseCase;
   tokenService: ITokenService;
   /** Attributes used when ISSUING the refresh cookie. */
@@ -311,19 +324,38 @@ export class AuthController {
   };
 
   /**
-   * Updates the authenticated user's personal profile (first name, last name, phone).
+   * Extracts a Multer-buffered uploaded file from `req.file` without depending on `@types/multer`.
+   */
+  private readUploadedAvatarFile(req: Request): { buffer: Buffer; originalname?: string } | null {
+    const candidate = (req as { file?: unknown }).file;
+    if (typeof candidate !== 'object' || candidate === null) {
+      return null;
+    }
+    const record = candidate as { buffer?: unknown; originalname?: unknown };
+    if (!Buffer.isBuffer(record.buffer)) {
+      return null;
+    }
+    return {
+      buffer: record.buffer,
+      ...(typeof record.originalname === 'string' ? { originalname: record.originalname } : {}),
+    };
+  }
+
+  /**
+   * Updates the authenticated user's personal profile (first name, last name, phone, or clearing avatar).
    *
    * @http PATCH /api/v1/auth/me
    * @headers
    *   - Authorization: Bearer <accessToken>
    * @body
-   *   - firstName?: string (1-100 chars)
-   *   - lastName?: string (1-100 chars)
+   *   - firstName: string (1-100 chars)
+   *   - lastName: string (1-100 chars)
    *   - phone?: string | null
+   *   - avatarUrl?: null (only null is accepted; use POST /api/v1/auth/me/avatar to upload)
    *
    * @flow
    *   Client -> authMiddleware -> AuthController.updateProfile
-   *          -> updateProfileSchema.parse
+   *          -> validateBody(updateProfileSchema)
    *          -> UpdateProfileUseCase.execute
    *          -> UserRepository.updateProfile
    *
@@ -338,12 +370,85 @@ export class AuthController {
         throw new UnauthorizedError('Authentication required');
       }
 
-      const input = updateProfileSchema.parse(req.body);
+      const input = validateBody(updateProfileSchema, req.body, 'Invalid profile update data');
       const updatedUser = await this.deps.updateProfileUseCase.execute({
         userId: req.user.userId,
         firstName: input.firstName,
         lastName: input.lastName,
         phone: input.phone,
+        avatarUrl: input.avatarUrl,
+      });
+
+      respondOk(res, 200, {
+        user: toAuthUserResponse(updatedUser),
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Uploads and sets a personal profile avatar for the authenticated user.
+   *
+   * @http POST /api/v1/auth/me/avatar
+   * @headers
+   *   - Authorization: Bearer <accessToken>
+   * @body multipart/form-data (field: `file`)
+   *
+   * @returns 200 OK { success: true, data: { user: AuthUserResponse, avatar: UserAvatarResponse }, error: null, meta: {} }
+   * @throws 400 Bad Request (Missing, oversized, or invalid image file)
+   * @throws 401 Unauthorized (Missing or invalid access token)
+   * @throws 404 Not Found (User record not found)
+   * @throws 429 Too Many Requests (Upload rate limit exceeded)
+   * @throws 503 Service Unavailable (Storage provider temporarily unavailable)
+   */
+  uploadAvatar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+
+      const file = this.readUploadedAvatarFile(req);
+      if (!file) {
+        throw new ValidationError('Image file is required under the "file" field.', {
+          file: 'A JPEG, PNG, or WebP image file is required.',
+        });
+      }
+
+      const result = await this.deps.uploadUserAvatarUseCase.execute({
+        userId: req.user.userId,
+        buffer: file.buffer,
+        originalFilename: file.originalname,
+      });
+
+      respondOk(res, 200, {
+        user: toAuthUserResponse(result.user),
+        avatar: toUserAvatarResponse(result.avatar),
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Removes the authenticated user's profile avatar and cleans up any previously managed asset.
+   *
+   * @http DELETE /api/v1/auth/me/avatar
+   * @headers
+   *   - Authorization: Bearer <accessToken>
+   *
+   * @returns 200 OK { success: true, data: { user: AuthUserResponse }, error: null, meta: {} }
+   * @throws 401 Unauthorized (Missing or invalid access token)
+   * @throws 404 Not Found (User record not found)
+   */
+  removeAvatar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+
+      const updatedUser = await this.deps.removeUserAvatarUseCase.execute({
+        userId: req.user.userId,
       });
 
       respondOk(res, 200, {

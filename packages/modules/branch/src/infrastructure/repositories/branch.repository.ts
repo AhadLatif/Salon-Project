@@ -1,11 +1,15 @@
-import { branches, type db, openingHours } from '@salon/database';
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { branches, branchMedia, type db, openingHours } from '@salon/database';
+import { handleUniqueConstraint } from '@salon/shared';
+import { and, asc, count, desc, eq, ne, sql } from 'drizzle-orm';
 import type {
+  AttachBranchMediaData,
   CreateBranchData,
   IBranchRepository,
+  ReorderBranchMediaItem,
   UpdateBranchData,
 } from '../../application/ports/branch-repository.port.js';
 import type { BranchEntity, OpeningHourProps } from '../../domain/entities/branch.entity.js';
+import type { BranchMediaEntity } from '../../domain/entities/branch-media.entity.js';
 import { assertValidBranch } from '../../domain/policies/branch.policy.js';
 import { hasBranchAddressChanged } from '../../domain/policies/branch-address.policy.js';
 
@@ -22,6 +26,19 @@ function deriveLocation(latitude: string | null | undefined, longitude: string |
     round(${longitude}::numeric, 6)::float8,
     round(${latitude}::numeric, 6)::float8
   ), 4326)::geography`;
+}
+
+function toBranchMediaEntity(row: typeof branchMedia.$inferSelect): BranchMediaEntity {
+  return {
+    businessId: row.businessId,
+    branchId: row.branchId,
+    mediaFileId: row.mediaFileId,
+    purpose: row.purpose,
+    sortOrder: row.sortOrder,
+    isPrimary: row.isPrimary,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
 }
 
 export class BranchRepository implements IBranchRepository {
@@ -271,5 +288,153 @@ export class BranchRepository implements IBranchRepository {
     });
 
     return Boolean(branch);
+  }
+
+  async listBranchMedia(businessId: string, branchId: string): Promise<BranchMediaEntity[]> {
+    const rows = await this.database
+      .select()
+      .from(branchMedia)
+      .where(and(eq(branchMedia.businessId, businessId), eq(branchMedia.branchId, branchId)))
+      .orderBy(desc(branchMedia.isPrimary), asc(branchMedia.sortOrder), asc(branchMedia.createdAt));
+
+    return rows.map(toBranchMediaEntity);
+  }
+
+  async countBranchMedia(businessId: string, branchId: string): Promise<number> {
+    const [row] = await this.database
+      .select({ total: count() })
+      .from(branchMedia)
+      .where(and(eq(branchMedia.businessId, businessId), eq(branchMedia.branchId, branchId)));
+
+    return Number(row?.total ?? 0);
+  }
+
+  async attachBranchMedia(
+    businessId: string,
+    branchId: string,
+    input: AttachBranchMediaData,
+  ): Promise<BranchMediaEntity> {
+    try {
+      return await this.database.transaction(async (tx) => {
+        // Lock the owning branch row to serialize primary-image swaps on this branch.
+        await tx
+          .select({ id: branches.id })
+          .from(branches)
+          .where(and(eq(branches.id, branchId), eq(branches.businessId, businessId)))
+          .for('update');
+
+        const now = new Date();
+        if (input.isPrimary) {
+          await tx
+            .update(branchMedia)
+            .set({ isPrimary: false, updatedAt: now })
+            .where(
+              and(
+                eq(branchMedia.businessId, businessId),
+                eq(branchMedia.branchId, branchId),
+                eq(branchMedia.isPrimary, true),
+              ),
+            );
+        }
+
+        const [created] = await tx
+          .insert(branchMedia)
+          .values({
+            businessId,
+            branchId,
+            mediaFileId: input.mediaFileId,
+            purpose: input.purpose,
+            sortOrder: input.sortOrder,
+            isPrimary: input.isPrimary,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .returning();
+
+        if (!created) {
+          throw new Error('Failed to attach media file to branch.');
+        }
+
+        return toBranchMediaEntity(created);
+      });
+    } catch (err) {
+      handleUniqueConstraint(err, {
+        branch_media_branch_id_media_file_id_pk:
+          'This media file is already attached to the branch.',
+        branch_media_pkey: 'This media file is already attached to the branch.',
+        uq_branch_media_primary: 'Another media file is already marked as primary for this branch.',
+      });
+    }
+  }
+
+  async reorderBranchMedia(
+    businessId: string,
+    branchId: string,
+    items: ReorderBranchMediaItem[],
+  ): Promise<BranchMediaEntity[]> {
+    return await this.database.transaction(async (tx) => {
+      await tx
+        .select({ id: branches.id })
+        .from(branches)
+        .where(and(eq(branches.id, branchId), eq(branches.businessId, businessId)))
+        .for('update');
+
+      const now = new Date();
+
+      // Clear primary flag first so swapping primary never transiently violates uq_branch_media_primary.
+      await tx
+        .update(branchMedia)
+        .set({ isPrimary: false, updatedAt: now })
+        .where(and(eq(branchMedia.businessId, businessId), eq(branchMedia.branchId, branchId)));
+
+      for (const item of items) {
+        await tx
+          .update(branchMedia)
+          .set({
+            sortOrder: item.sortOrder,
+            isPrimary: item.isPrimary,
+            ...(item.purpose !== undefined ? { purpose: item.purpose } : {}),
+            updatedAt: now,
+          })
+          .where(
+            and(
+              eq(branchMedia.businessId, businessId),
+              eq(branchMedia.branchId, branchId),
+              eq(branchMedia.mediaFileId, item.mediaFileId),
+            ),
+          );
+      }
+
+      const rows = await tx
+        .select()
+        .from(branchMedia)
+        .where(and(eq(branchMedia.businessId, businessId), eq(branchMedia.branchId, branchId)))
+        .orderBy(
+          desc(branchMedia.isPrimary),
+          asc(branchMedia.sortOrder),
+          asc(branchMedia.createdAt),
+        );
+
+      return rows.map(toBranchMediaEntity);
+    });
+  }
+
+  async detachBranchMedia(
+    businessId: string,
+    branchId: string,
+    mediaFileId: string,
+  ): Promise<boolean> {
+    const [deleted] = await this.database
+      .delete(branchMedia)
+      .where(
+        and(
+          eq(branchMedia.businessId, businessId),
+          eq(branchMedia.branchId, branchId),
+          eq(branchMedia.mediaFileId, mediaFileId),
+        ),
+      )
+      .returning({ mediaFileId: branchMedia.mediaFileId });
+
+    return Boolean(deleted);
   }
 }

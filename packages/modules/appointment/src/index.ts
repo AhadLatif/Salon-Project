@@ -70,6 +70,7 @@ export interface AppointmentModule {
     appointmentRepository: AppointmentRepository;
   };
   /** Cross-module service consumed by the Payment module for snapshots + paid-in-full completion. */
+  reviewService: Pick<AppointmentRepository, 'getAppointmentForReview'>;
   paymentService: AppointmentPaymentService;
   /** Cross-module booking adapter consumed by the Marketplace module (public availability + booking). */
   appointmentBookingService: AppointmentBookingService;
@@ -218,6 +219,10 @@ export function createAppointmentModule(deps: AppointmentModuleDependencies): Ap
     },
     repos: {
       appointmentRepository,
+    },
+    reviewService: {
+      getAppointmentForReview: (businessId, appointmentId) =>
+        appointmentRepository.getAppointmentForReview(businessId, appointmentId),
     },
     paymentService,
     appointmentBookingService,

@@ -2,6 +2,7 @@ import type { db } from '@salon/database';
 import { type RequestHandler, Router } from 'express';
 import { BusinessController } from './api/controllers/business.controller.js';
 import { createTenantMiddleware } from './api/middlewares/tenant.middleware.js';
+import type { IBusinessMediaPort } from './application/ports/business-media.port.js';
 import type { IBusinessRepository } from './application/ports/business-repository.port.js';
 import type { IIdentityStaffInvitationPort } from './application/ports/identity-staff-invitation.port.js';
 import type { IOwnerStaffProvisioner } from './application/ports/owner-staff-provisioner.port.js';
@@ -16,6 +17,8 @@ import {
 import { CreateBusinessUseCase } from './application/use-cases/create-business.use-case.js';
 import { GetBusinessByIdUseCase } from './application/use-cases/get-business-by-id.use-case.js';
 import { GetMyBusinessesUseCase } from './application/use-cases/get-my-businesses.use-case.js';
+import { RemoveBusinessLogoUseCase } from './application/use-cases/remove-business-logo.use-case.js';
+import { SetBusinessLogoUseCase } from './application/use-cases/set-business-logo.use-case.js';
 import { UpdateBusinessUseCase } from './application/use-cases/update-business.use-case.js';
 import { BusinessRepository } from './infrastructure/repositories/business.repository.js';
 
@@ -23,18 +26,24 @@ import { BusinessRepository } from './infrastructure/repositories/business.repos
 export * from './api/controllers/business.controller.js';
 export * from './api/docs/business.openapi.js';
 export * from './api/dtos/create-business.schema.js';
+export * from './api/dtos/set-business-logo.schema.js';
 export * from './api/dtos/update-business.schema.js';
 export * from './api/middlewares/tenant.middleware.js';
+export * from './application/ports/business-media.port.js';
 export * from './application/ports/business-repository.port.js';
 export * from './application/ports/identity-staff-invitation.port.js';
 export * from './application/ports/owner-staff-provisioner.port.js';
+export * from './application/presenters/business.presenter.js';
 export * from './application/services/business-query.service.js';
 export * from './application/services/business-staff-onboarding.service.js';
 export * from './application/use-cases/create-business.use-case.js';
 export * from './application/use-cases/get-business-by-id.use-case.js';
 export * from './application/use-cases/get-my-businesses.use-case.js';
+export * from './application/use-cases/remove-business-logo.use-case.js';
+export * from './application/use-cases/set-business-logo.use-case.js';
 export * from './application/use-cases/update-business.use-case.js';
 export * from './domain/entities/business.entity.js';
+export * from './domain/entities/business-media.entity.js';
 export * from './infrastructure/repositories/business.repository.js';
 export type { IOwnerStaffProvisioner };
 
@@ -45,6 +54,7 @@ export interface BusinessModuleDependencies {
   requirePermission?: ((permissionCode: string) => RequestHandler) | undefined;
   identityStaffInvitationPort?: IIdentityStaffInvitationPort | undefined;
   ownerStaffProvisioner?: IOwnerStaffProvisioner | undefined;
+  mediaPort?: IBusinessMediaPort | undefined;
 }
 
 export interface BusinessModule {
@@ -58,6 +68,8 @@ export interface BusinessModule {
     getMyBusinessesUseCase: GetMyBusinessesUseCase;
     getBusinessByIdUseCase: GetBusinessByIdUseCase;
     updateBusinessUseCase: UpdateBusinessUseCase;
+    setBusinessLogoUseCase: SetBusinessLogoUseCase;
+    removeBusinessLogoUseCase: RemoveBusinessLogoUseCase;
   };
 }
 
@@ -89,9 +101,14 @@ export function createBusinessModule(deps: BusinessModuleDependencies): Business
     businessRepository,
     deps.ownerStaffProvisioner,
   );
-  const getMyBusinessesUseCase = new GetMyBusinessesUseCase(businessRepository);
-  const getBusinessByIdUseCase = new GetBusinessByIdUseCase(businessRepository);
-  const updateBusinessUseCase = new UpdateBusinessUseCase(businessRepository);
+  const getMyBusinessesUseCase = new GetMyBusinessesUseCase(businessRepository, deps.mediaPort);
+  const getBusinessByIdUseCase = new GetBusinessByIdUseCase(businessRepository, deps.mediaPort);
+  const updateBusinessUseCase = new UpdateBusinessUseCase(businessRepository, deps.mediaPort);
+  const setBusinessLogoUseCase = new SetBusinessLogoUseCase(businessRepository, deps.mediaPort);
+  const removeBusinessLogoUseCase = new RemoveBusinessLogoUseCase(
+    businessRepository,
+    deps.mediaPort,
+  );
 
   // C. Middlewares & Controllers
   const tenantMiddleware = createTenantMiddleware(businessRepository);
@@ -110,6 +127,8 @@ export function createBusinessModule(deps: BusinessModuleDependencies): Business
     getMyBusinessesUseCase,
     getBusinessByIdUseCase,
     updateBusinessUseCase,
+    setBusinessLogoUseCase,
+    removeBusinessLogoUseCase,
   );
 
   const businessRouter = Router();
@@ -130,6 +149,20 @@ export function createBusinessModule(deps: BusinessModuleDependencies): Business
     requirePermission('business.update'),
     businessController.update,
   );
+  businessRouter.put(
+    '/:businessId/logo',
+    deps.authMiddleware,
+    tenantMiddleware,
+    requirePermission('business.update'),
+    businessController.setLogo,
+  );
+  businessRouter.delete(
+    '/:businessId/logo',
+    deps.authMiddleware,
+    tenantMiddleware,
+    requirePermission('business.update'),
+    businessController.removeLogo,
+  );
 
   return {
     businessRouter,
@@ -142,6 +175,8 @@ export function createBusinessModule(deps: BusinessModuleDependencies): Business
       getMyBusinessesUseCase,
       getBusinessByIdUseCase,
       updateBusinessUseCase,
+      setBusinessLogoUseCase,
+      removeBusinessLogoUseCase,
     },
   };
 }

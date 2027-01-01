@@ -1,12 +1,18 @@
-import { branchServices, type db, services } from '@salon/database';
+import { branchServices, type db, serviceMedia, services } from '@salon/database';
 import { handleUniqueConstraint } from '@salon/shared';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type {
+  AttachServiceMediaData,
   CreateServiceData,
   IServiceRepository,
+  ReorderServiceMediaItemData,
   UpdateServiceData,
 } from '../../application/ports/service-repository.port.js';
 import type { ServiceEntity } from '../../domain/entities/service.entity.js';
+import type {
+  ServiceMediaEntity,
+  ServiceMediaPurpose,
+} from '../../domain/entities/service-media.entity.js';
 import { assertValidService } from '../../domain/policies/service.policy.js';
 
 export class ServiceRepository implements IServiceRepository {
@@ -300,5 +306,170 @@ export class ServiceRepository implements IServiceRepository {
     });
 
     return Boolean(service);
+  }
+
+  // --- Service Media (service_media) ---
+
+  private toServiceMediaEntity(row: typeof serviceMedia.$inferSelect): ServiceMediaEntity {
+    return {
+      businessId: row.businessId,
+      serviceId: row.serviceId,
+      mediaFileId: row.mediaFileId,
+      purpose: row.purpose,
+      sortOrder: row.sortOrder ?? 0,
+      isPrimary: row.isPrimary,
+    };
+  }
+
+  async listServiceMedia(businessId: string, serviceId: string): Promise<ServiceMediaEntity[]> {
+    const rows = await this.database
+      .select()
+      .from(serviceMedia)
+      .where(and(eq(serviceMedia.businessId, businessId), eq(serviceMedia.serviceId, serviceId)))
+      .orderBy(
+        desc(serviceMedia.isPrimary),
+        asc(serviceMedia.sortOrder),
+        asc(serviceMedia.mediaFileId),
+      );
+
+    return rows.map((row) => this.toServiceMediaEntity(row));
+  }
+
+  async countServiceMedia(businessId: string, serviceId: string): Promise<number> {
+    const [row] = await this.database
+      .select({ count: sql<number>`count(*)::int` })
+      .from(serviceMedia)
+      .where(and(eq(serviceMedia.businessId, businessId), eq(serviceMedia.serviceId, serviceId)));
+
+    return row?.count ?? 0;
+  }
+
+  async attachServiceMedia(
+    businessId: string,
+    serviceId: string,
+    input: AttachServiceMediaData,
+  ): Promise<ServiceMediaEntity> {
+    try {
+      return await this.database.transaction(async (tx) => {
+        if (input.isPrimary) {
+          await tx
+            .update(serviceMedia)
+            .set({ isPrimary: false })
+            .where(
+              and(
+                eq(serviceMedia.businessId, businessId),
+                eq(serviceMedia.serviceId, serviceId),
+                eq(serviceMedia.isPrimary, true),
+              ),
+            );
+        }
+
+        const [inserted] = await tx
+          .insert(serviceMedia)
+          .values({
+            businessId,
+            serviceId,
+            mediaFileId: input.mediaFileId,
+            purpose: input.purpose,
+            sortOrder: input.sortOrder,
+            isPrimary: input.isPrimary,
+          })
+          .returning();
+
+        if (!inserted) {
+          throw new Error('Failed to attach service media record.');
+        }
+
+        return this.toServiceMediaEntity(inserted);
+      });
+    } catch (error: unknown) {
+      handleUniqueConstraint(
+        error,
+        {
+          uq_service_media_primary:
+            'Another primary image was concurrently set for this service. Please retry.',
+          service_media_pkey: 'This media file is already attached to the service.',
+          service_media: 'This media file is already attached to the service.',
+        },
+        'This media file is already attached to the service.',
+      );
+    }
+  }
+
+  async reorderServiceMedia(
+    businessId: string,
+    serviceId: string,
+    items: ReorderServiceMediaItemData[],
+  ): Promise<ServiceMediaEntity[]> {
+    return await this.database.transaction(async (tx) => {
+      // Clear any existing primary flag first so the partial unique index
+      // `uq_service_media_primary` never transiently collides while swapping primary.
+      await tx
+        .update(serviceMedia)
+        .set({ isPrimary: false })
+        .where(
+          and(
+            eq(serviceMedia.businessId, businessId),
+            eq(serviceMedia.serviceId, serviceId),
+            eq(serviceMedia.isPrimary, true),
+          ),
+        );
+
+      for (const item of items) {
+        const updatePayload: {
+          sortOrder: number;
+          isPrimary: boolean;
+          purpose?: ServiceMediaPurpose;
+        } = {
+          sortOrder: item.sortOrder,
+          isPrimary: item.isPrimary,
+        };
+        if (item.purpose !== undefined) {
+          updatePayload.purpose = item.purpose;
+        }
+
+        await tx
+          .update(serviceMedia)
+          .set(updatePayload)
+          .where(
+            and(
+              eq(serviceMedia.businessId, businessId),
+              eq(serviceMedia.serviceId, serviceId),
+              eq(serviceMedia.mediaFileId, item.mediaFileId),
+            ),
+          );
+      }
+
+      const rows = await tx
+        .select()
+        .from(serviceMedia)
+        .where(and(eq(serviceMedia.businessId, businessId), eq(serviceMedia.serviceId, serviceId)))
+        .orderBy(
+          desc(serviceMedia.isPrimary),
+          asc(serviceMedia.sortOrder),
+          asc(serviceMedia.mediaFileId),
+        );
+
+      return rows.map((row) => this.toServiceMediaEntity(row));
+    });
+  }
+
+  async detachServiceMedia(
+    businessId: string,
+    serviceId: string,
+    mediaFileId: string,
+  ): Promise<boolean> {
+    const [deleted] = await this.database
+      .delete(serviceMedia)
+      .where(
+        and(
+          eq(serviceMedia.businessId, businessId),
+          eq(serviceMedia.serviceId, serviceId),
+          eq(serviceMedia.mediaFileId, mediaFileId),
+        ),
+      )
+      .returning({ mediaFileId: serviceMedia.mediaFileId });
+
+    return Boolean(deleted);
   }
 }

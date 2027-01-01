@@ -1,6 +1,6 @@
 {
   "id": "37ff16d8-4b3d-4ef7-aa82-483ba2b5f832",
-  "prevId": "e963d49e-606d-44e0-bcd7-980a0b6191c2",
+  "prevId": "f09cab28-c361-42ad-9ea4-a4e7f7fa5ad3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -695,7 +695,7 @@
           "name": "business_customer_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "status": {
           "name": "status",
@@ -934,6 +934,10 @@
         "chk_appointments_cancelled": {
           "name": "chk_appointments_cancelled",
           "value": "(\"appointments\".\"status\" <> 'cancelled') OR (\"appointments\".\"cancelled_at\" IS NOT NULL)"
+        },
+        "chk_appointments_walk_in_customer": {
+          "name": "chk_appointments_walk_in_customer",
+          "value": "\"appointments\".\"booking_channel\" = 'walk_in' OR \"appointments\".\"business_customer_id\" IS NOT NULL"
         }
       },
       "isRLSEnabled": false
@@ -1245,13 +1249,6 @@
           "notNull": true,
           "default": "'active'"
         },
-        "is_published": {
-          "name": "is_published",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1265,6 +1262,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "is_published": {
+          "name": "is_published",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -1484,13 +1488,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "is_published": {
-          "name": "is_published",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "verified_at": {
           "name": "verified_at",
           "type": "timestamp with time zone",
@@ -1510,6 +1507,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "is_published": {
+          "name": "is_published",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -1946,12 +1950,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "chk_bus_customers_contact": {
-          "name": "chk_bus_customers_contact",
-          "value": "\"business_customers\".\"email\" IS NOT NULL OR \"business_customers\".\"phone_number\" IS NOT NULL"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.customer_favorites": {
@@ -2904,7 +2903,7 @@
           "name": "user_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "token_type": {
           "name": "token_type",
@@ -3989,7 +3988,7 @@
           "name": "business_customer_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "payment_id": {
           "name": "payment_id",
@@ -4659,13 +4658,27 @@
           "name": "user_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "invited_email": {
+          "name": "invited_email",
+          "type": "varchar(320)",
+          "primaryKey": false,
+          "notNull": false
         },
         "role_id": {
           "name": "role_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "business_member_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
         },
         "joined_at": {
           "name": "joined_at",
@@ -4752,6 +4765,28 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "uq_business_member_invited_email": {
+          "name": "uq_business_member_invited_email",
+          "columns": [
+            {
+              "expression": "business_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"invited_email\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"business_members\".\"invited_email\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -7046,6 +7081,11 @@
       "name": "refund_status",
       "schema": "public",
       "values": ["pending", "completed", "failed"]
+    },
+    "public.business_member_status": {
+      "name": "business_member_status",
+      "schema": "public",
+      "values": ["active", "invited", "schedule_only"]
     },
     "public.responder_type": {
       "name": "responder_type",

@@ -6,6 +6,12 @@ import {
   branchLocationAddressSchema,
   branchLocationLookupBody,
 } from '../dtos/address-suggestions.schema.js';
+import {
+  attachBranchMediaSchema,
+  branchMediaResponseSchema,
+  detachBranchMediaResponseSchema,
+  reorderBranchMediaSchema,
+} from '../dtos/branch-media.schema.js';
 import { createBranchSchema, openingHourSchema } from '../dtos/create-branch.schema.js';
 import { updateBranchSchema } from '../dtos/update-branch.schema.js';
 import { updateBranchHoursSchema } from '../dtos/update-branch-hours.schema.js';
@@ -339,6 +345,168 @@ branchOpenApiRegistry.registerPath({
     },
     409: {
       description: 'Conflict — branch has active or upcoming appointments',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+const branchMediaBasePath = '/api/v1/businesses/{businessId}/branches/{branchId}/media';
+
+branchOpenApiRegistry.registerPath({
+  method: 'get',
+  path: branchMediaBasePath,
+  summary: 'List branch cover and gallery media',
+  tags: ['Branch'],
+  request: {
+    params: z.object({ businessId: z.uuid(), branchId: z.uuid() }),
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Branch media retrieved successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(
+            z.object({ media: z.array(branchMediaResponseSchema) }),
+          ).extend({
+            error: z.null(),
+            meta: z.object({ total: z.number().int().nonnegative() }),
+          }),
+        },
+      },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    403: {
+      description: 'Forbidden',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    404: {
+      description: 'Branch not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+branchOpenApiRegistry.registerPath({
+  method: 'post',
+  path: branchMediaBasePath,
+  summary: 'Attach a tenant media asset to a branch gallery',
+  tags: ['Branch'],
+  request: {
+    params: z.object({ businessId: z.uuid(), branchId: z.uuid() }),
+    body: { content: { 'application/json': { schema: attachBranchMediaSchema } } },
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    201: {
+      description: 'Media attached to branch successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(z.object({ media: branchMediaResponseSchema })).extend({
+            error: z.null(),
+          }),
+        },
+      },
+    },
+    400: {
+      description: 'Validation Error',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    403: {
+      description: 'Forbidden',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    404: {
+      description: 'Branch or media file not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    409: {
+      description: 'Conflict — gallery limit reached or media already attached',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+branchOpenApiRegistry.registerPath({
+  method: 'patch',
+  path: `${branchMediaBasePath}/order`,
+  summary: 'Reorder branch gallery media and set primary cover image',
+  tags: ['Branch'],
+  request: {
+    params: z.object({ businessId: z.uuid(), branchId: z.uuid() }),
+    body: { content: { 'application/json': { schema: reorderBranchMediaSchema } } },
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Branch media order updated successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(
+            z.object({ media: z.array(branchMediaResponseSchema) }),
+          ).extend({
+            error: z.null(),
+            meta: z.object({ total: z.number().int().nonnegative() }),
+          }),
+        },
+      },
+    },
+    400: {
+      description: 'Validation Error',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    403: {
+      description: 'Forbidden',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    404: {
+      description: 'Branch or attached media file not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+branchOpenApiRegistry.registerPath({
+  method: 'delete',
+  path: `${branchMediaBasePath}/{mediaFileId}`,
+  summary: 'Detach a media asset from a branch gallery',
+  tags: ['Branch'],
+  request: {
+    params: z.object({ businessId: z.uuid(), branchId: z.uuid(), mediaFileId: z.uuid() }),
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Media detached from branch successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(detachBranchMediaResponseSchema).extend({
+            error: z.null(),
+          }),
+        },
+      },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    403: {
+      description: 'Forbidden',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    404: {
+      description: 'Branch or media attachment not found',
       content: { 'application/json': { schema: failureEnvelopeSchema } },
     },
   },

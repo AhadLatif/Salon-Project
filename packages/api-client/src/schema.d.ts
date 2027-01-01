@@ -524,7 +524,7 @@ export interface paths {
     head?: never;
     /**
      * Update personal profile
-     * @description Updates personal profile details (first name, last name, phone, avatar) for the authenticated user.
+     * @description Updates personal profile details (first name, last name, phone) for the authenticated user. Passing `avatarUrl: null` clears the avatar; upload a new avatar via `POST /api/v1/auth/me/avatar`.
      */
     patch: {
       parameters: {
@@ -539,6 +539,7 @@ export interface paths {
             firstName: string;
             lastName: string;
             phone?: string | null;
+            avatarUrl?: null;
           };
         };
       };
@@ -632,6 +633,310 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  '/api/v1/auth/me/avatar': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload personal profile avatar
+     * @description Uploads a JPEG, PNG, or WebP profile avatar (validated by binary magic bytes) into personal user storage, updates `users.avatar_url`, and best-effort removes any previously managed avatar.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'multipart/form-data': {
+            /**
+             * Format: binary
+             * @description JPEG, PNG, or WebP image file (validated by binary magic bytes).
+             */
+            file: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Profile avatar uploaded and linked to the authenticated user */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              success: boolean;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              } | null;
+              meta: Record<string, never>;
+              data: {
+                user: {
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  id: string;
+                  /**
+                   * Format: email
+                   * @example john.doe@example.com
+                   */
+                  email: string;
+                  /** @example John */
+                  firstName: string;
+                  /** @example Doe */
+                  lastName: string;
+                  /** @example John Doe */
+                  fullName: string;
+                  /** @example +447123456789 */
+                  phone: string | null;
+                  /** @example null */
+                  avatarUrl: string | null;
+                  /** @example false */
+                  emailVerified: boolean;
+                };
+                avatar: {
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  id: string;
+                  /** @example https://cdn.example.com/users/9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d/2a7e0b6c-1d10-4b4e-8f5a-5d979f6a1234.webp */
+                  url: string;
+                  /** @example image/webp */
+                  mimeType: string;
+                  /** @example 48120 */
+                  fileSizeBytes: number;
+                };
+              };
+            };
+          };
+        };
+        /** @description Missing, oversized, unsupported, or invalid image file */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+        /** @description User account not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+        /** @description Upload rate limit exceeded */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+        /** @description Object storage temporarily unavailable */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+      };
+    };
+    /**
+     * Remove personal profile avatar
+     * @description Clears the authenticated user profile avatar URL and best-effort deletes any previously managed personal avatar asset.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Profile avatar removed successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              success: boolean;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              } | null;
+              meta: Record<string, never>;
+              data: {
+                user: {
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  id: string;
+                  /**
+                   * Format: email
+                   * @example john.doe@example.com
+                   */
+                  email: string;
+                  /** @example John */
+                  firstName: string;
+                  /** @example Doe */
+                  lastName: string;
+                  /** @example John Doe */
+                  fullName: string;
+                  /** @example +447123456789 */
+                  phone: string | null;
+                  /** @example null */
+                  avatarUrl: string | null;
+                  /** @example false */
+                  emailVerified: boolean;
+                };
+              };
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+        /** @description User account not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              meta: Record<string, never>;
+              data: null;
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/api/v1/auth/change-password': {
@@ -1295,9 +1600,18 @@ export interface paths {
                   phoneNumber: string;
                   /** @example pending */
                   status: string;
+                  /** @example false */
+                  isPublished: boolean;
                   socialLinks: {
                     [key: string]: string;
                   } | null;
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  logoMediaId: string | null;
+                  /** @example https://cdn.example.com/tenants/biz/logo.webp */
+                  logoUrl: string | null;
                   /** Format: date-time */
                   verifiedAt: string | null;
                   /** Format: date-time */
@@ -1402,9 +1716,18 @@ export interface paths {
                   phoneNumber: string;
                   /** @example pending */
                   status: string;
+                  /** @example false */
+                  isPublished: boolean;
                   socialLinks: {
                     [key: string]: string;
                   } | null;
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  logoMediaId: string | null;
+                  /** @example https://cdn.example.com/tenants/biz/logo.webp */
+                  logoUrl: string | null;
                   /** Format: date-time */
                   verifiedAt: string | null;
                   /** Format: date-time */
@@ -1547,9 +1870,18 @@ export interface paths {
                   phoneNumber: string;
                   /** @example pending */
                   status: string;
+                  /** @example false */
+                  isPublished: boolean;
                   socialLinks: {
                     [key: string]: string;
                   } | null;
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  logoMediaId: string | null;
+                  /** @example https://cdn.example.com/tenants/biz/logo.webp */
+                  logoUrl: string | null;
                   /** Format: date-time */
                   verifiedAt: string | null;
                   /** Format: date-time */
@@ -1659,6 +1991,7 @@ export interface paths {
             /** Format: email */
             email?: string;
             phoneNumber?: string;
+            isPublished?: boolean;
             socialLinks?: {
               [key: string]: string;
             } | null;
@@ -1697,9 +2030,18 @@ export interface paths {
                   phoneNumber: string;
                   /** @example pending */
                   status: string;
+                  /** @example false */
+                  isPublished: boolean;
                   socialLinks: {
                     [key: string]: string;
                   } | null;
+                  /**
+                   * Format: uuid
+                   * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                   */
+                  logoMediaId: string | null;
+                  /** @example https://cdn.example.com/tenants/biz/logo.webp */
+                  logoUrl: string | null;
                   /** Format: date-time */
                   verifiedAt: string | null;
                   /** Format: date-time */
@@ -1806,6 +2148,250 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/logo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set or replace business brand logo
+     * @description Attaches an available tenant media asset as the business brand logo.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': components['schemas']['SetBusinessLogoDto'];
+        };
+      };
+      responses: {
+        /** @description Business logo updated successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                /**
+                 * Format: uuid
+                 * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                 */
+                businessId: string;
+                /**
+                 * Format: uuid
+                 * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                 */
+                logoMediaId: string | null;
+                /** @example https://cdn.example.com/tenants/biz/logo.webp */
+                logoUrl: string | null;
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Validation Error */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Media file not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    /**
+     * Remove business brand logo
+     * @description Detaches the business brand logo if set (idempotent).
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Business logo removed successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                /**
+                 * Format: uuid
+                 * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                 */
+                businessId: string;
+                /**
+                 * Format: uuid
+                 * @example 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                 */
+                logoMediaId: string | null;
+                /** @example https://cdn.example.com/tenants/biz/logo.webp */
+                logoUrl: string | null;
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid business data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/api/v1/businesses/{businessId}/me/permissions': {
@@ -2872,6 +3458,334 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/businesses/{businessId}/branches/address-suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Suggest addresses for branch creation or editing */
+    get: {
+      parameters: {
+        query: {
+          query: string;
+          countryCode: string;
+          city?: string;
+        };
+        header?: never;
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Matching addresses */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                suggestions: components['schemas']['BranchAddressSuggestion'][];
+              };
+              meta: Record<string, never>;
+              error: null;
+            };
+          };
+        };
+        /** @description Invalid search parameters */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Branch create or update permission required */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup rate limit reached */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup unavailable */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/branches/address-from-location': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Find a street address near a branch location */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            latitude: number;
+            longitude: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Suggested address or no nearby street match */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                address: components['schemas']['BranchLocationAddress'];
+              };
+              meta: Record<string, never>;
+              error: null;
+            };
+          };
+        };
+        /** @description Invalid location */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Branch create or update permission required */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup rate limit reached */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup unavailable */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/onboarding/location/address-suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Suggest addresses for branch creation or editing */
+    get: {
+      parameters: {
+        query: {
+          query: string;
+          countryCode: string;
+          city?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Matching addresses */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                suggestions: components['schemas']['BranchAddressSuggestion'][];
+              };
+              meta: Record<string, never>;
+              error: null;
+            };
+          };
+        };
+        /** @description Invalid search parameters */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup rate limit reached */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup unavailable */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/onboarding/location/address-from-location': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Find a street address near a branch location */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            latitude: number;
+            longitude: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Suggested address or no nearby street match */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                address: components['schemas']['BranchLocationAddress'];
+              };
+              meta: Record<string, never>;
+              error: null;
+            };
+          };
+        };
+        /** @description Invalid location */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup rate limit reached */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Address lookup unavailable */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/businesses/{id}/branches': {
     parameters: {
       query?: never;
@@ -3629,6 +4543,534 @@ export interface paths {
     };
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/branches/{branchId}/media': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List branch cover and gallery media */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          branchId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Branch media retrieved successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                media: components['schemas']['BranchMedia'][];
+              };
+              meta: {
+                total: number;
+              };
+              error: null;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Branch not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Attach a tenant media asset to a branch gallery */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          branchId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': components['schemas']['AttachBranchMediaDto'];
+        };
+      };
+      responses: {
+        /** @description Media attached to branch successfully */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                media: components['schemas']['BranchMedia'];
+              };
+              meta: Record<string, never>;
+              error: null;
+            };
+          };
+        };
+        /** @description Validation Error */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Branch or media file not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Conflict — gallery limit reached or media already attached */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/branches/{branchId}/media/order': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Reorder branch gallery media and set primary cover image */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          branchId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': components['schemas']['ReorderBranchMediaDto'];
+        };
+      };
+      responses: {
+        /** @description Branch media order updated successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                media: components['schemas']['BranchMedia'][];
+              };
+              meta: {
+                total: number;
+              };
+              error: null;
+            };
+          };
+        };
+        /** @description Validation Error */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Branch or attached media file not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/branches/{branchId}/media/{mediaFileId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Detach a media asset from a branch gallery */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          branchId: string;
+          mediaFileId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Media detached from branch successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: components['schemas']['DetachBranchMediaResponse'];
+              meta: Record<string, never>;
+              error: null;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Branch or media attachment not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid branch data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
     options?: never;
     head?: never;
     patch?: never;
@@ -5062,6 +6504,416 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/businesses/{businessId}/services/{serviceId}/media': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List cover and gallery images attached to a service */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          serviceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Service media retrieved successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                media: components['schemas']['ServiceMediaItem'][];
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid request data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid request data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Service not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid request data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Attach a tenant media asset to a service */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          serviceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            mediaFileId: string;
+            /**
+             * @default gallery_image
+             * @enum {string}
+             */
+            purpose?: 'cover_image' | 'gallery_image';
+            /** @default 0 */
+            sortOrder?: number;
+            /** @default false */
+            isPrimary?: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description Service media attached successfully */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                item: components['schemas']['ServiceMediaItem'];
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Validation Error */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid request data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Service or media file not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid request data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Conflict (Duplicate media or service limit of 10 reached) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid request data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/services/{serviceId}/media/order': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Reorder service gallery images and update primary selection atomically */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          serviceId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            items: {
+              /** Format: uuid */
+              mediaFileId: string;
+              /** @enum {string} */
+              purpose?: 'cover_image' | 'gallery_image';
+              sortOrder: number;
+              isPrimary: boolean;
+            }[];
+          };
+        };
+      };
+      responses: {
+        /** @description Service media reordered successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                media: components['schemas']['ServiceMediaItem'][];
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Validation Error (duplicate mediaFileId or multiple primary flags) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid request data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Service or unattached media file not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid request data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/services/{serviceId}/media/{mediaFileId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Detach a media asset from a service */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          serviceId: string;
+          mediaFileId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Service media detached successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                /** Format: uuid */
+                serviceId: string;
+                /** Format: uuid */
+                mediaFileId: string;
+                /** @enum {boolean} */
+                removed: true;
+              };
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Service or attached media item not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid request data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/businesses/{businessId}/staff': {
     parameters: {
       query?: never;
@@ -5096,7 +6948,9 @@ export interface paths {
             'application/json': {
               /** @enum {boolean} */
               success: true;
-              data: components['schemas']['StaffMember'][];
+              data: {
+                staff: components['schemas']['StaffMember'][];
+              };
               meta: Record<string, never>;
               error?: null;
             };
@@ -5163,31 +7017,7 @@ export interface paths {
       };
       requestBody?: {
         content: {
-          'application/json': {
-            /** Format: uuid */
-            businessId: string;
-            /** Format: uuid */
-            businessMemberId?: string;
-            /** Format: email */
-            email?: string | null;
-            firstName?: string;
-            lastName?: string;
-            /** Format: uuid */
-            roleId?: string | null;
-            displayName: string;
-            jobTitle?: string | null;
-            biography?: string | null;
-            /** Format: uuid */
-            avatarMediaId?: string | null;
-            /** @enum {string} */
-            employmentType?: 'full_time' | 'part_time' | 'contractor';
-            hireDate?: string | null;
-            excludeFromAutoAssignment?: boolean;
-            languages?: string[] | null;
-            socialLinks?: {
-              [key: string]: string;
-            } | null;
-          };
+          'application/json': components['schemas']['CreateStaffMemberRequest'];
         };
       };
       responses: {
@@ -5200,7 +7030,9 @@ export interface paths {
             'application/json': {
               /** @enum {boolean} */
               success: true;
-              data: components['schemas']['StaffMember'];
+              data: {
+                staff: components['schemas']['StaffMember'];
+              };
               meta: Record<string, never>;
               error?: null;
             };
@@ -5266,7 +7098,9 @@ export interface paths {
             'application/json': {
               /** @enum {boolean} */
               success: true;
-              data: components['schemas']['StaffMember'];
+              data: {
+                staff: components['schemas']['StaffMemberDetail'];
+              };
               meta: Record<string, never>;
               error?: null;
             };
@@ -5400,7 +7234,9 @@ export interface paths {
             'application/json': {
               /** @enum {boolean} */
               success: true;
-              data: components['schemas']['StaffMember'];
+              data: {
+                staff: components['schemas']['StaffMember'];
+              };
               meta: Record<string, never>;
               error?: null;
             };
@@ -5969,6 +7805,397 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/staff/{staffMemberId}/portfolio': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List portfolio items for a staff member */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          staffMemberId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Portfolio retrieved successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                portfolio: components['schemas']['StaffPortfolioItem'][];
+              };
+              meta: Record<string, never>;
+              error?: null;
+            };
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Staff member not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Add a media asset to a staff member portfolio */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          staffMemberId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            mediaFileId: string;
+            /** Format: uuid */
+            serviceId?: string | null;
+            caption?: string | null;
+            /** @default 0 */
+            displayOrder?: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Portfolio item added successfully */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                item: components['schemas']['StaffPortfolioItem'];
+              };
+              meta: Record<string, never>;
+              error?: null;
+            };
+          };
+        };
+        /** @description Validation Error */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Staff member, media file, or tagged service not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Conflict (Duplicate media or portfolio limit of 30 reached) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/staff/{staffMemberId}/portfolio/{mediaFileId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a media item from a staff member portfolio */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          staffMemberId: string;
+          mediaFileId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Portfolio item removed successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                /** Format: uuid */
+                staffMemberId: string;
+                /** Format: uuid */
+                mediaFileId: string;
+                /** @enum {boolean} */
+                removed: true;
+              };
+              meta: Record<string, never>;
+              error?: null;
+            };
+          };
+        };
+        /** @description Staff member or portfolio item not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /** Update caption, service tag, or display order of a staff portfolio item */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          businessId: string;
+          staffMemberId: string;
+          mediaFileId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            serviceId?: string | null;
+            caption?: string | null;
+            displayOrder?: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Portfolio item updated successfully */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                item: components['schemas']['StaffPortfolioItem'];
+              };
+              meta: Record<string, never>;
+              error?: null;
+            };
+          };
+        };
+        /** @description Validation Error */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Staff member, portfolio item, or tagged service not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: false;
+              error: {
+                /** @example VALIDATION_ERROR */
+                code: string;
+                /** @example Invalid staff member data */
+                message: string;
+                details: {
+                  [key: string]: string;
+                };
+              };
+              data: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+      };
+    };
     trace?: never;
   };
   '/api/v1/businesses/{businessId}/customers': {
@@ -7783,31 +10010,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/businesses/{businessId}/branches/address-suggestions': {
+  '/api/v1/reviews': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** Suggest addresses for branch creation or editing */
-    get: {
+    get?: never;
+    put?: never;
+    /** Review your completed appointment within 30 days */
+    post: {
       parameters: {
-        query: {
-          query: string;
-          countryCode: string;
-          city?: string;
-        };
+        query?: never;
         header?: never;
-        path: {
-          businessId: string;
-        };
+        path?: never;
         cookie?: never;
       };
-      requestBody?: never;
+      requestBody: {
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            businessId: string;
+            /** Format: uuid */
+            appointmentId: string;
+            rating: number;
+            title?: string;
+            comment?: string;
+            isAnonymous?: boolean;
+          };
+        };
+      };
       responses: {
-        /** @description Matching addresses */
-        200: {
+        /** @description Review created */
+        201: {
           headers: {
             [name: string]: unknown;
           };
@@ -7816,14 +10052,29 @@ export interface paths {
               /** @enum {boolean} */
               success: true;
               data: {
-                suggestions: components['schemas']['BranchAddressSuggestion'][];
+                review: {
+                  /** Format: uuid */
+                  id: string;
+                  /** Format: uuid */
+                  businessId: string;
+                  /** Format: uuid */
+                  branchId: string;
+                  /** Format: uuid */
+                  appointmentId: string;
+                  rating: number;
+                  title: string | null;
+                  comment: string | null;
+                  isAnonymous: boolean;
+                  /** Format: date-time */
+                  createdAt: string;
+                };
               };
-              meta: Record<string, never>;
               error: null;
+              meta: Record<string, never>;
             };
           };
         };
-        /** @description Invalid search parameters */
+        /** @description Invalid review input */
         400: {
           headers: {
             [name: string]: unknown;
@@ -7837,22 +10088,117 @@ export interface paths {
           };
           content?: never;
         };
-        /** @description Branch create or update permission required */
+        /** @description Active member of this salon */
         403: {
           headers: {
             [name: string]: unknown;
           };
           content?: never;
         };
-        /** @description Address lookup rate limit reached */
-        429: {
+        /** @description Appointment unavailable */
+        404: {
           headers: {
             [name: string]: unknown;
           };
           content?: never;
         };
-        /** @description Address lookup unavailable */
-        503: {
+        /** @description Incomplete, outside review window or already reviewed */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/marketplace/public/businesses/{businessId}/branches/{branchId}/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List visible branch reviews, newest first */
+    get: {
+      parameters: {
+        query?: {
+          limit?: number;
+          offset?: number;
+        };
+        header?: never;
+        path: {
+          businessId: string;
+          branchId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Public reviews */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              error: null;
+              data: {
+                /** Format: uuid */
+                id: string;
+                rating: number;
+                title: string | null;
+                comment: string | null;
+                isAnonymous: boolean;
+                /** Format: date-time */
+                createdAt: string;
+                authorName: string | null;
+                response?: {
+                  /** Format: uuid */
+                  id: string;
+                  body: string;
+                  /** @enum {string} */
+                  visibility: 'public';
+                  /** @enum {string} */
+                  responderType: 'business' | 'team_member';
+                  responderName: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                };
+              }[];
+              meta: {
+                limit: number;
+                offset: number;
+                hasMore: boolean;
+              };
+            };
+          };
+        };
+        /** @description Invalid branch or pagination */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Branch unavailable */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Too many requests */
+        429: {
           headers: {
             [name: string]: unknown;
           };
@@ -7868,35 +10214,33 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/businesses/{businessId}/branches/address-from-location': {
+  '/api/v1/businesses/{businessId}/reviews': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get?: never;
-    put?: never;
-    /** Find a street address near a branch location */
-    post: {
+    /** List salon reviews and replies. Only owners may omit branch context. */
+    get: {
       parameters: {
-        query?: never;
-        header?: never;
+        query?: {
+          limit?: number;
+          offset?: number;
+          branchId?: string;
+        };
+        header: {
+          'x-business-id': string;
+          'x-branch-id'?: string;
+        };
         path: {
           businessId: string;
         };
         cookie?: never;
       };
-      requestBody?: {
-        content: {
-          'application/json': {
-            latitude: number;
-            longitude: number;
-          };
-        };
-      };
+      requestBody?: never;
       responses: {
-        /** @description Suggested address or no nearby street match */
+        /** @description Success */
         200: {
           headers: {
             [name: string]: unknown;
@@ -7906,14 +10250,43 @@ export interface paths {
               /** @enum {boolean} */
               success: true;
               data: {
-                address: components['schemas']['BranchLocationAddress'];
-              };
-              meta: Record<string, never>;
+                /** Format: uuid */
+                id: string;
+                rating: number;
+                title: string | null;
+                comment: string | null;
+                isAnonymous: boolean;
+                /** Format: date-time */
+                createdAt: string;
+                authorName: string | null;
+                /** Format: uuid */
+                branchId: string;
+                isHidden: boolean;
+                response: {
+                  /** Format: uuid */
+                  id: string;
+                  body: string;
+                  /** @enum {string} */
+                  visibility: 'public' | 'private';
+                  /** @enum {string} */
+                  responderType: 'business' | 'team_member';
+                  responderName: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                } | null;
+              }[];
               error: null;
+              meta: {
+                limit: number;
+                offset: number;
+                hasMore: boolean;
+              };
             };
           };
         };
-        /** @description Invalid location */
+        /** @description Invalid request or missing context */
         400: {
           headers: {
             [name: string]: unknown;
@@ -7927,96 +10300,15 @@ export interface paths {
           };
           content?: never;
         };
-        /** @description Branch create or update permission required */
+        /** @description Insufficient access */
         403: {
           headers: {
             [name: string]: unknown;
           };
           content?: never;
         };
-        /** @description Address lookup rate limit reached */
-        429: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-        /** @description Address lookup unavailable */
-        503: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/onboarding/location/address-suggestions': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Suggest addresses for branch creation or editing */
-    get: {
-      parameters: {
-        query: {
-          query: string;
-          countryCode: string;
-          city?: string;
-        };
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description Matching addresses */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': {
-              /** @enum {boolean} */
-              success: true;
-              data: {
-                suggestions: components['schemas']['BranchAddressSuggestion'][];
-              };
-              meta: Record<string, never>;
-              error: null;
-            };
-          };
-        };
-        /** @description Invalid search parameters */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-        /** @description Authentication required */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-        /** @description Address lookup rate limit reached */
-        429: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-        /** @description Address lookup unavailable */
-        503: {
+        /** @description Review or response unavailable */
+        404: {
           headers: {
             [name: string]: unknown;
           };
@@ -8032,33 +10324,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/onboarding/location/address-from-location': {
+  '/api/v1/reviews/{reviewId}/response': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get?: never;
-    put?: never;
-    /** Find a street address near a branch location */
-    post: {
+    /** Read a response as the original review author */
+    get: {
       parameters: {
-        query?: never;
+        query: {
+          businessId: string;
+        };
         header?: never;
-        path?: never;
+        path: {
+          reviewId: string;
+        };
         cookie?: never;
       };
-      requestBody?: {
-        content: {
-          'application/json': {
-            latitude: number;
-            longitude: number;
-          };
-        };
-      };
+      requestBody?: never;
       responses: {
-        /** @description Suggested address or no nearby street match */
+        /** @description Success */
         200: {
           headers: {
             [name: string]: unknown;
@@ -8068,14 +10355,28 @@ export interface paths {
               /** @enum {boolean} */
               success: true;
               data: {
-                address: components['schemas']['BranchLocationAddress'];
+                response: {
+                  /** Format: uuid */
+                  id: string;
+                  body: string;
+                  /** @enum {string} */
+                  visibility: 'public' | 'private';
+                  /** @enum {string} */
+                  responderType: 'business' | 'team_member';
+                  responderName: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                };
+                reviewHidden: boolean;
               };
-              meta: Record<string, never>;
               error: null;
+              meta: Record<string, never>;
             };
           };
         };
-        /** @description Invalid location */
+        /** @description Invalid request or missing context */
         400: {
           headers: {
             [name: string]: unknown;
@@ -8089,14 +10390,446 @@ export interface paths {
           };
           content?: never;
         };
-        /** @description Address lookup rate limit reached */
+        /** @description Insufficient access */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Review or response unavailable */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/reviews/{reviewId}/responses': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reply as the salon or your active staff profile */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'x-business-id': string;
+          'x-branch-id': string;
+        };
+        path: {
+          businessId: string;
+          reviewId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            body: string;
+            /** @enum {string} */
+            visibility: 'private' | 'public';
+            /** @enum {string} */
+            responderType: 'business' | 'team_member';
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                response: {
+                  /** Format: uuid */
+                  id: string;
+                  body: string;
+                  /** @enum {string} */
+                  visibility: 'public' | 'private';
+                  /** @enum {string} */
+                  responderType: 'business' | 'team_member';
+                  responderName: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                };
+              };
+              error: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Invalid request or missing context */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Insufficient access */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Review or response unavailable */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Duplicate, stale response or unavailable recipient */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/reviews/{reviewId}/responses/{responseId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove the salon response and retain the review */
+    delete: {
+      parameters: {
+        query?: never;
+        header: {
+          'x-business-id': string;
+          'x-branch-id': string;
+        };
+        path: {
+          businessId: string;
+          reviewId: string;
+          responseId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: null;
+              error: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Invalid request or missing context */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Insufficient access */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Review or response unavailable */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /** Update reply text or visibility using the last observed updatedAt */
+    patch: {
+      parameters: {
+        query?: never;
+        header: {
+          'x-business-id': string;
+          'x-branch-id': string;
+        };
+        path: {
+          businessId: string;
+          reviewId: string;
+          responseId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            body?: string;
+            /** @enum {string} */
+            visibility?: 'private' | 'public';
+            /** Format: date-time */
+            expectedUpdatedAt: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                response: {
+                  /** Format: uuid */
+                  id: string;
+                  body: string;
+                  /** @enum {string} */
+                  visibility: 'public' | 'private';
+                  /** @enum {string} */
+                  responderType: 'business' | 'team_member';
+                  responderName: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                  /** Format: date-time */
+                  updatedAt: string;
+                };
+              };
+              error: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Invalid request or missing context */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Insufficient access */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Review or response unavailable */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Duplicate, stale response or unavailable recipient */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/media': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List tenant media assets (defaults to available assets, newest first) */
+    get: {
+      parameters: {
+        query?: {
+          limit?: number;
+          offset?: number | null;
+          status?: 'uploading' | 'available' | 'processing' | 'failed' | 'deleted';
+        };
+        header: {
+          'x-business-id': string;
+        };
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: components['schemas']['MediaFile'][];
+              error: null;
+              meta: {
+                total: number;
+                limit: number;
+                offset: number;
+              };
+            };
+          };
+        };
+        /** @description Invalid query parameters */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Insufficient permissions or tenant mismatch */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    /** Upload a tenant media image asset (JPEG, PNG, or WebP) */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'x-business-id': string;
+        };
+        path: {
+          businessId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'multipart/form-data': {
+            /**
+             * Format: binary
+             * @description JPEG, PNG, or WebP image file (validated by binary magic bytes).
+             */
+            file: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                media: components['schemas']['MediaFile'];
+              };
+              error: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Missing, oversized, unsupported, or invalid image file */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Insufficient permissions or tenant mismatch */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Upload rate limit exceeded */
         429: {
           headers: {
             [name: string]: unknown;
           };
           content?: never;
         };
-        /** @description Address lookup unavailable */
+        /** @description Object storage temporarily unavailable */
         503: {
           headers: {
             [name: string]: unknown;
@@ -8106,6 +10839,154 @@ export interface paths {
       };
     };
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/businesses/{businessId}/media/{mediaId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get a single tenant media asset by ID */
+    get: {
+      parameters: {
+        query?: never;
+        header: {
+          'x-business-id': string;
+        };
+        path: {
+          businessId: string;
+          mediaId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                media: components['schemas']['MediaFile'];
+              };
+              error: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Invalid media or business identifier */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Insufficient permissions or tenant mismatch */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Media file not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    /** Delete an unreferenced tenant media asset */
+    delete: {
+      parameters: {
+        query?: never;
+        header: {
+          'x-business-id': string;
+        };
+        path: {
+          businessId: string;
+          mediaId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              success: true;
+              data: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {boolean} */
+                deleted: true;
+              };
+              error: null;
+              meta: Record<string, never>;
+            };
+          };
+        };
+        /** @description Invalid media or business identifier */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Authentication required */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Insufficient permissions or tenant mismatch */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Media file not found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Media file is currently referenced and must be detached first */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
     options?: never;
     head?: never;
     patch?: never;
@@ -8386,10 +11267,13 @@ export interface paths {
                 slug: string;
                 name: string;
                 description: string | null;
+                logoUrl: string | null;
                 socialLinks: {
                   [key: string]: string;
                 } | null;
                 branches: {
+                  reviewCount: number;
+                  averageRating: number | null;
                   /** Format: uuid */
                   id: string;
                   name: string;
@@ -8403,6 +11287,16 @@ export interface paths {
                   longitude: string | null;
                   timezone: string;
                   currency: string;
+                  coverImageUrl: string | null;
+                  gallery?: {
+                    /** Format: uuid */
+                    mediaFileId: string;
+                    /** @enum {string} */
+                    purpose: 'cover_image' | 'gallery_image';
+                    sortOrder: number;
+                    isPrimary: boolean;
+                    url: string;
+                  }[];
                   openingHours?: {
                     /** Format: uuid */
                     id: string;
@@ -8424,6 +11318,16 @@ export interface paths {
                   /** Format: uuid */
                   categoryId: string | null;
                   categoryName: string | null;
+                  coverImageUrl: string | null;
+                  media?: {
+                    /** Format: uuid */
+                    mediaFileId: string;
+                    /** @enum {string} */
+                    purpose: 'cover_image' | 'gallery_image';
+                    sortOrder: number;
+                    isPrimary: boolean;
+                    url: string;
+                  }[];
                 }[];
                 staff?: {
                   /** Format: uuid */
@@ -8431,6 +11335,16 @@ export interface paths {
                   displayName: string;
                   jobTitle: string | null;
                   biography: string | null;
+                  avatarUrl: string | null;
+                  portfolio?: {
+                    /** Format: uuid */
+                    mediaFileId: string;
+                    /** Format: uuid */
+                    serviceId: string | null;
+                    caption: string | null;
+                    displayOrder: number;
+                    url: string;
+                  }[];
                 }[];
               };
               error?: null;
@@ -8554,10 +11468,13 @@ export interface paths {
                 slug: string;
                 name: string;
                 description: string | null;
+                logoUrl: string | null;
                 socialLinks: {
                   [key: string]: string;
                 } | null;
                 branches: {
+                  reviewCount: number;
+                  averageRating: number | null;
                   /** Format: uuid */
                   id: string;
                   name: string;
@@ -8571,6 +11488,16 @@ export interface paths {
                   longitude: string | null;
                   timezone: string;
                   currency: string;
+                  coverImageUrl: string | null;
+                  gallery?: {
+                    /** Format: uuid */
+                    mediaFileId: string;
+                    /** @enum {string} */
+                    purpose: 'cover_image' | 'gallery_image';
+                    sortOrder: number;
+                    isPrimary: boolean;
+                    url: string;
+                  }[];
                   openingHours?: {
                     /** Format: uuid */
                     id: string;
@@ -8592,6 +11519,16 @@ export interface paths {
                   /** Format: uuid */
                   categoryId: string | null;
                   categoryName: string | null;
+                  coverImageUrl: string | null;
+                  media?: {
+                    /** Format: uuid */
+                    mediaFileId: string;
+                    /** @enum {string} */
+                    purpose: 'cover_image' | 'gallery_image';
+                    sortOrder: number;
+                    isPrimary: boolean;
+                    url: string;
+                  }[];
                 }[];
                 staff?: {
                   /** Format: uuid */
@@ -8599,6 +11536,16 @@ export interface paths {
                   displayName: string;
                   jobTitle: string | null;
                   biography: string | null;
+                  avatarUrl: string | null;
+                  portfolio?: {
+                    /** Format: uuid */
+                    mediaFileId: string;
+                    /** Format: uuid */
+                    serviceId: string | null;
+                    caption: string | null;
+                    displayOrder: number;
+                    url: string;
+                  }[];
                 }[];
               }[];
               error?: null;
@@ -8718,13 +11665,17 @@ export interface paths {
               /** @enum {boolean} */
               success: true;
               data: {
+                reviewCount: number;
+                averageRating: number | null;
                 /** Format: uuid */
                 businessId: string;
                 businessName: string;
                 businessSlug: string;
+                logoUrl: string | null;
                 /** Format: uuid */
                 branchId: string;
                 branchName: string;
+                coverImageUrl: string | null;
                 city: string;
                 addressLine1: string;
                 latitude: string | null;
@@ -9335,6 +12286,29 @@ export interface components {
         [key: string]: string;
       } | null;
     };
+    SetBusinessLogoDto: {
+      /** Format: uuid */
+      mediaFileId: string;
+    };
+    BranchAddressSuggestion: {
+      label: string;
+      addressLine1: string;
+      city: string | null;
+      state: string | null;
+      postalCode: string | null;
+      point: {
+        latitude: number;
+        longitude: number;
+      } | null;
+    };
+    BranchLocationAddress: {
+      label: string;
+      addressLine1: string;
+      city: string;
+      state: string | null;
+      postalCode: string | null;
+      countryCode: string;
+    } | null;
     Branch: {
       /** Format: uuid */
       id: string;
@@ -9368,6 +12342,55 @@ export interface components {
       createdAt: string;
       /** Format: date-time */
       updatedAt: string;
+    };
+    BranchMedia: {
+      /** Format: uuid */
+      businessId: string;
+      /** Format: uuid */
+      branchId: string;
+      /** Format: uuid */
+      mediaFileId: string;
+      /** @enum {string} */
+      purpose: 'cover_image' | 'gallery_image';
+      sortOrder: number;
+      isPrimary: boolean;
+      url: string;
+      mimeType: string;
+      fileSizeBytes: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    AttachBranchMediaDto: {
+      /** Format: uuid */
+      mediaFileId: string;
+      /**
+       * @default gallery_image
+       * @enum {string}
+       */
+      purpose: 'cover_image' | 'gallery_image';
+      sortOrder?: number;
+      /** @default false */
+      isPrimary: boolean;
+    };
+    ReorderBranchMediaDto: {
+      items: {
+        /** Format: uuid */
+        mediaFileId: string;
+        /** @enum {string} */
+        purpose?: 'cover_image' | 'gallery_image';
+        sortOrder: number;
+        isPrimary: boolean;
+      }[];
+    };
+    DetachBranchMediaResponse: {
+      /** Format: uuid */
+      branchId: string;
+      /** Format: uuid */
+      mediaFileId: string;
+      /** @enum {boolean} */
+      detached: true;
     };
     ServiceCategory: {
       /** Format: uuid */
@@ -9405,6 +12428,19 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
     };
+    ServiceMediaItem: {
+      /** Format: uuid */
+      serviceId: string;
+      /** Format: uuid */
+      mediaFileId: string;
+      /** @enum {string} */
+      purpose: 'cover_image' | 'gallery_image';
+      sortOrder: number;
+      isPrimary: boolean;
+      url: string | null;
+      mimeType: string | null;
+      fileSizeBytes: number | null;
+    };
     StaffMember: {
       /** Format: uuid */
       id: string;
@@ -9423,6 +12459,7 @@ export interface components {
       jobTitle: string | null;
       biography: string | null;
       avatarMediaId: string | null;
+      avatarUrl: string | null;
       /** @enum {string} */
       employmentType: 'full_time' | 'part_time' | 'contractor';
       hireDate: string | null;
@@ -9439,6 +12476,10 @@ export interface components {
       createdAt: string;
       /** Format: date-time */
       updatedAt: string;
+    };
+    StaffMemberDetail: components['schemas']['StaffMember'] & {
+      branchAssignments?: components['schemas']['StaffBranchAssignment'][];
+      serviceAssignments?: components['schemas']['StaffServiceAssignment'][];
     };
     StaffBranchAssignment: {
       /** Format: uuid */
@@ -9468,6 +12509,29 @@ export interface components {
       overrideDurationMinutes: number | null;
       isBookable: boolean;
     };
+    CreateStaffMemberRequest: {
+      /** Format: uuid */
+      businessMemberId?: string;
+      /** Format: email */
+      email?: string | null;
+      firstName?: string;
+      lastName?: string;
+      /** Format: uuid */
+      roleId?: string | null;
+      displayName: string;
+      jobTitle?: string | null;
+      biography?: string | null;
+      /** Format: uuid */
+      avatarMediaId?: string | null;
+      /** @enum {string} */
+      employmentType?: 'full_time' | 'part_time' | 'contractor';
+      hireDate?: string | null;
+      excludeFromAutoAssignment?: boolean;
+      languages?: string[] | null;
+      socialLinks?: {
+        [key: string]: string;
+      } | null;
+    };
     StaffWorkSchedule: {
       /** Format: uuid */
       id: string;
@@ -9488,6 +12552,19 @@ export interface components {
       dayOfWeek: number;
       startsAt: string;
       endsAt: string;
+    };
+    StaffPortfolioItem: {
+      /** Format: uuid */
+      staffMemberId: string;
+      /** Format: uuid */
+      mediaFileId: string;
+      /** Format: uuid */
+      serviceId: string | null;
+      caption: string | null;
+      displayOrder: number;
+      url: string | null;
+      mimeType: string | null;
+      fileSizeBytes: number | null;
     };
     BusinessCustomer: {
       /** Format: uuid */
@@ -9753,29 +12830,25 @@ export interface components {
       /** Format: date-time */
       createdAt: string;
     };
-    BranchAddressSuggestion: {
-      label: string;
-      addressLine1: string;
-      city: string | null;
-      state: string | null;
-      postalCode: string | null;
-      point: {
-        latitude: number;
-        longitude: number;
-      } | null;
-    };
-    BranchLocationAddress: {
-      label: string;
-      addressLine1: string;
-      city: string;
-      state: string | null;
-      postalCode: string | null;
-      countryCode: string;
-    } | null;
-    MarketplaceCity: {
+    MediaFile: {
+      /** Format: uuid */
       id: string;
-      name: string;
-      countryCode: string;
+      /** Format: uuid */
+      businessId: string | null;
+      /** Format: uuid */
+      uploadedByUserId: string | null;
+      originalFilename: string;
+      mimeType: string;
+      fileSizeBytes: number;
+      checksumSha256: string;
+      /** @enum {string} */
+      status: 'uploading' | 'available' | 'processing' | 'failed' | 'deleted';
+      /** Format: uri */
+      url: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
     };
     MarketplacePlace: {
       label: string;
@@ -9783,6 +12856,11 @@ export interface components {
       cityName: string;
       lat: number;
       lng: number;
+    };
+    MarketplaceCity: {
+      id: string;
+      name: string;
+      countryCode: string;
     };
   };
   responses: never;

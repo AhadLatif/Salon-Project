@@ -9,6 +9,13 @@ let permissionsSeeded = false;
  */
 export async function truncateAllTables(dbClient: Database = defaultDb): Promise<void> {
   const tables = [
+    'business_media',
+    'branch_media',
+    'service_media',
+    'staff_portfolio',
+    'review_responses',
+    'reviews',
+    'media_files',
     'customer_tag_assignments',
     'customer_notes',
     'customer_tags',

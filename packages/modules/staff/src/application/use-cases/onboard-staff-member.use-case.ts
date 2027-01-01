@@ -1,5 +1,6 @@
 import { ConflictError } from '@salon/shared';
 import type { StaffMemberEntity } from '../../domain/entities/staff-member.entity.js';
+import type { IStaffMediaPort } from '../ports/staff-media.port.js';
 import type { IStaffOnboardingPort } from '../ports/staff-onboarding.port.js';
 import type { IStaffRepository } from '../ports/staff-repository.port.js';
 import type { EnrichedStaffMember } from '../presenters/staff-member.presenter.js';
@@ -40,9 +41,24 @@ export class OnboardStaffMemberUseCase {
   constructor(
     private readonly staffRepository: IStaffRepository,
     private readonly staffOnboardingPort: IStaffOnboardingPort,
+    private readonly staffMediaPort?: IStaffMediaPort,
   ) {}
 
   async execute(input: OnboardStaffMemberInput): Promise<OnboardStaffMemberResult> {
+    let avatarUrl: string | null = null;
+    if (typeof input.avatarMediaId === 'string') {
+      if (!this.staffMediaPort) {
+        throw new Error(
+          'Security/wiring misconfiguration: mediaPort is required to validate staff avatarMediaId.',
+        );
+      }
+      const avatarMedia = await this.staffMediaPort.assertTenantMediaAvailable(
+        input.businessId,
+        input.avatarMediaId,
+      );
+      avatarUrl = avatarMedia.url;
+    }
+
     const normalizedEmail = input.email?.trim().toLowerCase() || null;
     const firstName = input.firstName.trim() || 'Team';
     const lastName = input.lastName.trim() || 'Member';
@@ -144,6 +160,7 @@ export class OnboardStaffMemberUseCase {
     return {
       staff: {
         ...staff,
+        avatarUrl,
         access: {
           email: provisioned.email,
           invitationStatus: provisioned.invitationStatus,

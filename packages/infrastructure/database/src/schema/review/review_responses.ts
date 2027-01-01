@@ -33,6 +33,7 @@ export const reviewResponses = pgTable(
     businessMemberId: uuid('business_member_id').notNull(),
 
     responderType: responderTypeEnum('responder_type').notNull(),
+    responderName: text('responder_name'),
     visibility: responseVisibilityEnum('visibility').notNull().default('public'),
 
     body: text('body').notNull(),

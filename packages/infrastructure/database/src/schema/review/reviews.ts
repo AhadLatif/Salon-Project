@@ -13,8 +13,10 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { appointments } from '../appointment/appointments.js';
+import { branches } from '../business/branches.js';
 import { businesses } from '../business/businesses.js';
 import { businessCustomers } from '../customer/business_customers.js';
+import { users } from '../identity/users.js';
 import { generateId, helperTimeStamp } from '../shared/index.js';
 
 export const reviews = pgTable(
@@ -28,10 +30,13 @@ export const reviews = pgTable(
     businessId: uuid('business_id')
       .notNull()
       .references(() => businesses.id, { onDelete: 'cascade' }),
+    branchId: uuid('branch_id').notNull(),
 
     appointmentId: uuid('appointment_id').notNull(),
     businessCustomerId: uuid('business_customer_id').notNull(),
 
+    // A CRM profile can be reclaimed after account deletion. Private replies follow the original user.
+    authorUserId: uuid('author_user_id').references(() => users.id, { onDelete: 'set null' }),
     rating: smallint('rating').notNull(),
     title: text('title'),
     comment: text('comment'),
@@ -45,8 +50,15 @@ export const reviews = pgTable(
   },
   (table) => [
     index('idx_reviews_business').on(table.businessId),
+    index('idx_reviews_branch').on(table.businessId, table.branchId),
     index('idx_reviews_rating').on(table.rating),
     index('idx_reviews_created_at').on(table.createdAt),
+
+    foreignKey({
+      name: 'fk_review_branch_tenant',
+      columns: [table.businessId, table.branchId],
+      foreignColumns: [branches.businessId, branches.id],
+    }).onDelete('restrict'),
 
     foreignKey({
       name: 'fk_review_appointment_tenant',

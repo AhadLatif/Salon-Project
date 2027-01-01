@@ -12,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { businesses } from '../business/businesses.js';
+import { mediaFiles } from '../media/media_files.js';
 import { businessMembers } from '../RBAC/business_members.js';
 import { generateId, helperTimeStamp } from '../shared/index.js';
 
@@ -42,7 +43,7 @@ export const staffMembers = pgTable(
     jobTitle: text('job_title'),
     biography: text('biography'),
 
-    // Future FK to media_assets, leaving as UUID for now
+    // Tenant-scoped FK to media_files (enforced via fk_staff_avatar_media_tenant)
     avatarMediaId: uuid('avatar_media_id'),
 
     employmentType: employmentTypeEnum('employment_type').notNull().default('full_time'),
@@ -61,12 +62,19 @@ export const staffMembers = pgTable(
     index('idx_staff_members_business').on(table.businessId),
     index('idx_staff_members_status').on(table.status),
     index('idx_staff_members_exclude_from_auto_assignment').on(table.excludeFromAutoAssignment),
+    index('idx_staff_members_avatar_media').on(table.businessId, table.avatarMediaId),
 
     foreignKey({
       name: 'fk_staff_business_member_tenant',
       columns: [table.businessId, table.businessMemberId],
       foreignColumns: [businessMembers.businessId, businessMembers.id],
     }).onDelete('cascade'),
+
+    foreignKey({
+      name: 'fk_staff_avatar_media_tenant',
+      columns: [table.businessId, table.avatarMediaId],
+      foreignColumns: [mediaFiles.businessId, mediaFiles.id],
+    }).onDelete('restrict'),
 
     // A business member can only have ONE staff profile per business
     uniqueIndex('uq_staff_business_member').on(table.businessId, table.businessMemberId),

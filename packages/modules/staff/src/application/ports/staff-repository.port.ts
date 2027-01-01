@@ -1,4 +1,18 @@
 import type { StaffMemberEntity } from '../../domain/entities/staff-member.entity.js';
+import type { StaffPortfolioEntity } from '../../domain/entities/staff-portfolio.entity.js';
+
+export interface AddStaffPortfolioItemData {
+  mediaFileId: string;
+  serviceId: string | null;
+  caption: string | null;
+  displayOrder: number;
+}
+
+export interface UpdateStaffPortfolioItemData {
+  serviceId?: string | null | undefined;
+  caption?: string | null | undefined;
+  displayOrder?: number | undefined;
+}
 
 export interface CreateStaffMemberData {
   businessId: string;
@@ -216,4 +230,22 @@ export interface IStaffRepository {
       dayEndUtc?: Date;
     },
   ): Promise<StaffScheduleCandidate[]>;
+  listPortfolio(businessId: string, staffMemberId: string): Promise<StaffPortfolioEntity[]>;
+  countPortfolio(businessId: string, staffMemberId: string): Promise<number>;
+  addPortfolioItem(
+    businessId: string,
+    staffMemberId: string,
+    input: AddStaffPortfolioItemData,
+  ): Promise<StaffPortfolioEntity>;
+  updatePortfolioItem(
+    businessId: string,
+    staffMemberId: string,
+    mediaFileId: string,
+    input: UpdateStaffPortfolioItemData,
+  ): Promise<StaffPortfolioEntity | null>;
+  removePortfolioItem(
+    businessId: string,
+    staffMemberId: string,
+    mediaFileId: string,
+  ): Promise<boolean>;
 }

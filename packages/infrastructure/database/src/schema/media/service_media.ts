@@ -1,10 +1,13 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   foreignKey,
   integer,
   pgEnum,
   pgTable,
   primaryKey,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { businesses } from '../business/businesses.js';
@@ -41,5 +44,13 @@ export const serviceMedia = pgTable(
       columns: [table.businessId, table.mediaFileId],
       foreignColumns: [mediaFiles.businessId, mediaFiles.id],
     }),
+
+    check(
+      'chk_service_media_sort_order',
+      sql`${table.sortOrder} IS NULL OR ${table.sortOrder} >= 0`,
+    ),
+    uniqueIndex('uq_service_media_primary')
+      .on(table.serviceId)
+      .where(sql`${table.isPrimary} = true`),
   ],
 );

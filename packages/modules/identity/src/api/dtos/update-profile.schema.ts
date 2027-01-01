@@ -17,6 +17,12 @@ export const updateProfileSchema = z.object({
     .regex(/^\+[1-9]\d{1,14}$/, 'Phone number must follow E.164 format (e.g. +447123456789)')
     .optional()
     .nullable(),
+  avatarUrl: z
+    .null({
+      error:
+        'Direct avatarUrl assignment is not supported. Use POST /api/v1/auth/me/avatar to upload an avatar or pass null to clear it.',
+    })
+    .optional(),
 });
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

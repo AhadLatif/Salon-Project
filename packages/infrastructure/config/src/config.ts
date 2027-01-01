@@ -17,7 +17,7 @@
 // import "dotenv"
 import { prettifyError } from 'zod';
 
-import { environmentSchema } from './schema.js';
+import { environmentSchema, resolveStorageDriver } from './schema.js';
 
 // first parse compelete env file via zod
 const parsed = environmentSchema.safeParse(process.env);
@@ -30,8 +30,14 @@ if (!parsed.success) {
   throw new Error('Application startup aborted.');
 }
 
-// lock the configuration object by freeze() so it cannot be modified at runtime,
-// though it would not freeze nested objects, but we are not using nested objects here
+const storageDriver = resolveStorageDriver(parsed.data);
+const storagePublicBaseUrl =
+  parsed.data.STORAGE_PUBLIC_BASE_URL ??
+  (storageDriver === 'memory'
+    ? 'http://memory.local/uploads'
+    : `http://localhost:${parsed.data.PORT}/uploads`);
+
+// lock the configuration object by freeze() so it cannot be modified at runtime
 
 export const config = Object.freeze({
   // ** Instead of exposing flat properties, expose logical groups.
@@ -71,5 +77,18 @@ export const config = Object.freeze({
     apiKey: parsed.data.BREVO_API_KEY,
     email: parsed.data.BREVO_SENDER_EMAIL,
     name: parsed.data.BREVO_SENDER_NAME,
+  }),
+  storage: Object.freeze({
+    driver: storageDriver,
+    localDir: parsed.data.STORAGE_LOCAL_DIR,
+    publicBaseUrl: storagePublicBaseUrl,
+    maxFileSizeBytes: parsed.data.MEDIA_MAX_FILE_SIZE_BYTES,
+    s3: Object.freeze({
+      region: parsed.data.STORAGE_REGION,
+      endpoint: parsed.data.STORAGE_ENDPOINT,
+      bucket: parsed.data.STORAGE_BUCKET,
+      accessKeyId: parsed.data.STORAGE_ACCESS_KEY_ID,
+      secretAccessKey: parsed.data.STORAGE_SECRET_ACCESS_KEY,
+    }),
   }),
 });

@@ -3,6 +3,11 @@ import { z } from '@salon/validation';
 import { assignBranchSchema } from '../dtos/assign-branch.schema.js';
 import { createCategorySchema } from '../dtos/create-category.schema.js';
 import { createServiceSchema } from '../dtos/create-service.schema.js';
+import {
+  attachServiceMediaSchema,
+  reorderServiceMediaSchema,
+  serviceMediaPurposeSchema,
+} from '../dtos/service-media.schema.js';
 import { updateCategorySchema } from '../dtos/update-category.schema.js';
 import { updateServiceSchema } from '../dtos/update-service.schema.js';
 
@@ -511,6 +516,157 @@ serviceOpenApiRegistry.registerPath({
     },
     404: {
       description: 'Not Found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+// --- Service Media Schemas ---
+
+const serviceMediaItemSchema = z
+  .object({
+    serviceId: z.uuid(),
+    mediaFileId: z.uuid(),
+    purpose: serviceMediaPurposeSchema,
+    sortOrder: z.number().int().min(0),
+    isPrimary: z.boolean(),
+    url: z.string().nullable(),
+    mimeType: z.string().nullable(),
+    fileSizeBytes: z.number().int().positive().nullable(),
+  })
+  .openapi('ServiceMediaItem');
+
+// GET /api/v1/businesses/{businessId}/services/{serviceId}/media
+serviceOpenApiRegistry.registerPath({
+  method: 'get',
+  path: '/api/v1/businesses/{businessId}/services/{serviceId}/media',
+  summary: 'List cover and gallery images attached to a service',
+  tags: ['Service Media'],
+  request: {
+    params: z.object({ businessId: z.uuid(), serviceId: z.uuid() }),
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Service media retrieved successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(z.object({ media: z.array(serviceMediaItemSchema) })),
+        },
+      },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    403: {
+      description: 'Forbidden',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    404: {
+      description: 'Service not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+// POST /api/v1/businesses/{businessId}/services/{serviceId}/media
+serviceOpenApiRegistry.registerPath({
+  method: 'post',
+  path: '/api/v1/businesses/{businessId}/services/{serviceId}/media',
+  summary: 'Attach a tenant media asset to a service',
+  tags: ['Service Media'],
+  request: {
+    params: z.object({ businessId: z.uuid(), serviceId: z.uuid() }),
+    body: { content: { 'application/json': { schema: attachServiceMediaSchema } } },
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    201: {
+      description: 'Service media attached successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(z.object({ item: serviceMediaItemSchema })),
+        },
+      },
+    },
+    400: {
+      description: 'Validation Error',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    404: {
+      description: 'Service or media file not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    409: {
+      description: 'Conflict (Duplicate media or service limit of 10 reached)',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+// PATCH /api/v1/businesses/{businessId}/services/{serviceId}/media/order
+serviceOpenApiRegistry.registerPath({
+  method: 'patch',
+  path: '/api/v1/businesses/{businessId}/services/{serviceId}/media/order',
+  summary: 'Reorder service gallery images and update primary selection atomically',
+  tags: ['Service Media'],
+  request: {
+    params: z.object({ businessId: z.uuid(), serviceId: z.uuid() }),
+    body: { content: { 'application/json': { schema: reorderServiceMediaSchema } } },
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Service media reordered successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(z.object({ media: z.array(serviceMediaItemSchema) })),
+        },
+      },
+    },
+    400: {
+      description: 'Validation Error (duplicate mediaFileId or multiple primary flags)',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+    404: {
+      description: 'Service or unattached media file not found',
+      content: { 'application/json': { schema: failureEnvelopeSchema } },
+    },
+  },
+});
+
+// DELETE /api/v1/businesses/{businessId}/services/{serviceId}/media/{mediaFileId}
+serviceOpenApiRegistry.registerPath({
+  method: 'delete',
+  path: '/api/v1/businesses/{businessId}/services/{serviceId}/media/{mediaFileId}',
+  summary: 'Detach a media asset from a service',
+  tags: ['Service Media'],
+  request: {
+    params: z.object({
+      businessId: z.uuid(),
+      serviceId: z.uuid(),
+      mediaFileId: z.uuid(),
+    }),
+  },
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Service media detached successfully',
+      content: {
+        'application/json': {
+          schema: successEnvelopeSchema(
+            z.object({
+              serviceId: z.uuid(),
+              mediaFileId: z.uuid(),
+              removed: z.literal(true),
+            }),
+          ),
+        },
+      },
+    },
+    404: {
+      description: 'Service or attached media item not found',
       content: { 'application/json': { schema: failureEnvelopeSchema } },
     },
   },

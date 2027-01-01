@@ -1,6 +1,8 @@
+import { sql } from 'drizzle-orm';
 import {
   bigint,
   char,
+  check,
   index,
   pgEnum,
   pgTable,
@@ -57,5 +59,8 @@ export const mediaFiles = pgTable(
 
     // THE MASTER LOCK: Allows child tables to securely reference this file + tenant
     unique('uq_media_files_tenant_id').on(table.businessId, table.id),
+
+    check('chk_media_files_file_size', sql`${table.fileSizeBytes} > 0`),
+    check('chk_media_files_storage_key', sql`length(trim(${table.storageKey})) > 0`),
   ],
 );

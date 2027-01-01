@@ -7,6 +7,7 @@ import type {
 export type { StaffBookingSnapshot, StaffScheduleCandidate };
 
 export interface IStaffQueryService {
+  getActiveMemberDisplayName(businessId: string, memberId: string): Promise<string | null>;
   hasStaffBranchAssignment(
     businessId: string,
     businessMemberId: string,
@@ -58,6 +59,11 @@ export interface IStaffQueryService {
  */
 export class StaffQueryService implements IStaffQueryService {
   constructor(private readonly staffRepository: IStaffRepository) {}
+
+  async getActiveMemberDisplayName(businessId: string, memberId: string) {
+    const staff = await this.staffRepository.findAnyByBusinessMemberId?.(businessId, memberId);
+    return staff?.status === 'active' ? staff.displayName : null;
+  }
 
   /**
    * Verifies that a business member has an active staff profile assigned to the branch.

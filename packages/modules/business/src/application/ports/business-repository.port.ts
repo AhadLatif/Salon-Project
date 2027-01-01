@@ -1,4 +1,5 @@
 import type { BusinessEntity } from '../../domain/entities/business.entity.js';
+import type { BusinessMediaEntity } from '../../domain/entities/business-media.entity.js';
 
 export interface CreateBusinessWithOwnerData {
   ownerUserId: string;
@@ -123,4 +124,12 @@ export interface IBusinessRepository {
   }): Promise<boolean>;
 
   deleteBusinessMemberById?(businessId: string, memberId: string): Promise<void>;
+
+  upsertBusinessLogo(businessId: string, mediaFileId: string): Promise<BusinessMediaEntity>;
+
+  deleteBusinessLogo(businessId: string): Promise<boolean>;
+
+  findBusinessLogo(businessId: string): Promise<BusinessMediaEntity | null>;
+
+  findBusinessLogosByBusinessIds(businessIds: string[]): Promise<Map<string, BusinessMediaEntity>>;
 }

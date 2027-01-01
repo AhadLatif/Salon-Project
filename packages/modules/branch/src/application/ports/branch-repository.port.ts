@@ -3,6 +3,10 @@ import type {
   BranchStatus,
   OpeningHourProps,
 } from '../../domain/entities/branch.entity.js';
+import type {
+  BranchMediaEntity,
+  BranchMediaPurpose,
+} from '../../domain/entities/branch-media.entity.js';
 
 export interface CreateBranchData {
   businessId: string;
@@ -38,6 +42,20 @@ export interface UpdateBranchData {
   longitude?: string | null | undefined;
   isPublished?: boolean | undefined;
   status?: BranchStatus | undefined;
+}
+
+export interface AttachBranchMediaData {
+  mediaFileId: string;
+  purpose: BranchMediaPurpose;
+  sortOrder: number;
+  isPrimary: boolean;
+}
+
+export interface ReorderBranchMediaItem {
+  mediaFileId: string;
+  purpose?: BranchMediaPurpose | undefined;
+  sortOrder: number;
+  isPrimary: boolean;
 }
 
 export interface IBranchRepository {
@@ -87,4 +105,22 @@ export interface IBranchRepository {
    * the given business tenant? Used by cross-module validators (Service, Staff, RBAC).
    */
   isBranchInBusiness(businessId: string, branchId: string): Promise<boolean>;
+
+  listBranchMedia(businessId: string, branchId: string): Promise<BranchMediaEntity[]>;
+
+  countBranchMedia(businessId: string, branchId: string): Promise<number>;
+
+  attachBranchMedia(
+    businessId: string,
+    branchId: string,
+    input: AttachBranchMediaData,
+  ): Promise<BranchMediaEntity>;
+
+  reorderBranchMedia(
+    businessId: string,
+    branchId: string,
+    items: ReorderBranchMediaItem[],
+  ): Promise<BranchMediaEntity[]>;
+
+  detachBranchMedia(businessId: string, branchId: string, mediaFileId: string): Promise<boolean>;
 }

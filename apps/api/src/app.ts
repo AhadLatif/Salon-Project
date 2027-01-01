@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { config } from '@salon/config';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -45,6 +46,22 @@ export function createApp(): Express {
   app.use(cookieParser());
   // Phase 2: Interactive Documentation Route (Scalar UI at /docs)
   app.use(createDocsRouter());
+
+  // Phase 2.5: Development-only static serving for local storage driver (ADR-020 D1).
+  // Never mounted in test or production; missing files fall through to the JSON 404 handler.
+  if (config.app.environment === 'development' && config.storage.driver === 'local') {
+    app.use(
+      '/uploads',
+      express.static(path.resolve(config.storage.localDir), {
+        dotfiles: 'deny',
+        index: false,
+        fallthrough: true,
+        setHeaders: (res) => {
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+        },
+      }),
+    );
+  }
 
   // Phase 3: Register application routes (Module Routers)
   initializeModules(app);

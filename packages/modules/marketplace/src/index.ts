@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { MarketplaceController } from './api/controllers/marketplace.controller.js';
 import { MarketplacePlacesController } from './api/controllers/marketplace-places.controller.js';
 import type { IAppointmentBookingPort } from './application/ports/marketplace-booking-port.js';
+import type { IMarketplaceMediaUrlResolver } from './application/ports/marketplace-media-url.port.js';
 import type { MarketplacePlaceLookup } from './application/ports/marketplace-place-lookup.port.js';
 import { CreatePublicAppointmentUseCase } from './application/use-cases/create-public-appointment.use-case.js';
 import { GetAvailabilityUseCase } from './application/use-cases/get-availability.use-case.js';
@@ -39,6 +40,8 @@ export interface MarketplaceModuleDependencies {
   discoveryRateLimiter?: RequestHandler;
   /** Optional booking rate limiter applied after authMiddleware on POST /public/appointments (M-10). */
   bookingRateLimiter?: RequestHandler;
+  /** Optional media URL resolver for hydrating logos, covers, galleries, avatars & portfolios. */
+  mediaUrlResolver?: IMarketplaceMediaUrlResolver;
   places?: {
     lookup: MarketplacePlaceLookup;
     rateLimiter: RequestHandler;
@@ -47,6 +50,7 @@ export interface MarketplaceModuleDependencies {
 
 export interface MarketplaceModule {
   marketplaceRouter: Router;
+  publicBranches: Pick<MarketplaceQueryService, 'isBranchPubliclyBookable'>;
 }
 
 export function createMarketplaceModule(deps: MarketplaceModuleDependencies): MarketplaceModule {
@@ -63,7 +67,7 @@ export function createMarketplaceModule(deps: MarketplaceModuleDependencies): Ma
   }
 
   const marketplaceRouter = Router();
-  const queryService = new MarketplaceQueryService(deps.database);
+  const queryService = new MarketplaceQueryService(deps.database, deps.mediaUrlResolver);
 
   const getBusinessProfileUseCase = new GetBusinessProfileUseCase(queryService);
   const getBusinessListUseCase = new GetBusinessListUseCase(queryService);
@@ -138,7 +142,7 @@ export function createMarketplaceModule(deps: MarketplaceModuleDependencies): Ma
   publicRouter.post('/appointments', ...bookingMiddlewares, controller.create.bind(controller));
   marketplaceRouter.use('/public', publicRouter);
 
-  return { marketplaceRouter };
+  return { marketplaceRouter, publicBranches: queryService };
 }
 export * from './api/controllers/index.js';
 export * from './api/docs/index.js';

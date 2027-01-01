@@ -1,5 +1,6 @@
 import {
   businesses,
+  businessMedia,
   businessMembers,
   businessRolePermissions,
   businessRoles,
@@ -16,9 +17,21 @@ import type {
   UpdateBusinessData,
 } from '../../application/ports/business-repository.port.js';
 import type { BusinessEntity } from '../../domain/entities/business.entity.js';
+import type { BusinessMediaEntity } from '../../domain/entities/business-media.entity.js';
 
 /** A full `businesses` row as Drizzle returns it — the ONLY shape the entity accepts. */
 type BusinessRow = typeof businesses.$inferSelect;
+type BusinessMediaRow = typeof businessMedia.$inferSelect;
+
+function toBusinessMediaEntity(row: BusinessMediaRow): BusinessMediaEntity {
+  return {
+    businessId: row.businessId,
+    mediaFileId: row.mediaFileId,
+    purpose: row.purpose,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
 
 /**
  * Normalises the `social_links` jsonb column into the `Record<string, string>` the API declares.
@@ -604,5 +617,72 @@ export class BusinessRepository implements IBusinessRepository {
     await this.database
       .delete(businessMembers)
       .where(and(eq(businessMembers.id, memberId), eq(businessMembers.businessId, businessId)));
+  }
+
+  async upsertBusinessLogo(businessId: string, mediaFileId: string): Promise<BusinessMediaEntity> {
+    const now = new Date();
+    const [row] = await this.database
+      .insert(businessMedia)
+      .values({
+        businessId,
+        mediaFileId,
+        purpose: 'logo',
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [businessMedia.businessId, businessMedia.purpose],
+        set: {
+          mediaFileId,
+          updatedAt: now,
+        },
+      })
+      .returning();
+
+    if (!row) {
+      throw new Error('Failed to upsert business logo.');
+    }
+
+    return toBusinessMediaEntity(row);
+  }
+
+  async deleteBusinessLogo(businessId: string): Promise<boolean> {
+    const [deleted] = await this.database
+      .delete(businessMedia)
+      .where(and(eq(businessMedia.businessId, businessId), eq(businessMedia.purpose, 'logo')))
+      .returning({ businessId: businessMedia.businessId });
+
+    return Boolean(deleted);
+  }
+
+  async findBusinessLogo(businessId: string): Promise<BusinessMediaEntity | null> {
+    const [row] = await this.database
+      .select()
+      .from(businessMedia)
+      .where(and(eq(businessMedia.businessId, businessId), eq(businessMedia.purpose, 'logo')))
+      .limit(1);
+
+    return row ? toBusinessMediaEntity(row) : null;
+  }
+
+  async findBusinessLogosByBusinessIds(
+    businessIds: string[],
+  ): Promise<Map<string, BusinessMediaEntity>> {
+    const result = new Map<string, BusinessMediaEntity>();
+    const uniqueIds = Array.from(new Set(businessIds));
+    if (uniqueIds.length === 0) {
+      return result;
+    }
+
+    const rows = await this.database
+      .select()
+      .from(businessMedia)
+      .where(and(inArray(businessMedia.businessId, uniqueIds), eq(businessMedia.purpose, 'logo')));
+
+    for (const row of rows) {
+      result.set(row.businessId, toBusinessMediaEntity(row));
+    }
+
+    return result;
   }
 }

@@ -1,5 +1,6 @@
 import { relations } from 'drizzle-orm';
 import { appointments } from '../appointment/appointments.js';
+import { branches } from '../business/branches.js';
 import { businesses } from '../business/businesses.js';
 import { businessCustomers } from '../customer/business_customers.js';
 import { businessMembers } from '../RBAC/business_members.js';
@@ -11,6 +12,10 @@ export const reviewsRelations = relations(reviews, ({ one }) => ({
   business: one(businesses, {
     fields: [reviews.businessId],
     references: [businesses.id],
+  }),
+  branch: one(branches, {
+    fields: [reviews.branchId],
+    references: [branches.id],
   }),
   appointment: one(appointments, {
     fields: [reviews.appointmentId],

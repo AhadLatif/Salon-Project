@@ -44,6 +44,23 @@ const authUserSchema = z.object({
   emailVerified: z.boolean().openapi({ example: false }),
 });
 
+const uploadAvatarFormSchema = z.object({
+  file: z.string().openapi({
+    format: 'binary',
+    description: 'JPEG, PNG, or WebP image file (validated by binary magic bytes).',
+  }),
+});
+
+const userAvatarSchema = z.object({
+  id: z.uuid().openapi({ example: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d' }),
+  url: z.string().openapi({
+    example:
+      'https://cdn.example.com/users/9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d/2a7e0b6c-1d10-4b4e-8f5a-5d979f6a1234.webp',
+  }),
+  mimeType: z.string().openapi({ example: 'image/webp' }),
+  fileSizeBytes: z.number().int().positive().openapi({ example: 48120 }),
+});
+
 /**
  * Access token: the ONLY token that travels in a response body. The client stores it in
  * memory and sends it back as `Authorization: Bearer <token>`.
@@ -327,7 +344,7 @@ identityOpenApiRegistry.registerPath({
   path: '/api/v1/auth/me',
   summary: 'Update personal profile',
   description:
-    'Updates personal profile details (first name, last name, phone, avatar) for the authenticated user.',
+    'Updates personal profile details (first name, last name, phone) for the authenticated user. Passing `avatarUrl: null` clears the avatar; upload a new avatar via `POST /api/v1/auth/me/avatar`.',
   tags: ['Identity & Authentication'],
   security: [{ bearerAuth: [] }],
   request: {
@@ -362,6 +379,123 @@ identityOpenApiRegistry.registerPath({
     },
     401: {
       description: 'Unauthorized',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+  },
+});
+
+// Register HTTP Route: POST /api/v1/auth/me/avatar
+identityOpenApiRegistry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/me/avatar',
+  summary: 'Upload personal profile avatar',
+  description:
+    'Uploads a JPEG, PNG, or WebP profile avatar (validated by binary magic bytes) into personal user storage, updates `users.avatar_url`, and best-effort removes any previously managed avatar.',
+  tags: ['Identity & Authentication'],
+  security: [{ bearerAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'multipart/form-data': {
+          schema: uploadAvatarFormSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Profile avatar uploaded and linked to the authenticated user',
+      content: {
+        'application/json': {
+          schema: envelopeSchema.extend({
+            data: z.object({
+              user: authUserSchema,
+              avatar: userAvatarSchema,
+            }),
+          }),
+        },
+      },
+    },
+    400: {
+      description: 'Missing, oversized, unsupported, or invalid image file',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+    404: {
+      description: 'User account not found',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+    429: {
+      description: 'Upload rate limit exceeded',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+    503: {
+      description: 'Object storage temporarily unavailable',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+  },
+});
+
+// Register HTTP Route: DELETE /api/v1/auth/me/avatar
+identityOpenApiRegistry.registerPath({
+  method: 'delete',
+  path: '/api/v1/auth/me/avatar',
+  summary: 'Remove personal profile avatar',
+  description:
+    'Clears the authenticated user profile avatar URL and best-effort deletes any previously managed personal avatar asset.',
+  tags: ['Identity & Authentication'],
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Profile avatar removed successfully',
+      content: {
+        'application/json': {
+          schema: envelopeSchema.extend({
+            data: z.object({
+              user: authUserSchema,
+            }),
+          }),
+        },
+      },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: {
+        'application/json': {
+          schema: errorResponseSchema,
+        },
+      },
+    },
+    404: {
+      description: 'User account not found',
       content: {
         'application/json': {
           schema: errorResponseSchema,

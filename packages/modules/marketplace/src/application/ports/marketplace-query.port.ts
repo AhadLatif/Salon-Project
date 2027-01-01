@@ -11,6 +11,14 @@ export interface PublicOpeningHourDto {
   closesAt: string | null;
 }
 
+export interface PublicServiceMediaDto {
+  mediaFileId: string;
+  purpose: 'cover_image' | 'gallery_image';
+  sortOrder: number;
+  isPrimary: boolean;
+  url: string;
+}
+
 export interface PublicServiceDto {
   id: string;
   name: string;
@@ -19,6 +27,16 @@ export interface PublicServiceDto {
   defaultPrice: string;
   categoryId: string | null;
   categoryName: string | null;
+  coverImageUrl: string | null;
+  media?: PublicServiceMediaDto[];
+}
+
+export interface PublicStaffPortfolioItemDto {
+  mediaFileId: string;
+  serviceId: string | null;
+  caption: string | null;
+  displayOrder: number;
+  url: string;
 }
 
 export interface PublicStaffDto {
@@ -26,9 +44,23 @@ export interface PublicStaffDto {
   displayName: string;
   jobTitle: string | null;
   biography: string | null;
+  avatarUrl: string | null;
+  portfolio?: PublicStaffPortfolioItemDto[];
 }
 
-export interface PublicBranchDto {
+export interface PublicBranchMediaDto {
+  mediaFileId: string;
+  purpose: 'cover_image' | 'gallery_image';
+  sortOrder: number;
+  isPrimary: boolean;
+  url: string;
+}
+
+export interface BranchRating {
+  reviewCount: number;
+  averageRating: number | null;
+}
+export interface PublicBranchDto extends BranchRating {
   id: string;
   name: string;
   addressLine1: string;
@@ -41,6 +73,8 @@ export interface PublicBranchDto {
   longitude: string | null;
   timezone: string;
   currency: string;
+  coverImageUrl: string | null;
+  gallery?: PublicBranchMediaDto[];
   openingHours?: PublicOpeningHourDto[];
 }
 
@@ -49,18 +83,21 @@ export interface PublicBusinessProfileDto {
   slug: string;
   name: string;
   description: string | null;
+  logoUrl: string | null;
   socialLinks: Record<string, string> | null;
   branches: PublicBranchDto[];
   services?: PublicServiceDto[];
   staff?: PublicStaffDto[];
 }
 
-export interface SearchItemDto {
+export interface SearchItemDto extends BranchRating {
   businessId: string;
   businessName: string;
   businessSlug: string;
+  logoUrl: string | null;
   branchId: string;
   branchName: string;
+  coverImageUrl: string | null;
   city: string;
   addressLine1: string;
   latitude: string | null;

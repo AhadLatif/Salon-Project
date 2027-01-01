@@ -5,8 +5,10 @@ import { businessOpenApiRegistry } from '@salon/business';
 import { customerOpenApiRegistry } from '@salon/customer';
 import { identityOpenApiRegistry } from '@salon/identity';
 import { marketplaceOpenApiRegistry } from '@salon/marketplace';
+import { mediaOpenApiRegistry } from '@salon/media';
 import { paymentOpenApiRegistry } from '@salon/payment';
 import { rbacOpenApiRegistry } from '@salon/rbac';
+import { reviewOpenApiRegistry } from '@salon/review';
 import { serviceOpenApiRegistry } from '@salon/service';
 import { staffOpenApiRegistry } from '@salon/staff';
 
@@ -29,6 +31,8 @@ export function buildOpenApiDocument(): ReturnType<OpenApiGeneratorV31['generate
     ...customerOpenApiRegistry.definitions,
     ...appointmentOpenApiRegistry.definitions,
     ...paymentOpenApiRegistry.definitions,
+    ...reviewOpenApiRegistry.definitions,
+    ...mediaOpenApiRegistry.definitions,
     ...marketplaceOpenApiRegistry.definitions,
   ]);
 

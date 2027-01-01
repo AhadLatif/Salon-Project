@@ -47,6 +47,36 @@ const MAX_PENDING_MARKETPLACE_BOOKINGS = 3;
 export class AppointmentRepository implements IAppointmentRepository {
   constructor(private readonly db: Database) {}
 
+  async getAppointmentForReview(businessId: string, appointmentId: string) {
+    const [visit] = await this.db
+      .select({
+        id: appointments.id,
+        businessId: appointments.businessId,
+        branchId: appointments.branchId,
+        businessCustomerId: appointments.businessCustomerId,
+        status: appointments.status,
+        completedAt: appointmentStatusHistory.createdAt,
+        updatedAt: appointments.updatedAt,
+      })
+      .from(appointments)
+      .leftJoin(
+        appointmentStatusHistory,
+        and(
+          eq(appointmentStatusHistory.businessId, appointments.businessId),
+          eq(appointmentStatusHistory.appointmentId, appointments.id),
+          eq(appointmentStatusHistory.toStatus, 'completed'),
+        ),
+      )
+      .where(and(eq(appointments.businessId, businessId), eq(appointments.id, appointmentId)))
+      .orderBy(desc(appointmentStatusHistory.createdAt))
+      .limit(1);
+    if (!visit) return null;
+    const { updatedAt, ...snapshot } = visit;
+    // Legacy completed visits can lack the terminal status event.
+    if (snapshot.status === 'completed') snapshot.completedAt ??= updatedAt;
+    return snapshot;
+  }
+
   async reserve(data: ResolvedAppointmentBookingData): Promise<AppointmentEntity> {
     if (!data.segments || data.segments.length === 0) {
       throw new ResourceNotFoundError('Appointment must have at least one service segment.');

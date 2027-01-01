@@ -14,13 +14,21 @@ import { createCustomerModule } from '@salon/customer';
 import { db } from '@salon/database';
 import { GeoapifyAdapter } from '@salon/geocoding';
 import { createIdentityModule, type IInvitationMembershipActivator } from '@salon/identity';
+import { logger } from '@salon/logger';
 import { createMarketplaceModule } from '@salon/marketplace';
+import {
+  createMediaModule,
+  createMediaStorage,
+  createUploadImageMiddleware,
+  type MediaQueryService,
+} from '@salon/media';
 import { createPaymentModule } from '@salon/payment';
 import {
   createRbacModule,
   type IBranchValidator,
   type IStaffBranchAccessValidator,
 } from '@salon/rbac';
+import { createReviewModule } from '@salon/review';
 import { createServiceModule } from '@salon/service';
 import { createStaffModule, type IStaffQueryService } from '@salon/staff';
 import type { Express, RequestHandler } from 'express';
@@ -31,6 +39,7 @@ import {
   marketplacePlaceIpRateLimiter,
   marketplaceRateLimiter,
 } from '../middlewares/marketplace-rate-limiter.js';
+import { mediaUploadRateLimiter } from '../middlewares/media-upload-rate-limiter.js';
 import { createOptionalAuthMiddleware } from '../middlewares/optional-auth.middleware.js';
 import { registerHealthRoutes } from './health.route.js';
 
@@ -73,6 +82,23 @@ export function initializeModules(app: Express): void {
       ),
   };
 
+  // Forwarding adapter: allows Identity and Business (initialized before RBAC/Media)
+  // to delegate personal/tenant media operations to MediaQueryService once initialized.
+  let mediaQueryService: MediaQueryService;
+  const mediaPortForEarlyModules = {
+    assertTenantMediaAvailable: (businessId: string, mediaId: string) =>
+      mediaQueryService.assertTenantMediaAvailable(businessId, mediaId),
+    getTenantMediaByIds: (businessId: string, mediaIds: string[]) =>
+      mediaQueryService.getTenantMediaByIds(businessId, mediaIds),
+    uploadPersonalImage: (input: {
+      userId: string;
+      buffer: Buffer;
+      originalFilename?: string | undefined;
+    }) => mediaQueryService.uploadPersonalImage(input),
+    deletePersonalImage: (userId: string, mediaId: string) =>
+      mediaQueryService.deletePersonalImage(userId, mediaId),
+  };
+
   // 1. Initialize Identity Module (Auth & Token Service)
   const identityModule = createIdentityModule({
     database: db,
@@ -81,6 +107,9 @@ export function initializeModules(app: Express): void {
     frontendUrl: config.app.frontendUrl,
     invitationMembershipActivator: invitationActivatorForIdentity,
     brevoConfig: config.brevo,
+    avatarMediaPort: mediaPortForEarlyModules,
+    avatarUploadMiddleware: createUploadImageMiddleware(config.storage.maxFileSizeBytes),
+    avatarUploadRateLimiter: mediaUploadRateLimiter,
   });
 
   // Forwarding adapter: allows Business module routes to enforce RBAC permissions
@@ -111,6 +140,7 @@ export function initializeModules(app: Express): void {
     requirePermission: requirePermissionForBusiness,
     identityStaffInvitationPort: identityModule.staffInvitationService,
     ownerStaffProvisioner: ownerStaffProvisionerForBusiness,
+    mediaPort: mediaPortForEarlyModules,
   });
   businessStaffOnboardingService = businessModule.staffOnboardingService;
 
@@ -139,6 +169,20 @@ export function initializeModules(app: Express): void {
   });
   rbacRequirePermission = rbacModule.requirePermission;
 
+  // 3b. Initialize Media Module (Tenant & Personal Asset Storage Lifecycle)
+  const mediaStorage = createMediaStorage(config.storage);
+  const mediaModule = createMediaModule({
+    database: db,
+    storage: mediaStorage,
+    authMiddleware: identityModule.authMiddleware,
+    tenantMiddleware: businessModule.tenantMiddleware,
+    requirePermission: rbacModule.requirePermission,
+    uploadRateLimiter: mediaUploadRateLimiter,
+    maxFileSizeBytes: config.storage.maxFileSizeBytes,
+    logger,
+  });
+  mediaQueryService = mediaModule.mediaQueryService;
+
   // 4. Initialize Branch Module (Branch Lifecycle & Opening Hours)
   let hasActiveUpcomingAppointmentsFn:
     | ((businessId: string, branchId: string) => Promise<boolean>)
@@ -160,6 +204,7 @@ export function initializeModules(app: Express): void {
     requirePermission: rbacModule.requirePermission,
     branchAccessFilter: rbacModule.branchAccessService,
     appointmentGuard: branchAppointmentGuard,
+    mediaPort: mediaModule.mediaQueryService,
   });
   //Binding Moment : // We assign the real service to the variable we declared above.
   branchQueryService = branchModule.branchQueryService;
@@ -171,6 +216,7 @@ export function initializeModules(app: Express): void {
     tenantMiddleware: businessModule.tenantMiddleware,
     requirePermission: rbacModule.requirePermission,
     branchValidator: branchModule.branchQueryService,
+    mediaPort: mediaModule.mediaQueryService,
   });
 
   // 6. Initialize Staff Module (Staff Profiles & Schedules)
@@ -184,6 +230,7 @@ export function initializeModules(app: Express): void {
     serviceValidator: serviceModule.serviceQueryService,
     businessMemberValidator: businessModule.businessQueryService,
     staffOnboardingService: businessModule.staffOnboardingService,
+    mediaPort: mediaModule.mediaQueryService,
   });
   staffQueryService = staffModule.staffQueryService;
   ensureOwnerStaffProfileFn = (businessId: string) =>
@@ -251,13 +298,30 @@ export function initializeModules(app: Express): void {
     database: db,
     discoveryRateLimiter: marketplaceRateLimiter,
     bookingRateLimiter: marketplaceBookingRateLimiter,
+    mediaUrlResolver: mediaModule.mediaQueryService,
     places: {
       lookup: geocoding,
       rateLimiter: marketplacePlaceIpRateLimiter,
     },
   });
 
-  // 9. Mount Module Routers onto API Pipeline (/api/v1)
+  const reviewModule = createReviewModule({
+    database: db,
+    publicBranches: marketPlaceModule.publicBranches,
+    staffNames: staffModule.staffQueryService,
+    reviewAccess: rbacModule.rbacQueryService,
+    tenantMiddleware: businessModule.tenantMiddleware,
+    requirePermission: rbacModule.requirePermission,
+    requireBranchContext: rbacModule.requireBranchContext,
+    optionalAuth: optionalAuthMiddleware,
+    discoveryRateLimiter: marketplaceRateLimiter,
+    authMiddleware: identityModule.authMiddleware,
+    appointmentQueryPort: appointmentModule.reviewService,
+    customerQueryPort: customerModule.customerQueryService,
+    businessMembershipChecker: businessModule.businessQueryService,
+  });
+
+  // 11. Mount Module Routers onto API Pipeline (/api/v1)
   const v1Router = Router();
 
   // SECURITY: Named `:businessId` (not `:id`) across all nested routers to enforce
@@ -278,7 +342,11 @@ export function initializeModules(app: Express): void {
     '/businesses/:businessId/appointments/:appointmentId',
     paymentModule.appointmentPaymentRouter,
   );
+  v1Router.use('/businesses/:businessId/reviews', reviewModule.salonReviewRouter);
+  v1Router.use('/businesses/:businessId/media', mediaModule.mediaRouter);
+  v1Router.use('/reviews', reviewModule.reviewRouter);
   v1Router.use('/favorites', customerModule.favoriteRouter);
+  v1Router.use('/marketplace/public', reviewModule.publicReviewRouter);
   v1Router.use('/marketplace', marketPlaceModule.marketplaceRouter);
 
   app.use('/api/v1', v1Router);

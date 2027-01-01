@@ -11,12 +11,18 @@ import {
 import type { SQL } from 'drizzle-orm';
 import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { marketplaceCities } from '../../application/marketplace-cities.js';
+import type { IMarketplaceMediaUrlResolver } from '../../application/ports/marketplace-media-url.port.js';
 import type {
   IMarketplaceQueryService,
   PublicBusinessProfileDto,
   SearchItemDto,
   SearchMarketplaceQuery,
 } from '../../application/ports/marketplace-query.port.js';
+import { loadBranchRatings } from '../repositories/branch-ratings.repository.js';
+import {
+  loadMarketplaceProfileVisuals,
+  loadMarketplaceSearchVisuals,
+} from '../repositories/marketplace-media.repository.js';
 
 /**
  * Runtime type guard for JSONB `social_links` columns (DECISION-008: zero raw casts).
@@ -47,7 +53,10 @@ function escapeLike(value: string): string {
 export class MarketplaceQueryService implements IMarketplaceQueryService {
   private static readonly TRIGRAM_SIMILARITY_THRESHOLD = 0.2;
 
-  constructor(private readonly database: Database) {}
+  constructor(
+    private readonly database: Database,
+    private readonly mediaUrlResolver?: IMarketplaceMediaUrlResolver,
+  ) {}
 
   async getBusinessProfileBySlug(slug: string): Promise<PublicBusinessProfileDto | null> {
     // Find the active, published business by slug.
@@ -139,6 +148,7 @@ export class MarketplaceQueryService implements IMarketplaceQueryService {
           displayName: staffMembers.displayName,
           jobTitle: staffMembers.jobTitle,
           biography: staffMembers.biography,
+          avatarMediaId: staffMembers.avatarMediaId,
         })
         .from(staffMembers)
         .where(
@@ -148,7 +158,9 @@ export class MarketplaceQueryService implements IMarketplaceQueryService {
     ]);
 
     const branchIds = branchesRows.map((b) => b.id);
-    const hoursRows =
+    const serviceIds = servicesRows.map((s) => s.id);
+    const [ratings, hoursRows, visuals] = await Promise.all([
+      loadBranchRatings(this.database, businessIds, branchIds),
       branchIds.length > 0
         ? await this.database
             .select({
@@ -162,21 +174,41 @@ export class MarketplaceQueryService implements IMarketplaceQueryService {
             .from(openingHours)
             .where(inArray(openingHours.branchId, branchIds))
             .orderBy(asc(openingHours.dayOfWeek))
-        : [];
+        : [],
+      loadMarketplaceProfileVisuals(
+        this.database,
+        {
+          businessIds,
+          branchIds,
+          serviceIds,
+          staff: staffRows.map((st) => ({
+            id: st.id,
+            businessId: st.businessId,
+            avatarMediaId: st.avatarMediaId,
+          })),
+        },
+        this.mediaUrlResolver,
+      ),
+    ]);
 
     return businessRows.map((businessRow) => {
       const businessBranches = branchesRows.filter((b) => b.businessId === businessRow.id);
       const businessServices = servicesRows
         .filter((s) => s.businessId === businessRow.id)
-        .map((s) => ({
-          id: s.id,
-          name: s.name,
-          description: s.description,
-          durationMinutes: s.durationMinutes,
-          defaultPrice: s.defaultPrice,
-          categoryId: s.categoryId,
-          categoryName: s.categoryName,
-        }));
+        .map((s) => {
+          const serviceMediaList = visuals.mediaByServiceId.get(s.id) ?? [];
+          return {
+            id: s.id,
+            name: s.name,
+            description: s.description,
+            durationMinutes: s.durationMinutes,
+            defaultPrice: s.defaultPrice,
+            categoryId: s.categoryId,
+            categoryName: s.categoryName,
+            coverImageUrl: serviceMediaList[0]?.url ?? null,
+            media: serviceMediaList,
+          };
+        });
       const businessStaff = staffRows
         .filter((st) => st.businessId === businessRow.id)
         .map((st) => ({
@@ -184,6 +216,8 @@ export class MarketplaceQueryService implements IMarketplaceQueryService {
           displayName: st.displayName,
           jobTitle: st.jobTitle,
           biography: st.biography,
+          avatarUrl: visuals.avatarUrlByStaffId.get(st.id) ?? null,
+          portfolio: visuals.portfolioByStaffId.get(st.id) ?? [],
         }));
 
       return {
@@ -191,22 +225,29 @@ export class MarketplaceQueryService implements IMarketplaceQueryService {
         slug: businessRow.slug,
         name: businessRow.name,
         description: businessRow.description,
+        logoUrl: visuals.logosByBusinessId.get(businessRow.id) ?? null,
         socialLinks: parseSocialLinks(businessRow.socialLinks),
-        branches: businessBranches.map((b) => ({
-          id: b.id,
-          name: b.name,
-          addressLine1: b.addressLine1,
-          addressLine2: b.addressLine2,
-          city: b.city,
-          state: b.state,
-          postalCode: b.postalCode,
-          countryCode: b.countryCode,
-          latitude: b.latitude,
-          longitude: b.longitude,
-          timezone: b.timezone,
-          currency: b.currency,
-          openingHours: hoursRows.filter((h) => h.branchId === b.id),
-        })),
+        branches: businessBranches.map((b) => {
+          const branchGallery = visuals.galleryByBranchId.get(b.id) ?? [];
+          return {
+            id: b.id,
+            ...(ratings.get(b.id) ?? { reviewCount: 0, averageRating: null }),
+            name: b.name,
+            addressLine1: b.addressLine1,
+            addressLine2: b.addressLine2,
+            city: b.city,
+            state: b.state,
+            postalCode: b.postalCode,
+            countryCode: b.countryCode,
+            latitude: b.latitude,
+            longitude: b.longitude,
+            timezone: b.timezone,
+            currency: b.currency,
+            coverImageUrl: branchGallery[0]?.url ?? null,
+            gallery: branchGallery,
+            openingHours: hoursRows.filter((h) => h.branchId === b.id),
+          };
+        }),
         services: businessServices,
         staff: businessStaff,
       };
@@ -316,7 +357,7 @@ export class MarketplaceQueryService implements IMarketplaceQueryService {
 
     // Execute count and page query in a transaction to share the local pg_trgm threshold
     // and maintain a consistent snapshot between count and paginated rows.
-    return await this.database.transaction(async (tx) => {
+    const { rows, total } = await this.database.transaction(async (tx) => {
       // SET statements do not accept parameter placeholders in Postgres, so the constant is inlined.
       await tx.execute(
         sql.raw(
@@ -330,10 +371,10 @@ export class MarketplaceQueryService implements IMarketplaceQueryService {
         .innerJoin(businesses, eq(businesses.id, branches.businessId))
         .where(whereClause);
 
-      const total = countRow?.count ?? 0;
+      const totalCount = countRow?.count ?? 0;
 
-      if (total === 0) {
-        return { items: [], total: 0 };
+      if (totalCount === 0) {
+        return { rows: [], total: 0 };
       }
 
       // Include branch ID as tie-breaker to ensure stable pagination ordering.
@@ -342,7 +383,7 @@ export class MarketplaceQueryService implements IMarketplaceQueryService {
           ? [sql`${distanceExpression} asc`, asc(branches.id)]
           : [desc(businesses.createdAt), asc(branches.id)];
 
-      const rows = await tx
+      const pageRows = await tx
         .select({
           businessId: businesses.id,
           businessName: businesses.name,
@@ -362,21 +403,44 @@ export class MarketplaceQueryService implements IMarketplaceQueryService {
         .limit(limit)
         .offset(offset);
 
-      const items: SearchItemDto[] = rows.map((row) => ({
-        businessId: row.businessId,
-        businessName: row.businessName,
-        businessSlug: row.businessSlug,
-        branchId: row.branchId,
-        branchName: row.branchName,
-        city: row.city,
-        addressLine1: row.addressLine1,
-        latitude: row.latitude,
-        longitude: row.longitude,
-        distanceMeters: row.distanceMeters,
-      }));
-
-      return { items, total };
+      return { rows: pageRows, total: totalCount };
     });
+
+    if (rows.length === 0) {
+      return { items: [], total };
+    }
+
+    // Hydrate branch ratings and public visuals on the connection pool outside `tx` so
+    // parallel batch queries never contend on a single transactional pg.PoolClient.
+    const rowBusinessIds = rows.map((row) => row.businessId);
+    const rowBranchIds = rows.map((row) => row.branchId);
+    const [ratings, visuals] = await Promise.all([
+      loadBranchRatings(this.database, rowBusinessIds, rowBranchIds),
+      loadMarketplaceSearchVisuals(
+        this.database,
+        rowBusinessIds,
+        rowBranchIds,
+        this.mediaUrlResolver,
+      ),
+    ]);
+
+    const items: SearchItemDto[] = rows.map((row) => ({
+      businessId: row.businessId,
+      businessName: row.businessName,
+      businessSlug: row.businessSlug,
+      logoUrl: visuals.logosByBusinessId.get(row.businessId) ?? null,
+      branchId: row.branchId,
+      ...(ratings.get(row.branchId) ?? { reviewCount: 0, averageRating: null }),
+      branchName: row.branchName,
+      coverImageUrl: visuals.coverImageByBranchId.get(row.branchId) ?? null,
+      city: row.city,
+      addressLine1: row.addressLine1,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      distanceMeters: row.distanceMeters,
+    }));
+
+    return { items, total };
   }
 
   async isBranchPubliclyBookable(businessId: string, branchId: string): Promise<boolean> {
