@@ -25,11 +25,17 @@ const patterns = constitution.bannedPatterns.map((p) => ({
 
 function walk(dir, exts, out = []) {
   for (const entry of readdirSync(dir)) {
-    if (entry === 'node_modules' || entry.startsWith('.')) continue;
+    if (entry === 'node_modules' || entry === '__tests__' || entry.startsWith('.')) continue;
     const full = join(dir, entry);
     const st = statSync(full);
     if (st.isDirectory()) walk(full, exts, out);
-    else if (exts.some((e) => entry.endsWith(e))) out.push(full);
+    else if (
+      exts.some((e) => entry.endsWith(e)) &&
+      !entry.endsWith('.test.ts') &&
+      !entry.endsWith('.test.tsx')
+    ) {
+      out.push(full);
+    }
   }
   return out;
 }

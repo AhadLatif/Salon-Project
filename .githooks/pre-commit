@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+set -e
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node not found in PATH; skipping guards requires --no-verify." >&2
+  exit 1
+fi
+
+node scripts/design-guard.mjs
+node scripts/frontend-guard.mjs
+node scripts/agents-guard.mjs
+

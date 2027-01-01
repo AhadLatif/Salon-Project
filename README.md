@@ -65,7 +65,7 @@ salon-project/
 
 - **Node.js**: `v24.16.0` or higher
 - **pnpm**: `v11.5.0` or higher
-- **PostgreSQL**: `v16` or higher
+- **PostgreSQL**: `v16` or higher with PostGIS available
 
 ### Installation
 
@@ -86,9 +86,9 @@ salon-project/
    ```
    *Update `.env` with your PostgreSQL database credentials.*
 
-4. **Setup database:**
+4. **Apply the existing migrations.** Start your local PostgreSQL server and make sure `DATABASE_URL` points to your development database. The [Docker Compose setup](infrastructure/docker/compose.yml) includes PostGIS.
    ```bash
-   pnpm --filter @salon/database db:push
+   pnpm --filter @salon/database db:migrate
    ```
 
 5. **Start development server:**

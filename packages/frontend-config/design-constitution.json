@@ -21,14 +21,14 @@
       "full": "9999px — avatars (rounded-full)"
     },
     "shadow": ["sm", "md", "lg"],
-    "focus": "ONE system: the double-ring defined on :focus-visible in globals.css. Never add per-component ring utilities.",
+    "focus": "ONE system: defined in globals.css (1px solid border/box-shadow for inputs/comboboxes, concentric inset border for menu/listbox items, double-ring token for buttons/interactive controls, and forced-colors outline parity). Never add per-component ring utilities.",
     "motion": "150–300ms, ease-out curves, transform/opacity only. Press feedback = active:scale-[0.97]. prefers-reduced-motion is handled globally."
   },
   "invariants": [
     "Buttons are ALWAYS pills (rounded-btn). rounded-none and rounded-lg/xl/2xl are banned on buttons.",
     "Inputs always use rounded-input. Cards always use rounded-card plus a shadow token.",
     "All colors reference @salon/design-tokens: primary, surface, surface-faded, muted-foreground, danger-subtle, gray-50..950, white. Raw hex and Tailwind's default palette (neutral-*, zinc-*, slate-*, red-*, …) are banned in components.",
-    "Elevation uses shadow-sm/md/lg tokens only — never arbitrary shadow-[...] values.",
+    "Elevation uses shadow-sm/md/lg tokens only — never arbitrary shadow-[...] or non-token shadow-xs/2xs/xl/2xl values.",
     "One focus system: the global double-ring. Components must not add focus-visible ring utilities.",
     "Interactive controls keep native semantics: button/input/label with htmlFor, aria-invalid, role=alert on errors; never div-as-button.",
     "Do not ship interactive-looking controls without handlers — flag them for backend wiring instead.",
@@ -66,7 +66,7 @@
       "why": "non-token radius step — use rounded-xs/sm/md/input/card/modal/btn/pill/full"
     },
     {
-      "regex": "shadow-(?:\\[|xs|2xs)",
+      "regex": "shadow-(?:\\[|xs|2xs|xl|2xl)",
       "why": "arbitrary or non-token shadow — use shadow-sm/md/lg"
     },
     {

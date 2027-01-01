@@ -6,6 +6,7 @@ export default defineConfig({
       'packages/modules/*',
       'packages/infrastructure/geocoding',
       'packages/testing',
+      'packages/ui',
       'apps/*',
     ],
     fileParallelism: false,

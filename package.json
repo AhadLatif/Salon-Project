@@ -10,6 +10,7 @@
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
+    "dev:https": "bash scripts/dev-https.sh",
     "test": "turbo test --concurrency=1",
     "test:watch": "vitest",
 
@@ -20,8 +21,10 @@
     "lint": "biome lint .",
     "design:guard": "node scripts/design-guard.mjs",
     "frontend:guard": "node scripts/frontend-guard.mjs",
+    "agents:guard": "node scripts/agents-guard.mjs",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "lint:fix": "biome lint . --write",
-    "check": "turbo typecheck && biome check . && pnpm run depcruise && pnpm run design:guard && pnpm run frontend:guard",
+    "check": "turbo typecheck && biome check . && pnpm run depcruise && pnpm run design:guard && pnpm run frontend:guard && pnpm run agents:guard",
     "depcruise": "NODE_OPTIONS='--max-old-space-size=4096' depcruise --config .dependency-cruiser.cjs apps packages",
     "depcruise:watch": "depcruise --watch --config .dependency-cruiser.cjs apps packages",
     "depcruise:graph": "pnpm run depcruise:modules:dot && pnpm run depcruise:modules:svg && pnpm run depcruise:modules:png && pnpm run depcruise:dot && pnpm run depcruise:svg && pnpm run depcruise:png && pnpm run depcruise:interactive",
