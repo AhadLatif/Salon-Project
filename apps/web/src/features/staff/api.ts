@@ -57,7 +57,6 @@ export async function createStaffMember(
 ): Promise<StaffMember> {
   const res = await partnerApi.POST('/api/v1/businesses/{businessId}/staff', {
     params: { path: { businessId } },
-    // @ts-expect-error businessMemberId might be provided by backend context if omitted
     body: payload,
   });
   const data = unwrap<{ staff: StaffMember }>(res, StaffApiError);
